@@ -45,6 +45,7 @@ n64-atlas unit show UNIT_ID_OR_RELEASE_IMAGE_LOCATOR
 n64-atlas index build [--output PATH]
 n64-atlas query units --database PATH [filters]
 n64-atlas query profiles --database PATH
+n64-atlas query titles --database PATH [filters]
 n64-atlas query tools --database PATH [filters]
 n64-atlas query translation-units --database PATH [filters]
 n64-atlas query compile-manifests --database PATH [filters]
@@ -53,6 +54,9 @@ n64-atlas query transforms --database PATH [filters]
 n64-atlas query source-artifacts --database PATH [filters]
 n64-atlas query modules --database PATH [filters]
 n64-atlas query context UNIT_ID --database PATH
+n64-atlas query siblings UNIT_OR_ALIAS --database PATH [filters]
+n64-atlas query calls --database PATH [filters]
+n64-atlas query pointers --database PATH [filters]
 n64-atlas query relations --database PATH [filters]
 n64-atlas query relocations --database PATH [filters]
 n64-atlas query relocation-tables --database PATH [filters]
@@ -76,6 +80,17 @@ n64-atlas query units --module n64-sdk-libultra --status verified_exact
 # Inspect one unit vertically: release, image, TU, profile, dependencies,
 # nearby units, identical target bytes, relocations, relations, and checks.
 n64-atlas query context unit:sha256:<64 lowercase hex digits>
+
+# The same context command accepts an unambiguous symbol/path alias. Add
+# --release or --image when a human-facing alias occurs in multiple releases.
+n64-atlas query context osCreateViManager --release release:sha256:<64 hex digits>
+
+# Horizontal lookups use exact evidence dimensions, never a canonical
+# similarity score.
+n64-atlas query siblings osCreateViManager --match compiler-profile
+n64-atlas query siblings osCreateViManager --match target-bytes
+n64-atlas query calls --unit osCreateViManager --release release:sha256:<64 hex digits> --direction outgoing
+n64-atlas query pointers --unit osCreateViManager --release release:sha256:<64 hex digits>
 
 # Compare source artifacts, compiler profiles, and relocation destinations.
 n64-atlas query source-artifacts --path include/PR
@@ -101,6 +116,11 @@ than copying each header into every translation-unit directory. `relations`
 and `relocations` return detailed rows when selected evidence provides them;
 `query relocation-tables` remains the broad object-level inventory view, while
 detailed relocation rows are retained only for selected evidence and gold.
+The ergonomic `calls`, `pointers`, `siblings`, and alias-aware `context`
+commands are views over those same explicit records. An empty calls or pointers
+result is an honest indication that the selected corpus tier has not hydrated
+that evidence; the CLI never reconstructs a call or pointer edge from a name or
+textual disassembly alone.
 `corpus compact` is an explicit migration command for packing generated
 inventory records; it preserves standalone gold units unless told otherwise.
 

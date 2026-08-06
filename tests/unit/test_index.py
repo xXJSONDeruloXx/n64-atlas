@@ -14,11 +14,16 @@ from n64_atlas.index import (
     query_relocation_tables,
     query_relocations,
     query_source_artifacts,
+    query_titles,
     query_tools,
     query_transforms,
     query_translation_units,
     query_unit_context,
+    query_unit_context_by_reference,
+    query_unit_references,
+    query_unit_siblings,
     query_units,
+    resolve_unit_reference,
 )
 
 
@@ -227,8 +232,11 @@ def test_index_builds_compact_vertical_and_horizontal_queries(tmp_path: Path) ->
             "kind": "relocation",
             "id": relocation,
             "image_id": image,
+            "object_digest": {"algorithm": "sha256", "value": "d" * 64},
+            "location": {"section": ".text", "offset": 0, "width": 4},
             "relocation_type": "R_MIPS_26",
             "referenced_symbol": "fixture_second",
+            "addend": 0,
             "verification_status": "verified",
             "resolved_target": {"image_id": image, "image_offset": 8},
         },
@@ -266,6 +274,10 @@ def test_index_builds_compact_vertical_and_horizontal_queries(tmp_path: Path) ->
             "object_length": None,
             "vram_start": None,
             "vram_end": None,
+            "region": None,
+            "revision": None,
+            "title": None,
+            "title_slug": None,
             "proof_status": "verified_exact",
             "source_path": "src/lib/ultra/test.c",
             "symbol_alias": "fixture_first",
@@ -393,11 +405,17 @@ def test_index_builds_compact_vertical_and_horizontal_queries(tmp_path: Path) ->
             "unit_id": first,
             "image_id": image,
             "release_id": release,
+            "object_sha256": "d" * 64,
+            "location_section": ".text",
+            "location_offset": 0,
+            "location_width": 4,
             "relocation_type": "R_MIPS_26",
             "referenced_symbol": "fixture_second",
+            "addend": 0,
             "verification_status": "verified",
             "resolved_image_id": image,
             "resolved_image_offset": 8,
+            "resolved_vram": None,
         }
     ]
     context = query_unit_context(database, first, neighbor_limit=1, sibling_limit=2)
@@ -409,6 +427,58 @@ def test_index_builds_compact_vertical_and_horizontal_queries(tmp_path: Path) ->
     assert context["relocations"][0]["id"] == relocation
     assert context["relations"][0]["id"] == relation
     assert context["neighbors"][0]["id"] == second
+    assert context["same_compiler_profile"][0]["id"] == second
+    assert context["same_source_family"]
+    assert query_unit_references(database, "fixture_first")[0]["id"] == first
+    assert resolve_unit_reference(database, "fixture_first") == first
+    assert query_unit_context_by_reference(database, "fixture_first")["unit"]["id"] == first
+    assert (
+        query_unit_siblings(database, "fixture_first", match="compiler-profile")["siblings"][0][
+            "id"
+        ]
+        == second
+    )
+    assert (
+        query_unit_siblings(database, "fixture_first", match="compiler-profile")["siblings"][0][
+            "id"
+        ]
+        == second
+    )
+
+
+def test_index_title_lookup_uses_title_key_and_aliases(tmp_path: Path) -> None:
+    title = "title:sha256:" + "1" * 64
+    _write(
+        tmp_path,
+        "catalog/titles/fixture/title.json",
+        {
+            "kind": "title",
+            "id": title,
+            "display_name": "Fixture Game",
+            "title_key": "fixture-game",
+            "identity_basis": [{"kind": "platform", "value": "nintendo-64"}],
+            "aliases": [{"kind": "developer", "value": "Example Studio", "source": "fixture"}],
+        },
+    )
+
+    build_index(tmp_path, tmp_path / "index.sqlite")
+
+    assert query_titles(tmp_path / "index.sqlite", alias="Example Studio") == [
+        {
+            "id": title,
+            "display_name": "Fixture Game",
+            "slug": "fixture-game",
+            "release_count": 0,
+            "unit_count": 0,
+            "aliases": [
+                {
+                    "alias_kind": "developer",
+                    "value": "Example Studio",
+                    "source": "fixture",
+                }
+            ],
+        }
+    ]
 
 
 def test_index_rejects_duplicate_ids(tmp_path: Path) -> None:

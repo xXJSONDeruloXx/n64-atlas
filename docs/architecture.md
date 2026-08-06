@@ -103,6 +103,18 @@ that arise during an active decompilation loop:
 - `query context` assembles one unit's release/image lineage, TU, profile,
   source artifacts, neighboring units, identical target-byte units in other
   images/releases, relocations, relations, and proof checks.
+- Alias-aware `query context` is the bounded vertical workbench response used
+  by agents. `query siblings` performs exact target-byte, compiler-profile,
+  source-family, or image-neighborhood lookups. `query calls` and `query
+  pointers` are ergonomic views over explicit relation and relocation rows.
+  These commands return no inferred edges when the selected evidence tier has
+  not hydrated them.
+
+Title and compiler-profile queries are descriptive environment facets. A
+developer, publisher, upstream project, or SDK alias may suggest a useful
+research neighborhood, but it does not establish byte-match equivalence. The
+stronger horizontal evidence is a shared content-addressed compiler profile,
+dependency digest, relocation kind/destination, or exact target-byte digest.
 
 The `module` filter is a bounded derived facet over path aliases. It is useful
 for finding SDK/libultra-adjacent material, but changing or extending the

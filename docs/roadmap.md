@@ -12,6 +12,9 @@
   points.
 - Relational lookup for source/dependency artifacts, derived SDK/library
   facets, unit neighborhoods, explicit relations, and unit-level relocations.
+- Alias-aware workbench queries for vertical context and exact horizontal
+  siblings, plus ergonomic calls/pointers views that fail closed when detailed
+  evidence is absent.
 - Compact population policy separating inventory, bounded evidence, and gold
   verification.
 
@@ -26,6 +29,12 @@
   without changing their objective identities or proof semantics.
 - Add a compact Conker inventory as the first partial-project case study. Do
   not promote its unresolved or failed units to gold.
+- Add a pinned reference recipe for the matching `n64decomp/libreultra`
+  project if its ROM-less library shape is admitted; keep its bundled
+  historical compiler binaries local and content-addressed rather than
+  committing them. The PC-native `libultraship` runtime remains out of scope.
+- Hydrate Conker's explicit call, data-reference, and relocation graph from
+  object/ELF evidence, then expose bounded matched/failed context packs.
 - Add incremental validation based on changed records and dependency closure,
   plus an explicit full-corpus release gate.
 - Add bounded evidence hydration for selected partial-project units, including

@@ -19,7 +19,7 @@ from n64_atlas.canonical_json import load_json
 from n64_atlas.corpus import canonical_json_paths
 from n64_atlas.schemas import schema_kind_for_record
 
-INDEX_SCHEMA_VERSION = 4
+INDEX_SCHEMA_VERSION = 5
 
 
 class IndexError(RuntimeError):
@@ -159,11 +159,17 @@ CREATE TABLE proof_checks (
 CREATE TABLE relocations (
     id TEXT PRIMARY KEY,
     image_id TEXT,
+    object_sha256 TEXT,
+    location_section TEXT,
+    location_offset INTEGER,
+    location_width INTEGER,
     relocation_type TEXT,
     referenced_symbol TEXT,
+    addend INTEGER,
     verification_status TEXT,
     resolved_image_id TEXT,
-    resolved_image_offset INTEGER
+    resolved_image_offset INTEGER,
+    resolved_vram INTEGER
 );
 CREATE TABLE relocation_tables (
     id TEXT PRIMARY KEY,
@@ -261,7 +267,11 @@ def _insert_record(
     if kind == "title":
         connection.execute(
             "INSERT INTO titles(id, display_name, slug) VALUES (?, ?, ?)",
-            (identifier, _text(record.get("display_name")), _text(record.get("slug"))),
+            (
+                identifier,
+                _text(record.get("display_name")),
+                _text(record.get("title_key")),
+            ),
         )
     elif kind == "release":
         connection.execute(
@@ -475,16 +485,23 @@ def _insert_record(
             )
     elif kind == "relocation":
         target = record.get("resolved_target")
+        location = record.get("location")
         connection.execute(
-            "INSERT INTO relocations VALUES (?, ?, ?, ?, ?, ?, ?)",
+            "INSERT INTO relocations VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
             (
                 identifier,
                 _text(record.get("image_id")),
+                _digest_value(record.get("object_digest")),
+                _text(location.get("section")) if isinstance(location, dict) else None,
+                _integer(location.get("offset")) if isinstance(location, dict) else None,
+                _integer(location.get("width")) if isinstance(location, dict) else None,
                 _text(record.get("relocation_type")),
                 _text(record.get("referenced_symbol")),
+                _integer(record.get("addend")),
                 _text(record.get("verification_status")),
                 _text(target.get("image_id")) if isinstance(target, dict) else None,
                 _integer(target.get("image_offset")) if isinstance(target, dict) else None,
+                _integer(target.get("vram")) if isinstance(target, dict) else None,
             ),
         )
     elif kind == "relocation_table":
@@ -695,6 +712,7 @@ def query_units(
     source_path: str | None = None,
     alias: str | None = None,
     module: str | None = None,
+    title: str | None = None,
     limit: int = 100,
 ) -> list[dict[str, Any]]:
     """Return unit rows with optional source and cross-title facets."""
@@ -734,12 +752,24 @@ def query_units(
             )"""
         )
         parameters.append(alias)
+    if title is not None:
+        clauses.append(
+            """(
+                lower(t.slug) = lower(?) OR lower(t.display_name) = lower(?) OR EXISTS (
+                    SELECT 1 FROM aliases ta
+                    WHERE ta.record_id = t.id
+                      AND instr(lower(ta.value), lower(?)) > 0
+                )
+            )"""
+        )
+        parameters.extend((title, title, title))
     where = f"WHERE {' AND '.join(clauses)}" if clauses else ""
     sql = f"""
         SELECT u.id, u.release_id, u.image_id, u.image_offset, u.byte_length,
                u.target_sha256, u.unit_kind, u.translation_unit_id,
                u.compiler_profile_id, u.object_section, u.object_offset,
                u.object_length, u.vram_start, u.vram_end,
+               r.region, r.revision, t.display_name AS title, t.slug AS title_slug,
                COALESCE((SELECT p.status FROM proofs p
                          WHERE p.subject_id = u.id ORDER BY p.status LIMIT 1),
                         u.verification_status,
@@ -753,6 +783,8 @@ def query_units(
                   AND a.alias_kind IN ('symbol', 'function', 'name')
                 ORDER BY a.value LIMIT 1) AS symbol_alias
         FROM units u
+        LEFT JOIN releases r ON r.id = u.release_id
+        LEFT JOIN titles t ON t.id = r.title_id
         {where}
         ORDER BY u.release_id, u.image_id, u.image_offset, u.id
         LIMIT ?
@@ -766,27 +798,175 @@ def query_units(
     return result
 
 
-def query_profiles(database: Path, limit: int = 100) -> list[dict[str, Any]]:
+def query_unit_references(
+    database: Path,
+    reference: str,
+    *,
+    release_id: str | None = None,
+    image_id: str | None = None,
+    target_sha256: str | None = None,
+    source_path: str | None = None,
+    module: str | None = None,
+    title: str | None = None,
+    limit: int = 100,
+) -> list[dict[str, Any]]:
+    """Resolve a canonical unit ID or a human-facing alias.
+
+    Canonical IDs are matched exactly. Other references are alias searches;
+    callers that need one unit must reject an ambiguous result rather than
+    guessing which symbol or path was intended.
+    """
+
+    return query_units(
+        database,
+        unit_id=reference if reference.startswith("unit:sha256:") else None,
+        release_id=release_id,
+        image_id=image_id,
+        target_sha256=target_sha256,
+        source_path=source_path,
+        alias=None if reference.startswith("unit:sha256:") else reference,
+        module=module,
+        title=title,
+        limit=limit,
+    )
+
+
+def resolve_unit_reference(
+    database: Path,
+    reference: str,
+    *,
+    release_id: str | None = None,
+    image_id: str | None = None,
+    target_sha256: str | None = None,
+    source_path: str | None = None,
+    module: str | None = None,
+    title: str | None = None,
+) -> str:
+    """Resolve one unit reference, failing closed on missing or ambiguity."""
+
+    matches = query_unit_references(
+        database,
+        reference,
+        release_id=release_id,
+        image_id=image_id,
+        target_sha256=target_sha256,
+        source_path=source_path,
+        module=module,
+        title=title,
+        limit=100,
+    )
+    if not matches:
+        raise IndexError(f"unit reference not found: {reference}")
+    if len(matches) > 1:
+        identifiers = ", ".join(str(item["id"]) for item in matches)
+        raise IndexError(f"unit reference is ambiguous: {reference}; matches: {identifiers}")
+    return str(matches[0]["id"])
+
+
+def query_titles(
+    database: Path,
+    *,
+    title_id: str | None = None,
+    alias: str | None = None,
+    limit: int = 100,
+) -> list[dict[str, Any]]:
+    """Return title records and their release/unit coverage.
+
+    Title aliases can carry descriptive provenance such as a developer or
+    upstream project. They are lookup facets only and never title identity.
+    """
+
+    _check_limit(limit)
+    clauses: list[str] = []
+    parameters: list[Any] = []
+    if title_id is not None:
+        clauses.append("t.id = ?")
+        parameters.append(title_id)
+    if alias is not None:
+        clauses.append(
+            "EXISTS (SELECT 1 FROM aliases a WHERE a.record_id = t.id "
+            "AND instr(lower(a.value), lower(?)) > 0)"
+        )
+        parameters.append(alias)
+    where = f"WHERE {' AND '.join(clauses)}" if clauses else ""
+    parameters.append(limit)
+    with sqlite3.connect(database) as connection:
+        connection.row_factory = sqlite3.Row
+        result = []
+        for row in connection.execute(
+            f"""
+            SELECT t.id, t.display_name, t.slug,
+                   COUNT(DISTINCT r.id) AS release_count,
+                   COUNT(DISTINCT u.id) AS unit_count
+            FROM titles t
+            LEFT JOIN releases r ON r.title_id = t.id
+            LEFT JOIN units u ON u.release_id = r.id
+            {where}
+            GROUP BY t.id, t.display_name, t.slug
+            ORDER BY t.slug, t.id
+            LIMIT ?
+            """,
+            parameters,
+        ):
+            item = dict(row)
+            item["aliases"] = [
+                dict(alias_row)
+                for alias_row in connection.execute(
+                    """SELECT alias_kind, value, source
+                       FROM aliases WHERE record_id = ?
+                       ORDER BY alias_kind, value, source""",
+                    (item["id"],),
+                )
+            ]
+            result.append(item)
+        return result
+
+
+def query_profiles(
+    database: Path,
+    limit: int = 100,
+    *,
+    compiler_family: str | None = None,
+    compiler_version: str | None = None,
+    optimization_level: str | None = None,
+    instruction_set: str | None = None,
+    abi: str | None = None,
+) -> list[dict[str, Any]]:
     """Return compiler profiles with their observed unit counts."""
 
     _check_limit(limit)
+    clauses: list[str] = []
+    parameters: list[Any] = []
+    for column, value in (
+        ("p.compiler_family", compiler_family),
+        ("p.compiler_version", compiler_version),
+        ("p.optimization_level", optimization_level),
+        ("p.instruction_set", instruction_set),
+        ("p.abi", abi),
+    ):
+        if value is not None:
+            clauses.append(f"lower({column}) = lower(?)")
+            parameters.append(value)
+    where = f"WHERE {' AND '.join(clauses)}" if clauses else ""
+    parameters.append(limit)
     with sqlite3.connect(database) as connection:
         connection.row_factory = sqlite3.Row
         result = [
             dict(row)
             for row in connection.execute(
-                """
+                f"""
                 SELECT p.id, p.compiler_family, p.compiler_version,
                        p.optimization_level, p.instruction_set, p.abi,
                        p.profile_json,
                        COUNT(u.id) AS unit_count
                 FROM profiles p
                 LEFT JOIN units u ON u.compiler_profile_id = p.id
+                {where}
                 GROUP BY p.id
                 ORDER BY p.compiler_family, p.compiler_version, p.id
                 LIMIT ?
                 """,
-                (limit,),
+                parameters,
             )
         ]
     for item in result:
@@ -1309,9 +1489,11 @@ def query_relocations(
             for row in connection.execute(
                 f"""
                 SELECT r.id, ur.unit_id, r.image_id, i.release_id,
-                       r.relocation_type, r.referenced_symbol,
+                       r.object_sha256, r.location_section, r.location_offset,
+                       r.location_width, r.relocation_type, r.referenced_symbol,
+                       r.addend,
                        r.verification_status, r.resolved_image_id,
-                       r.resolved_image_offset
+                       r.resolved_image_offset, r.resolved_vram
                 FROM relocations r
                 LEFT JOIN unit_relocations ur ON ur.relocation_id = r.id
                 LEFT JOIN images i ON i.id = r.image_id
@@ -1376,6 +1558,7 @@ def query_unit_context(
 
     _check_limit(neighbor_limit)
     _check_limit(sibling_limit)
+    sibling_query_limit = min(sibling_limit + 1, 10_000)
     units = query_units(database, unit_id=unit_id, limit=1)
     if not units:
         raise IndexError(f"unit not found in index: {unit_id}")
@@ -1499,10 +1682,33 @@ def query_unit_context(
     siblings = [
         item
         for item in query_units(
-            database, target_sha256=unit.get("target_sha256"), limit=sibling_limit + 1
+            database, target_sha256=unit.get("target_sha256"), limit=sibling_query_limit
         )
         if item["id"] != unit_id
     ]
+    same_profile = (
+        [
+            item
+            for item in query_units(
+                database,
+                compiler_profile_id=unit.get("compiler_profile_id"),
+                limit=sibling_query_limit,
+            )
+            if item["id"] != unit_id
+        ]
+        if unit.get("compiler_profile_id")
+        else []
+    )
+    family = unit.get("source_family")
+    same_source_family = (
+        [
+            item
+            for item in query_units(database, module=family, limit=sibling_query_limit)
+            if item["id"] != unit_id
+        ]
+        if isinstance(family, str)
+        else []
+    )
     transforms = (
         [
             transform
@@ -1531,8 +1737,93 @@ def query_unit_context(
         "artifacts": artifacts,
         "neighbors": neighbors,
         "same_target_bytes": siblings,
+        "same_compiler_profile": same_profile[:sibling_limit],
+        "same_source_family": same_source_family[:sibling_limit],
         "relocations": relocations,
         "relations": relations,
         "proofs": proofs,
         "proof_checks": checks,
+    }
+
+
+def query_unit_context_by_reference(
+    database: Path,
+    reference: str,
+    *,
+    release_id: str | None = None,
+    image_id: str | None = None,
+    target_sha256: str | None = None,
+    source_path: str | None = None,
+    module: str | None = None,
+    neighbor_limit: int = 8,
+    sibling_limit: int = 20,
+) -> dict[str, Any]:
+    """Build a context pack from a canonical ID or a disambiguated alias."""
+
+    unit_id = resolve_unit_reference(
+        database,
+        reference,
+        release_id=release_id,
+        image_id=image_id,
+        target_sha256=target_sha256,
+        source_path=source_path,
+        module=module,
+    )
+    context = query_unit_context(
+        database,
+        unit_id,
+        neighbor_limit=neighbor_limit,
+        sibling_limit=sibling_limit,
+    )
+    context["lookup_reference"] = reference
+    return context
+
+
+def query_unit_siblings(
+    database: Path,
+    reference: str,
+    *,
+    match: str = "target-bytes",
+    release_id: str | None = None,
+    image_id: str | None = None,
+    limit: int = 100,
+) -> dict[str, Any]:
+    """Return objective sibling candidates for one unit.
+
+    The modes intentionally use exact evidence dimensions only. This is not a
+    similarity score and never claims that two units are semantically alike.
+    """
+
+    if match not in {"target-bytes", "compiler-profile", "source-family", "image"}:
+        raise IndexError(f"unknown sibling mode: {match}")
+    _check_limit(limit)
+    sibling_query_limit = min(limit + 1, 10_000)
+    unit_id = resolve_unit_reference(database, reference, release_id=release_id, image_id=image_id)
+    unit_rows = query_units(database, unit_id=unit_id, limit=1)
+    if not unit_rows:
+        raise IndexError(f"unit reference not found: {reference}")
+    unit = unit_rows[0]
+    if match == "target-bytes":
+        siblings = query_units(
+            database, target_sha256=unit["target_sha256"], limit=sibling_query_limit
+        )
+    elif match == "compiler-profile":
+        if not unit.get("compiler_profile_id"):
+            siblings = []
+        else:
+            siblings = query_units(
+                database,
+                compiler_profile_id=unit["compiler_profile_id"],
+                limit=sibling_query_limit,
+            )
+    elif match == "source-family":
+        family = unit.get("source_family")
+        siblings = query_units(database, module=family, limit=sibling_query_limit) if family else []
+    else:
+        siblings = query_units(database, image_id=unit["image_id"], limit=sibling_query_limit)
+    return {
+        "reference": reference,
+        "match": match,
+        "unit": unit,
+        "siblings": [item for item in siblings if item["id"] != unit_id][:limit],
     }

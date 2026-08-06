@@ -51,6 +51,13 @@ summarizes common SDK/library path families, and `query context` gives one
 bounded vertical neighborhood. These are relational projections over canonical
 facts, not a second manually maintained database and not a bulk assembly index.
 
+The alias-aware workbench commands add common horizontal lookups without
+changing that policy: `siblings` uses exact target-byte, compiler-profile,
+source-family, or image dimensions; `calls` reads only explicit relation
+records; and `pointers` reads only explicit relocation records. Missing
+detailed relations are represented by an empty result, not by a guessed edge
+derived from a symbol name or disassembly text.
+
 The current N64 SDK/libultra and NAudio records are therefore useful even when
 they are inventory-tier: they provide source paths, dependency identities,
 object ranges, compiler profiles, relocation summaries, and cross-release

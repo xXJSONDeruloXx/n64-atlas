@@ -23,11 +23,14 @@ from n64_atlas.index import (
     query_relocation_tables,
     query_relocations,
     query_source_artifacts,
+    query_titles,
     query_tools,
     query_transforms,
     query_translation_units,
-    query_unit_context,
+    query_unit_context_by_reference,
+    query_unit_siblings,
     query_units,
+    resolve_unit_reference,
 )
 from n64_atlas.proofs import verify_proof_file
 from n64_atlas.recipes import baseline_build, baseline_ingest, baseline_lock, recipe_context
@@ -110,12 +113,25 @@ def _parser() -> argparse.ArgumentParser:
     query_units_parser.add_argument("--source-path")
     query_units_parser.add_argument("--alias")
     query_units_parser.add_argument("--module")
+    query_units_parser.add_argument("--title")
     query_units_parser.add_argument("--limit", type=int, default=100)
     query_profiles_parser = query_sub.add_parser("profiles", help="summarize compiler profiles")
     query_profiles_parser.add_argument(
         "--database", type=Path, default=Path(".atlas/cache/index.sqlite")
     )
+    query_profiles_parser.add_argument("--compiler-family")
+    query_profiles_parser.add_argument("--compiler-version")
+    query_profiles_parser.add_argument("--optimization-level")
+    query_profiles_parser.add_argument("--instruction-set")
+    query_profiles_parser.add_argument("--abi")
     query_profiles_parser.add_argument("--limit", type=int, default=100)
+    query_titles_parser = query_sub.add_parser("titles", help="find titles and descriptive aliases")
+    query_titles_parser.add_argument(
+        "--database", type=Path, default=Path(".atlas/cache/index.sqlite")
+    )
+    query_titles_parser.add_argument("--id", dest="title_id")
+    query_titles_parser.add_argument("--alias")
+    query_titles_parser.add_argument("--limit", type=int, default=100)
     query_tools_parser = query_sub.add_parser(
         "tools", help="find available content-addressed build tools"
     )
@@ -206,15 +222,50 @@ def _parser() -> argparse.ArgumentParser:
     query_relation_parser.add_argument("--object", dest="object_id")
     query_relation_parser.add_argument("--predicate")
     query_relation_parser.add_argument("--limit", type=int, default=100)
+    query_calls_parser = query_sub.add_parser(
+        "calls", help="find explicit call edges by unit ID or alias"
+    )
+    query_calls_parser.add_argument(
+        "--database", type=Path, default=Path(".atlas/cache/index.sqlite")
+    )
+    query_calls_parser.add_argument("--unit", dest="unit_reference")
+    query_calls_parser.add_argument("--release", dest="release_id")
+    query_calls_parser.add_argument("--image", dest="image_id")
+    query_calls_parser.add_argument(
+        "--direction", choices=("outgoing", "incoming", "both"), default="both"
+    )
+    query_calls_parser.add_argument("--subject", dest="subject_id")
+    query_calls_parser.add_argument("--object", dest="object_id")
+    query_calls_parser.add_argument("--limit", type=int, default=100)
     query_context_parser = query_sub.add_parser(
         "context", help="show one unit with source, toolchain, neighbors, and evidence"
     )
-    query_context_parser.add_argument("unit_id")
+    query_context_parser.add_argument("reference", help="canonical unit ID or an unambiguous alias")
     query_context_parser.add_argument(
         "--database", type=Path, default=Path(".atlas/cache/index.sqlite")
     )
+    query_context_parser.add_argument("--release", dest="release_id")
+    query_context_parser.add_argument("--image", dest="image_id")
+    query_context_parser.add_argument("--target-sha256", dest="target_sha256")
+    query_context_parser.add_argument("--source-path", dest="source_path")
+    query_context_parser.add_argument("--module")
     query_context_parser.add_argument("--neighbor-limit", type=int, default=8)
     query_context_parser.add_argument("--sibling-limit", type=int, default=20)
+    query_siblings_parser = query_sub.add_parser(
+        "siblings", help="find exact-evidence sibling units for a unit ID or alias"
+    )
+    query_siblings_parser.add_argument("reference")
+    query_siblings_parser.add_argument(
+        "--database", type=Path, default=Path(".atlas/cache/index.sqlite")
+    )
+    query_siblings_parser.add_argument(
+        "--match",
+        choices=("target-bytes", "compiler-profile", "source-family", "image"),
+        default="target-bytes",
+    )
+    query_siblings_parser.add_argument("--release", dest="release_id")
+    query_siblings_parser.add_argument("--image", dest="image_id")
+    query_siblings_parser.add_argument("--limit", type=int, default=100)
     query_relocation_detail_parser = query_sub.add_parser(
         "relocations", help="find unit-level relocation records"
     )
@@ -226,6 +277,18 @@ def _parser() -> argparse.ArgumentParser:
     query_relocation_detail_parser.add_argument("--symbol")
     query_relocation_detail_parser.add_argument("--status", dest="verification_status")
     query_relocation_detail_parser.add_argument("--limit", type=int, default=100)
+    query_pointers_parser = query_sub.add_parser(
+        "pointers", help="find explicit relocation/pointer evidence by unit ID or alias"
+    )
+    query_pointers_parser.add_argument(
+        "--database", type=Path, default=Path(".atlas/cache/index.sqlite")
+    )
+    query_pointers_parser.add_argument("--unit", dest="unit_reference")
+    query_pointers_parser.add_argument("--release", dest="release_id")
+    query_pointers_parser.add_argument("--image", dest="image_id")
+    query_pointers_parser.add_argument("--symbol")
+    query_pointers_parser.add_argument("--status", dest="verification_status")
+    query_pointers_parser.add_argument("--limit", type=int, default=100)
     query_relocation_parser = query_sub.add_parser(
         "relocation-tables", help="find object-level relocation summaries"
     )
@@ -356,6 +419,7 @@ def _command_query_units(root: Path, args: argparse.Namespace) -> int:
             source_path=args.source_path,
             alias=args.alias,
             module=args.module,
+            title=args.title,
             limit=args.limit,
         )
     )
@@ -363,7 +427,29 @@ def _command_query_units(root: Path, args: argparse.Namespace) -> int:
 
 
 def _command_query_profiles(root: Path, args: argparse.Namespace) -> int:
-    _print_json(query_profiles(_local_path(root, args.database), args.limit))
+    _print_json(
+        query_profiles(
+            _local_path(root, args.database),
+            args.limit,
+            compiler_family=args.compiler_family,
+            compiler_version=args.compiler_version,
+            optimization_level=args.optimization_level,
+            instruction_set=args.instruction_set,
+            abi=args.abi,
+        )
+    )
+    return 0
+
+
+def _command_query_titles(root: Path, args: argparse.Namespace) -> int:
+    _print_json(
+        query_titles(
+            _local_path(root, args.database),
+            title_id=args.title_id,
+            alias=args.alias,
+            limit=args.limit,
+        )
+    )
     return 0
 
 
@@ -481,6 +567,52 @@ def _command_query_relations(root: Path, args: argparse.Namespace) -> int:
     return 0
 
 
+def _command_query_calls(root: Path, args: argparse.Namespace) -> int:
+    database = _local_path(root, args.database)
+    unit_id = None
+    if args.unit_reference:
+        unit_id = resolve_unit_reference(
+            database,
+            args.unit_reference,
+            release_id=args.release_id,
+            image_id=args.image_id,
+        )
+    if unit_id and args.direction == "outgoing":
+        rows = query_relations(database, subject_id=unit_id, predicate="calls", limit=args.limit)
+    elif unit_id and args.direction == "incoming":
+        rows = query_relations(database, object_id=unit_id, predicate="calls", limit=args.limit)
+    elif unit_id:
+        outgoing = query_relations(
+            database, subject_id=unit_id, predicate="calls", limit=args.limit
+        )
+        incoming = query_relations(database, object_id=unit_id, predicate="calls", limit=args.limit)
+        rows = sorted(
+            {str(row["id"]): row for row in [*outgoing, *incoming]}.values(),
+            key=lambda row: (
+                str(row.get("subject_id")),
+                str(row.get("object_id")),
+                str(row.get("id")),
+            ),
+        )[: args.limit]
+    else:
+        rows = query_relations(
+            database,
+            subject_id=args.subject_id,
+            object_id=args.object_id,
+            predicate="calls",
+            limit=args.limit,
+        )
+    _print_json(
+        {
+            "unit_reference": args.unit_reference,
+            "unit_id": unit_id,
+            "direction": args.direction,
+            "relations": rows,
+        }
+    )
+    return 0
+
+
 def _command_query_relocations(root: Path, args: argparse.Namespace) -> int:
     _print_json(
         query_relocations(
@@ -497,12 +629,59 @@ def _command_query_relocations(root: Path, args: argparse.Namespace) -> int:
 
 def _command_query_context(root: Path, args: argparse.Namespace) -> int:
     _print_json(
-        query_unit_context(
+        query_unit_context_by_reference(
             _local_path(root, args.database),
-            args.unit_id,
+            args.reference,
+            release_id=args.release_id,
+            image_id=args.image_id,
+            target_sha256=args.target_sha256,
+            source_path=args.source_path,
+            module=args.module,
             neighbor_limit=args.neighbor_limit,
             sibling_limit=args.sibling_limit,
         )
+    )
+    return 0
+
+
+def _command_query_siblings(root: Path, args: argparse.Namespace) -> int:
+    _print_json(
+        query_unit_siblings(
+            _local_path(root, args.database),
+            args.reference,
+            match=args.match,
+            release_id=args.release_id,
+            image_id=args.image_id,
+            limit=args.limit,
+        )
+    )
+    return 0
+
+
+def _command_query_pointers(root: Path, args: argparse.Namespace) -> int:
+    database = _local_path(root, args.database)
+    unit_id = None
+    if args.unit_reference:
+        unit_id = resolve_unit_reference(
+            database,
+            args.unit_reference,
+            release_id=args.release_id,
+            image_id=args.image_id,
+        )
+    rows = query_relocations(
+        database,
+        unit_id=unit_id,
+        image_id=args.image_id,
+        symbol=args.symbol,
+        verification_status=args.verification_status,
+        limit=args.limit,
+    )
+    _print_json(
+        {
+            "unit_reference": args.unit_reference,
+            "unit_id": unit_id,
+            "relocations": rows,
+        }
     )
     return 0
 
@@ -588,6 +767,8 @@ def main(argv: Sequence[str] | None = None) -> int:
             return _command_query_units(root, args)
         if args.command == "query" and args.query_command == "profiles":
             return _command_query_profiles(root, args)
+        if args.command == "query" and args.query_command == "titles":
+            return _command_query_titles(root, args)
         if args.command == "query" and args.query_command == "tools":
             return _command_query_tools(root, args)
         if args.command == "query" and args.query_command == "translation-units":
@@ -606,10 +787,16 @@ def main(argv: Sequence[str] | None = None) -> int:
             return _command_query_modules(root, args)
         if args.command == "query" and args.query_command == "relations":
             return _command_query_relations(root, args)
+        if args.command == "query" and args.query_command == "calls":
+            return _command_query_calls(root, args)
         if args.command == "query" and args.query_command == "relocations":
             return _command_query_relocations(root, args)
+        if args.command == "query" and args.query_command == "pointers":
+            return _command_query_pointers(root, args)
         if args.command == "query" and args.query_command == "context":
             return _command_query_context(root, args)
+        if args.command == "query" and args.query_command == "siblings":
+            return _command_query_siblings(root, args)
         if args.command == "corpus" and args.corpus_command == "compact":
             return _command_corpus_compact(root, args.release_id, args.drop_standalone_units)
     except (AtlasError, CorpusIndexError, KeyError, OSError, ValueError) as exc:
