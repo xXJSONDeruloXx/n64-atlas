@@ -1,0 +1,20 @@
+/* Derived Atlas source extract; not independently proven outside its
+ * translation-unit context.
+ * translation_unit_id: translation-unit:sha256:3a025d77f980ba42a0b9de5b3ae3fd9ce8c49e670647e72dd7366d14a496c8c6
+ * unit_id: unit:sha256:fb2b4c2150b4373eabbf28372bebf37776852e7d4024823548732d3f56c4e19e
+ * primary_source_artifact_sha256: 22a88e11ce543e80a069f9e650b89aa1951e96599cd7d276d8aacc9f238b0357
+ * extraction_method: balanced-brace-v1; source bytes are preserved without rewriting.
+ * definition_source_path: src/goddard/gd_math.c
+ * source_byte_range: offset=22099 length=402
+ */
+void gd_mat4f_mult_vec3f(struct GdVec3f *vec, const Mat4f *mtx) {
+    struct GdVec3f out;
+
+    out.x = (*mtx)[0][0] * vec->x + (*mtx)[1][0] * vec->y + (*mtx)[2][0] * vec->z;
+    out.y = (*mtx)[0][1] * vec->x + (*mtx)[1][1] * vec->y + (*mtx)[2][1] * vec->z;
+    out.z = (*mtx)[0][2] * vec->x + (*mtx)[1][2] * vec->y + (*mtx)[2][2] * vec->z;
+
+    vec->x = out.x;
+    vec->y = out.y;
+    vec->z = out.z;
+}

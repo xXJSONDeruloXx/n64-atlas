@@ -1,0 +1,48 @@
+# Atlas generated matching-oriented MIPS assembly.
+# unit_id: unit:sha256:6e8ceb419a2bf6ee4a11ca0cac30c39b13042054b15c987b5b28431c4cab1ca4
+# target_byte_sha256: 199c21ad13793cabe095d9897c2bf5994a55b808034f829d0241356135b35b9a
+# image_id: image:sha256:8d902f4786a1acfeaf4c5fc5b6c8d7b7a8271241812da1874a914583ab6fe455
+# image_offset: 308268 size: 160
+# disassembler_tool_sha256: 405996857db7f99d56634789d1ab4f8ea91de248a7b429da7ff91dcd058fb785
+# disassembly_format_version: mips-objdump-v2
+8029142c <.data>:
+    8029142c:	27bdffe0 	addiu	sp,sp,-32
+    80291430:	afbf001c 	sw	ra,28(sp)
+    80291434:	afa40020 	sw	a0,32(sp)
+    80291438:	3c048029 	lui	a0,0x8029
+    8029143c:	24840e74 	addiu	a0,a0,3700
+    80291440:	8fa50020 	lw	a1,32(sp)
+    80291444:	00003025 	move	a2,zero
+    80291448:	0c0a68be 	jal	0x8029a2f8
+    8029144c:	00003825 	move	a3,zero
+    80291450:	8fa40020 	lw	a0,32(sp)
+    80291454:	3c058033 	lui	a1,0x8033
+    80291458:	3c068034 	lui	a2,0x8034
+    8029145c:	3c078034 	lui	a3,0x8034
+    80291460:	24e7ca54 	addiu	a3,a3,-13740
+    80291464:	24c6ca50 	addiu	a2,a2,-13744
+    80291468:	24a5f0e8 	addiu	a1,a1,-3864
+    8029146c:	0c0a20b9 	jal	0x802882e4
+    80291470:	24840010 	addiu	a0,a0,16
+    80291474:	8fa40020 	lw	a0,32(sp)
+    80291478:	3c058033 	lui	a1,0x8033
+    8029147c:	3c068034 	lui	a2,0x8034
+    80291480:	3c078034 	lui	a3,0x8034
+    80291484:	24e7ca54 	addiu	a3,a3,-13740
+    80291488:	24c6ca50 	addiu	a2,a2,-13744
+    8029148c:	24a5f130 	addiu	a1,a1,-3792
+    80291490:	0c0a20b9 	jal	0x802882e4
+    80291494:	24840004 	addiu	a0,a0,4
+    80291498:	240e2000 	li	t6,8192
+    8029149c:	afae0010 	sw	t6,16(sp)
+    802914a0:	8fa40020 	lw	a0,32(sp)
+    802914a4:	2405e000 	li	a1,-8192
+    802914a8:	24062000 	li	a2,8192
+    802914ac:	0c0a414f 	jal	0x8029053c
+    802914b0:	2407e000 	li	a3,-8192
+    802914b4:	10000001 	b	0x802914bc
+    802914b8:	00000000 	nop
+    802914bc:	8fbf001c 	lw	ra,28(sp)
+    802914c0:	27bd0020 	addiu	sp,sp,32
+    802914c4:	03e00008 	jr	ra
+    802914c8:	00000000 	nop

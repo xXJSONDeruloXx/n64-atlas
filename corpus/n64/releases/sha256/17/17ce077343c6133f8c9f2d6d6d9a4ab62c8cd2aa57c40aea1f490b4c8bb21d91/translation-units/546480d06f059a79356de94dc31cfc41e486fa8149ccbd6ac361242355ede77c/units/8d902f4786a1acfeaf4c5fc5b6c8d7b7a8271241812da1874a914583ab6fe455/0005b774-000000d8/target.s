@@ -1,0 +1,62 @@
+# Atlas generated matching-oriented MIPS assembly.
+# unit_id: unit:sha256:aa0f71c272745093cc8fc9aca41a1008025ff3b53a673f854295e1dadd0c758c
+# target_byte_sha256: 6fa00f69d3235780e1e8eb187db58bd0d83053250b709c067d04dad24ab77220
+# image_id: image:sha256:8d902f4786a1acfeaf4c5fc5b6c8d7b7a8271241812da1874a914583ab6fe455
+# image_offset: 374644 size: 216
+# disassembler_tool_sha256: 405996857db7f99d56634789d1ab4f8ea91de248a7b429da7ff91dcd058fb785
+# disassembly_format_version: mips-objdump-v2
+802a1774 <.data>:
+    802a1774:	afa60008 	sw	a2,8(sp)
+    802a1778:	afa7000c 	sw	a3,12(sp)
+    802a177c:	3c0e8036 	lui	t6,0x8036
+    802a1780:	8dce1160 	lw	t6,4448(t6)
+    802a1784:	c5c40164 	lwc1	$f4,356(t6)
+    802a1788:	c5c800a0 	lwc1	$f8,160(t6)
+    802a178c:	460c2180 	add.s	$f6,$f4,$f12
+    802a1790:	4606403c 	c.lt.s	$f8,$f6
+    802a1794:	00000000 	nop
+    802a1798:	45000003 	bc1f	0x802a17a8
+    802a179c:	00000000 	nop
+    802a17a0:	10000028 	b	0x802a1844
+    802a17a4:	24020001 	li	v0,1
+    802a17a8:	3c0f8036 	lui	t7,0x8036
+    802a17ac:	8def1160 	lw	t7,4448(t7)
+    802a17b0:	c5ea0164 	lwc1	$f10,356(t7)
+    802a17b4:	c5f200a0 	lwc1	$f18,160(t7)
+    802a17b8:	460e5400 	add.s	$f16,$f10,$f14
+    802a17bc:	4612803c 	c.lt.s	$f16,$f18
+    802a17c0:	00000000 	nop
+    802a17c4:	45000003 	bc1f	0x802a17d4
+    802a17c8:	00000000 	nop
+    802a17cc:	1000001d 	b	0x802a1844
+    802a17d0:	24020001 	li	v0,1
+    802a17d4:	3c188036 	lui	t8,0x8036
+    802a17d8:	8f181160 	lw	t8,4448(t8)
+    802a17dc:	c7a60008 	lwc1	$f6,8(sp)
+    802a17e0:	c704016c 	lwc1	$f4,364(t8)
+    802a17e4:	c70a00a8 	lwc1	$f10,168(t8)
+    802a17e8:	46062200 	add.s	$f8,$f4,$f6
+    802a17ec:	4608503c 	c.lt.s	$f10,$f8
+    802a17f0:	00000000 	nop
+    802a17f4:	45000003 	bc1f	0x802a1804
+    802a17f8:	00000000 	nop
+    802a17fc:	10000011 	b	0x802a1844
+    802a1800:	24020001 	li	v0,1
+    802a1804:	3c198036 	lui	t9,0x8036
+    802a1808:	8f391160 	lw	t9,4448(t9)
+    802a180c:	c7b2000c 	lwc1	$f18,12(sp)
+    802a1810:	c730016c 	lwc1	$f16,364(t9)
+    802a1814:	c72600a8 	lwc1	$f6,168(t9)
+    802a1818:	46128100 	add.s	$f4,$f16,$f18
+    802a181c:	4606203c 	c.lt.s	$f4,$f6
+    802a1820:	00000000 	nop
+    802a1824:	45000003 	bc1f	0x802a1834
+    802a1828:	00000000 	nop
+    802a182c:	10000005 	b	0x802a1844
+    802a1830:	24020001 	li	v0,1
+    802a1834:	10000003 	b	0x802a1844
+    802a1838:	00001025 	move	v0,zero
+    802a183c:	10000001 	b	0x802a1844
+    802a1840:	00000000 	nop
+    802a1844:	03e00008 	jr	ra
+    802a1848:	00000000 	nop

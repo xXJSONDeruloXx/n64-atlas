@@ -17,6 +17,11 @@ def test_relocation_identity_includes_resolved_destination() -> None:
         "location": {"section": ".text", "offset": 0, "width": 4},
         "relocation_type": "R_MIPS_26",
         "referenced_symbol": "symbol-alias",
+        "resolution": {
+            "method": "linked_symbol",
+            "reason": "symbol_table",
+            "detail": "synthetic linked symbol",
+        },
         "addend": 0,
         "resolved_target": {"image_id": "image:sha256:" + "b" * 64, "image_offset": 256},
     }

@@ -59,6 +59,11 @@ def test_synthetic_identity_cases_preserve_objective_distinctions() -> None:
         "location": {"section": ".text", "offset": 0, "width": 4},
         "relocation_type": "R_MIPS_26",
         "referenced_symbol": "target",
+        "resolution": {
+            "method": "linked_symbol",
+            "reason": "symbol_table",
+            "detail": "linked symbol",
+        },
         "addend": 0,
         "resolved_target": {"image_id": image_id(first_image), "image_offset": 4},
     }
@@ -67,6 +72,15 @@ def test_synthetic_identity_cases_preserve_objective_distinctions() -> None:
         "resolved_target": {"image_id": image_id(second_image), "image_offset": 4},
     }
     assert expected_record_id(relocation) != expected_record_id(changed_relocation)
+    unresolved = {
+        **relocation,
+        "resolution": {
+            "method": "unresolved",
+            "reason": "missing_linked_symbol",
+            "detail": "missing symbol",
+        },
+    }
+    assert expected_record_id(relocation) != expected_record_id(unresolved)
     assert cases["same_vram_overlays"]["vram_start"] == 117440512
     assert cases["profile_overlay"]["profiles"] == ["ido-5.3-o2", "ido-5.3-o1"]
 

@@ -143,6 +143,7 @@ def expected_record_id(record: dict[str, Any]) -> str | None:
                     "location",
                     "relocation_type",
                     "referenced_symbol",
+                    "resolution",
                     "addend",
                 )
             }

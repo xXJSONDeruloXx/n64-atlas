@@ -56,3 +56,45 @@ def test_unit_can_be_target_bound_without_source_binding() -> None:
         "source_quality": "not_assessed",
     }
     assert validate_instance(schema_set, "unit", unit) == []
+
+
+def test_relocation_resolution_and_destination_must_agree() -> None:
+    schema_set = load_schema_set(Path.cwd())
+    relocation = {
+        "schema_version": "1.0",
+        "id": "relocation:sha256:" + "0" * 64,
+        "record_hash": {"algorithm": "sha256", "value": "1" * 64},
+        "provenance": [{"kind": "synthetic", "source": "fixture", "confidence": "high"}],
+        "kind": "relocation",
+        "image_id": "image:sha256:" + "2" * 64,
+        "object_digest": {"algorithm": "sha256", "value": "3" * 64},
+        "location": {"section": ".text", "offset": 0, "width": 4},
+        "relocation_type": "R_MIPS_26",
+        "referenced_symbol": "synthetic-symbol",
+        "resolution": {
+            "method": "linked_symbol",
+            "reason": "symbol_table",
+            "detail": "synthetic linked symbol",
+        },
+        "addend": 0,
+        "evidence_source": ["synthetic-object"],
+        "verification_status": "verified",
+        "resolved_target": {
+            "image_id": "image:sha256:" + "4" * 64,
+            "image_offset": 0,
+        },
+    }
+    assert validate_instance(schema_set, "relocation", relocation) == []
+    unresolved = {
+        **relocation,
+        "resolution": {
+            "method": "unresolved",
+            "reason": "missing_linked_symbol",
+            "detail": "synthetic missing symbol",
+        },
+        "verification_status": "unresolved",
+    }
+    unresolved.pop("resolved_target")
+    assert validate_instance(schema_set, "relocation", unresolved) == []
+    inconsistent = {**unresolved, "resolved_target": relocation["resolved_target"]}
+    assert validate_instance(schema_set, "relocation", inconsistent)

@@ -1,0 +1,41 @@
+/* Derived Atlas source extract; not independently proven outside its
+ * translation-unit context.
+ * translation_unit_id: translation-unit:sha256:ec19afdda9e663e6d81a489eac218d2ab97e1dee1af68923a0196d8a49be1e61
+ * unit_id: unit:sha256:348c0c536127f40a10a0de8fdc45885a4e49cf08745b48846abeb5716516fb92
+ * primary_source_artifact_sha256: 79f51bebea40206461f4b9eca932d492c7c8ce9fda4db67c09545ca079223914
+ * extraction_method: balanced-brace-v1; source bytes are preserved without rewriting.
+ * definition_source_path: src/game/paintings.c
+ * source_byte_range: offset=9260 length=1381
+ */
+void painting_state(s8 state, struct Painting *painting, struct Painting *paintingGroup[],
+                    s8 xSource, s8 ySource, s8 resetTimer) {
+    // make sure no other paintings are rippling
+    stop_other_paintings(&painting->id, paintingGroup);
+
+    // use a different set of variables depending on the state
+    switch (state) {
+        case PAINTING_RIPPLE:
+            painting->currRippleMag    = painting->passiveRippleMag;
+            painting->rippleDecay      = painting->passiveRippleDecay;
+            painting->currRippleRate   = painting->passiveRippleRate;
+            painting->dispersionFactor = painting->passiveDispersionFactor;
+            break;
+
+        case PAINTING_ENTERED:
+            painting->currRippleMag    = painting->entryRippleMag;
+            painting->rippleDecay      = painting->entryRippleDecay;
+            painting->currRippleRate   = painting->entryRippleRate;
+            painting->dispersionFactor = painting->entryDispersionFactor;
+            break;
+    }
+    painting->state = state;
+    painting->rippleX = painting_ripple_x(painting, xSource);
+    painting->rippleY = painting_ripple_y(painting, ySource);
+    gPaintingMarioYEntry = gPaintingMarioYPos;
+
+    // Because true or false would be too simple...
+    if (resetTimer == RESET_TIMER) {
+        painting->rippleTimer = 0.0f;
+    }
+    gRipplingPainting = painting;
+}

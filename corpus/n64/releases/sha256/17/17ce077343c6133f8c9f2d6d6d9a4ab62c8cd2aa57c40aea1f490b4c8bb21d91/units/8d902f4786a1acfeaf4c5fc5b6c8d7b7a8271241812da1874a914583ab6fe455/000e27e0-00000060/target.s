@@ -1,0 +1,26 @@
+# Atlas generated matching-oriented MIPS assembly.
+# unit_id: unit:sha256:d7cfe6c7f5e4b74c55d188f1483c6aec604be3931a707386408973cc5bd7b122
+# target_byte_sha256: 60e870785652f4c5376888fa708add8104458aed09503a8f38eb0925c8dbe54a
+# image_id: image:sha256:8d902f4786a1acfeaf4c5fc5b6c8d7b7a8271241812da1874a914583ab6fe455
+# image_offset: 927712 size: 96
+# disassembler_tool_sha256: 405996857db7f99d56634789d1ab4f8ea91de248a7b429da7ff91dcd058fb785
+# disassembly_format_version: mips-objdump-v2
+803287e0 <.data>:
+    803287e0:	40085000 	mfc0	t0,$10
+    803287e4:	2409001f 	li	t1,31
+    803287e8:	40890000 	mtc0	t1,$0
+    803287ec:	40802800 	mtc0	zero,$5
+    803287f0:	240a0017 	li	t2,23
+    803287f4:	3c09c000 	lui	t1,0xc000
+    803287f8:	40895000 	mtc0	t1,$10
+    803287fc:	3c098000 	lui	t1,0x8000
+    80328800:	00095982 	srl	t3,t1,0x6
+    80328804:	016a5825 	or	t3,t3,t2
+    80328808:	408b1000 	mtc0	t3,$2
+    8032880c:	24090001 	li	t1,1
+    80328810:	40891800 	mtc0	t1,$3
+    80328814:	00000000 	nop
+    80328818:	42000002 	tlbwi
+    8032882c:	40885000 	mtc0	t0,$10
+    80328830:	03e00008 	jr	ra
+    80328834:	00000000 	nop

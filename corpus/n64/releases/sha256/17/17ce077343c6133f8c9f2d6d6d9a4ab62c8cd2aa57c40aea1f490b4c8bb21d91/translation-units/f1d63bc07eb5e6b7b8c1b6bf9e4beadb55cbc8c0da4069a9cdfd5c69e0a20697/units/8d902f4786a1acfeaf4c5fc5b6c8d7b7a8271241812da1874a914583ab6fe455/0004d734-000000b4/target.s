@@ -1,0 +1,53 @@
+# Atlas generated matching-oriented MIPS assembly.
+# unit_id: unit:sha256:f642b8ab65ff24b249d3c1a8170822f8c9e1a4292a29699a4f415082715f9859
+# target_byte_sha256: 129eaaf192d9833066b2a58f4ca9abafe59587de623d360b29c59ca32eea3806
+# image_id: image:sha256:8d902f4786a1acfeaf4c5fc5b6c8d7b7a8271241812da1874a914583ab6fe455
+# image_offset: 317236 size: 180
+# disassembler_tool_sha256: 405996857db7f99d56634789d1ab4f8ea91de248a7b429da7ff91dcd058fb785
+# disassembly_format_version: mips-objdump-v2
+80293734 <.data>:
+    80293734:	27bdffe8 	addiu	sp,sp,-24
+    80293738:	afbf0014 	sw	ra,20(sp)
+    8029373c:	afa40018 	sw	a0,24(sp)
+    80293740:	3c0143d7 	lui	at,0x43d7
+    80293744:	44812000 	mtc1	at,$f4
+    80293748:	3c0e8034 	lui	t6,0x8034
+    8029374c:	25ceca60 	addiu	t6,t6,-13728
+    80293750:	e5c40078 	swc1	$f4,120(t6)
+    80293754:	3c0f8033 	lui	t7,0x8033
+    80293758:	8defdf30 	lw	t7,-8400(t7)
+    8029375c:	3c088034 	lui	t0,0x8034
+    80293760:	2508ca60 	addiu	t0,t0,-13728
+    80293764:	8df800c8 	lw	t8,200(t7)
+    80293768:	2719e000 	addiu	t9,t8,-8192
+    8029376c:	a519008a 	sh	t9,138(t0)
+    80293770:	3c0a8034 	lui	t2,0x8034
+    80293774:	254aca60 	addiu	t2,t2,-13728
+    80293778:	24090d90 	li	t1,3472
+    8029377c:	a5490088 	sh	t1,136(t2)
+    80293780:	3c048034 	lui	a0,0x8034
+    80293784:	2484ca60 	addiu	a0,a0,-13728
+    80293788:	24840004 	addiu	a0,a0,4
+    8029378c:	24050000 	li	a1,0
+    80293790:	3c0642f0 	lui	a2,0x42f0
+    80293794:	0c0de210 	jal	0x80378840
+    80293798:	3c07c448 	lui	a3,0xc448
+    8029379c:	3c0b8033 	lui	t3,0x8033
+    802937a0:	8d6bdf30 	lw	t3,-8400(t3)
+    802937a4:	3c048034 	lui	a0,0x8034
+    802937a8:	2484ca60 	addiu	a0,a0,-13728
+    802937ac:	24840064 	addiu	a0,a0,100
+    802937b0:	8d6500c4 	lw	a1,196(t3)
+    802937b4:	8d6600c8 	lw	a2,200(t3)
+    802937b8:	0c0de25f 	jal	0x8037897c
+    802937bc:	8d6700cc 	lw	a3,204(t3)
+    802937c0:	0c0a4d36 	jal	0x802934d8
+    802937c4:	8fa40018 	lw	a0,24(sp)
+    802937c8:	0c0a4d78 	jal	0x802935e0
+    802937cc:	8fa40018 	lw	a0,24(sp)
+    802937d0:	10000001 	b	0x802937d8
+    802937d4:	00000000 	nop
+    802937d8:	8fbf0014 	lw	ra,20(sp)
+    802937dc:	27bd0018 	addiu	sp,sp,24
+    802937e0:	03e00008 	jr	ra
+    802937e4:	00000000 	nop

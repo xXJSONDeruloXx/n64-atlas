@@ -656,7 +656,11 @@ def _image_for_section(
     existing = image_cache.get(section.index)
     if existing is not None:
         return existing
-    if section.section_type == 8 or section.size == 0:
+    if section.section_type == 8:
+        return _virtual_image_for_section(
+            root, recipe, manifest, linked, section, atlas_tool, image_cache
+        )
+    if section.size == 0:
         raise RecipeError(f"cannot create an image for empty/NOBITS section {section.name}")
     section_data = linked.bytes_for(section, 0, section.size)
     segment = _segment_name(section)
@@ -850,6 +854,101 @@ def _image_for_section(
     cache_path.write_bytes(data)
     image_cache[section.index] = ImageInfo(
         image, data, section, section_offset, input_range, compressed
+    )
+    return image_cache[section.index]
+
+
+def _virtual_image_for_section(
+    root: Path,
+    recipe: dict[str, Any],
+    manifest: dict[str, Any],
+    linked: ElfFile,
+    section: Section,
+    atlas_tool: dict[str, Any],
+    image_cache: dict[int, ImageInfo],
+) -> ImageInfo:
+    """Represent a linked NOBITS range without pretending it has ROM bytes.
+
+    NOBITS sections such as ``.bss`` are real linked address ranges and valid
+    relocation destinations, but they have no file-backed bytes. A virtual
+    zero-filled image preserves that distinction while allowing relocations
+    to resolve to an image identity and offset.
+    """
+
+    if section.size == 0:
+        raise RecipeError(f"cannot create an image for empty NOBITS section {section.name}")
+    release_sha = recipe["release"]["expected_normalized_sha256"]
+    release_id = f"release:sha256:{release_sha}"
+    data = bytes(section.size)
+    transform = _record(
+        "transform",
+        {
+            "transform_kind": "relocation_mapping",
+            "inputs": [{"reference": release_id}],
+            "output_digest": digest("sha256", sha256_bytes(data)),
+            "output_size": len(data),
+            "tool_reference": atlas_tool["id"],
+            "tool_digest": atlas_tool["executable_digest"],
+            "arguments": {
+                "executable": "n64-atlas",
+                "argv": ["baseline", "ingest", "virtual-image", section.name],
+            },
+            "environment": {
+                "LANG": "C",
+                "LC_ALL": "C",
+                "TZ": "UTC",
+                "PYTHONHASHSEED": "0",
+            },
+            "parameters": {"codec": "nobits-zero", "load_address": section.address},
+            "evidence": [
+                f"upstream-artifact:{recipe['artifacts'][1]['path']}",
+                f"linked-section:{section.name}:{section.address}:{section.size}",
+            ],
+        },
+        _provenance(
+            recipe,
+            "linked-ELF",
+            f"NOBITS section {section.name} represented as deterministic "
+            "zero-filled virtual bytes.",
+        ),
+    )
+    image_fields: dict[str, Any] = {
+        "release_id": release_id,
+        "transformation_chain": [transform["id"]],
+        "output_digest": digest("sha256", sha256_bytes(data)),
+        "output_size": len(data),
+        "address_space": "virtual",
+        "load_address": section.address,
+        "rom_provenance": [],
+        "subranges": [
+            {
+                "kind": "bss",
+                "range": {"offset": 0, "length": section.size},
+                "load_address": section.address,
+            }
+        ],
+        "aliases": [
+            {
+                "value": section.name,
+                "kind": "linked_section",
+                "source": f"upstream-artifact:{recipe['artifacts'][1]['path']}",
+                "confidence": "high",
+            }
+        ],
+        "proof_refs": [],
+    }
+    image = _record(
+        "image",
+        image_fields,
+        _provenance(recipe, "linked-ELF", f"Virtual address range for {section.name}."),
+    )
+    image_relative = (
+        "corpus/n64/releases/sha256/"
+        f"{release_sha[:2]}/{release_sha}/images/{image['id'].split(':')[-1]}"
+    )
+    _write(root, f"{image_relative}/transform.json", transform)
+    image_cache[section.index] = ImageInfo(
+        image, data, section, 0, {"offset": 0, "length": 0}, False
     )
     return image_cache[section.index]
 
@@ -1240,6 +1339,7 @@ def _relocation_record(
     root: Path,
     manifest: dict[str, Any],
     atlas_tool: dict[str, Any],
+    object_section_name: str,
     object_base: int,
     linked_base: int,
     linked_section: Section,
@@ -1249,13 +1349,14 @@ def _relocation_record(
     symbol = relocation.symbol
     target_image: ImageInfo | None = None
     resolved: dict[str, Any] | None = None
+    resolution_method = "unresolved"
+    resolution_reason = "linked_word_unavailable"
+    resolution_detail = "Linked relocation words did not yield a mapped destination."
     referenced = f"section-range:{image.record['id']}:{relocation.section_name}:{relocation.offset}"
     if symbol is not None and symbol.name:
         try:
             final_symbol = _find_linked_symbol(linked_symbols, symbol.name)
             target_section = linked.sections[final_symbol.section_index]
-            if final_symbol.size <= 0:
-                raise RecipeError(f"linked symbol has no bounded range: {symbol.name}")
             target_image = _image_for_section(
                 root,
                 recipe,
@@ -1270,32 +1371,62 @@ def _relocation_record(
                 target_image.section_offset + final_symbol.value - target_section.address
             )
             if target_offset < 0 or target_offset >= target_image.record["output_size"]:
-                raise RecipeError(f"linked symbol range is outside its image: {symbol.name}")
+                raise RecipeError("target outside image")
             referenced = (
                 f"symbol-range:{target_image.record['id']}:{target_offset}:{final_symbol.size}"
             )
             resolved = {"image_id": target_image.record["id"], "image_offset": target_offset}
             if final_symbol.value:
                 resolved["vram"] = final_symbol.value
-        except RecipeError:
+            resolution_method = "linked_symbol"
+            resolution_reason = "symbol_table"
+            resolution_detail = "Linked symbol table mapped the relocation destination."
+        except RecipeError as exc:
             target_image = None
+            message = str(exc)
+            if message == "target outside image":
+                resolution_reason = "target_outside_image"
+                resolution_detail = "Linked symbol address is outside its materialized image."
+            elif "no defined symbol" in message:
+                resolution_reason = "missing_linked_symbol"
+                resolution_detail = "Object symbol has no defined counterpart in the linked ELF."
+            else:
+                resolution_reason = "target_section_unavailable"
+                resolution_detail = "Linked symbol section could not be materialized as an image."
     if resolved is None:
-        target_address = _linked_relocation_address(
-            relocation,
-            object_relocations,
-            linked,
-            linked_section,
-            object_base,
-            linked_base,
-        )
+        if relocation.section_name != object_section_name:
+            target_address, address_reason = None, "source_section_unmapped"
+        else:
+            target_address, address_reason = _linked_relocation_address(
+                relocation,
+                object_relocations,
+                linked,
+                linked_section,
+                object_base,
+                linked_base,
+            )
+        if address_reason == "unsupported_relocation":
+            resolution_reason = "unsupported_relocation"
+            resolution_detail = "Relocation type is outside the supported MIPS resolver set."
+        elif address_reason == "paired_relocation_unavailable":
+            resolution_reason = "paired_relocation_unavailable"
+            resolution_detail = "Required HI16/LO16 relocation pair or linked word is unavailable."
+        elif address_reason == "linked_word_unavailable":
+            resolution_reason = "linked_word_unavailable"
+            resolution_detail = "The linked relocation word could not be read or decoded."
+        elif address_reason == "source_section_unmapped":
+            resolution_reason = "source_section_unmapped"
+            resolution_detail = (
+                "The relocation's containing object section has no matching linked placement "
+                "anchor."
+            )
         resolved_section: Section | None = (
             linked.section_for_address(target_address) if target_address is not None else None
         )
-        if (
-            target_address is not None
-            and resolved_section is not None
-            and resolved_section.section_type != 8
-        ):
+        if target_address is not None and resolved_section is None:
+            resolution_reason = "target_section_unavailable"
+            resolution_detail = "Resolved address does not belong to a linked ELF section."
+        if target_address is not None and resolved_section is not None:
             try:
                 target_image = _image_for_section(
                     root,
@@ -1316,14 +1447,28 @@ def _relocation_record(
                     "image_offset": target_offset,
                     "vram": target_address,
                 }
+                resolution_method = "linked_words"
+                resolution_reason = "linked_words"
+                resolution_detail = (
+                    "Linked instruction words reconstructed the destination address."
+                )
             except RecipeError:
                 target_image = None
+                resolution_reason = "target_section_unavailable"
+                resolution_detail = (
+                    "Resolved address section could not be materialized as an image."
+                )
     fields: dict[str, Any] = {
         "image_id": image.record["id"],
         "object_digest": object_digest or digest("sha256", hash_file(linked.path)),
         "location": {"section": relocation.section_name, "offset": relocation.offset, "width": 4},
         "relocation_type": relocation.relocation_name,
         "referenced_symbol": referenced,
+        "resolution": {
+            "method": resolution_method if resolved is not None else "unresolved",
+            "reason": resolution_reason,
+            "detail": resolution_detail,
+        },
         "addend": relocation.addend,
         "evidence_source": [
             f"upstream-object:{relocation.section_name}:SHT_REL",
@@ -1347,7 +1492,7 @@ def _linked_relocation_address(
     linked_section: Section,
     object_base: int,
     linked_base: int,
-) -> int | None:
+) -> tuple[int | None, str]:
     """Resolve absolute MIPS relocation destinations from linked words.
 
     This fallback is needed for local section symbols such as an object
@@ -1358,7 +1503,7 @@ def _linked_relocation_address(
 
     linked_offset = linked_base - linked_section.address + relocation.offset - object_base
     if linked_offset < 0 or linked_offset + 4 > linked_section.size:
-        return None
+        return None, "linked_word_unavailable"
 
     def word_at(item: Any) -> int | None:
         offset = linked_base - linked_section.address + item.offset - object_base
@@ -1368,14 +1513,17 @@ def _linked_relocation_address(
 
     instruction = word_at(relocation)
     if instruction is None:
-        return None
+        return None, "linked_word_unavailable"
     relocation_name = relocation.relocation_name
     if relocation_name == "R_MIPS_26":
-        return ((instruction & 0x03FFFFFF) << 2) | ((linked_base + 4) & 0xF0000000)
+        return (
+            ((instruction & 0x03FFFFFF) << 2) | ((linked_base + 4) & 0xF0000000),
+            "linked_words",
+        )
     if relocation_name == "R_MIPS_32":
-        return int((instruction + relocation.addend) & 0xFFFFFFFF)
+        return int((instruction + relocation.addend) & 0xFFFFFFFF), "linked_words"
     if relocation_name not in {"R_MIPS_HI16", "R_MIPS_LO16"}:
-        return None
+        return None, "unsupported_relocation"
 
     paired = [
         item
@@ -1396,12 +1544,12 @@ def _linked_relocation_address(
         high_word = word_at(high) if high is not None else None
         low_word = instruction
     if high_word is None or low_word is None:
-        return None
+        return None, "paired_relocation_unavailable"
     high = (high_word & 0xFFFF) << 16
     low = low_word & 0xFFFF
     if low & 0x8000:
         low -= 0x10000
-    return int((high + low + relocation.addend) & 0xFFFFFFFF)
+    return int((high + low + relocation.addend) & 0xFFFFFFFF), "linked_words"
 
 
 def _check(status: str, detail: str, evidence: list[str] | None = None) -> dict[str, Any]:
@@ -1576,6 +1724,7 @@ def ingest_baseline(
                 root,
                 manifest,
                 atlas_tool,
+                function.section_name or "",
                 function.value,
                 linked_symbol.value,
                 linked_section,

@@ -237,6 +237,33 @@ def _mask_relocations(
     return bytes(masked)
 
 
+def _compare_linked_image_bytes(
+    target: bytes,
+    linked_target: bytes,
+    object_offset: int,
+    records: tuple[dict[str, Any], ...],
+) -> tuple[bool, str]:
+    """Compare extracted and linked bytes without hiding unresolved targets."""
+
+    if target == linked_target:
+        return True, "ROM-derived image bytes equal the linked ELF target range."
+    if not records or any(record["verification_status"] != "verified" for record in records):
+        return False, "ROM-derived image bytes differ from the linked ELF target range."
+    masked_target = _mask_relocations(target, object_offset, records)
+    masked_linked = _mask_relocations(linked_target, object_offset, records)
+    if masked_target == masked_linked:
+        return (
+            True,
+            "ROM-derived image bytes equal the linked ELF target range "
+            "after masking verified relocation words.",
+        )
+    return (
+        False,
+        "ROM-derived image bytes differ from the linked ELF target range "
+        "beyond verified relocations.",
+    )
+
+
 def _disassembly_command(recipe: dict[str, Any], directory: Path, vram: int) -> list[str]:
     execution = recipe.get("execution_environment", {})
     if isinstance(execution, dict) and execution.get("kind") == "docker_image":
@@ -280,6 +307,8 @@ def _disassembly_bodies(
 
     result: dict[str, list[tuple[int, str]]] = {}
     for image in sorted(images.values(), key=lambda item: item.record["id"]):
+        if image.record.get("address_space") == "virtual":
+            continue
         load_address = image.record.get("load_address")
         if not isinstance(load_address, int):
             continue
@@ -734,6 +763,7 @@ def ingest_full_baseline(
                     root,
                     manifest,
                     atlas_tool,
+                    anchor[0].section_name or "",
                     anchor[0].value,
                     anchor[1].value,
                     anchor[2],
@@ -1053,6 +1083,9 @@ def ingest_full_baseline(
             )
             masked_object = _mask_relocations(object_bytes, object_offset, intersecting)
             masked_target = _mask_relocations(target, object_offset, intersecting)
+            linked_image_matches, linked_image_detail = _compare_linked_image_bytes(
+                target, linked_target, object_offset, intersecting
+            )
             source_policy_status = (
                 "fail" if source_markers else "pass" if definition is not None else "not_run"
             )
@@ -1074,11 +1107,9 @@ def ingest_full_baseline(
                     [record["id"] for record in intersecting],
                 ),
                 "linked_image": _check(
-                    "pass" if target == linked_target else "fail",
-                    "ROM-derived image bytes equal the linked ELF target range."
-                    if target == linked_target
-                    else "ROM-derived image bytes differ from the linked ELF target range.",
-                    [function_image.record["id"]],
+                    "pass" if linked_image_matches else "fail",
+                    linked_image_detail,
+                    [function_image.record["id"], *[record["id"] for record in intersecting]],
                 ),
                 "rom": _check(
                     "pass" if manifest.get("rebuilt_normalized_sha256") == release_sha else "fail",

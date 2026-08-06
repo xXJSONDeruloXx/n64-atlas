@@ -96,11 +96,13 @@ aliases or provenance only.
 - The full discoverable pass now covers all 176 function-bearing objects and
   reports 3,840 discoverable function ranges: 3,812 linked function units are
   ingested and 28 object-only function symbols remain inventory-only. The
-  report records 37,007 unresolved relocation destinations, 30 linked source
+  report records 3,678 unresolved relocation destinations, 30 linked source
   extraction failures, 128 complete and 48 partial source closures, and proof
-  states of 1,650 verified_exact, 2,308 failed, and 30 incomplete. This is
-  full discoverable inventory for this build, not a claim that every unit has
-  exact source/object/relocation proof.
+  states of 3,766 verified_exact, 173 failed, and 49 incomplete. This is full
+  discoverable inventory for this build, not a claim that every unit has exact
+  source/object/relocation proof. Relocation destinations in object `.data`
+  and `.rodata` remain unresolved unless a linked placement is independently
+  established; the ingester does not infer them from a `.text` anchor.
 - The selected translation units now have complete dependency-closure records;
   the closure digest, ordered dependency artifact IDs, forced includes, and
   generated headers are included in their translation-unit identities.
@@ -138,17 +140,17 @@ linked ELF symbols. The sample covers ordinary game code, SDK/library code, a
 non-default profile, and external relocations:
 
 - `src/game/mario.c` / `set_mario_animation`: image
-  `image:sha256:bf04575d5fa787b27c979e02b83350fa750eb90cd2d8fb3ba3cc1964d382a3be`,
+  `image:sha256:8d902f4786a1acfeaf4c5fc5b6c8d7b7a8271241812da1874a914583ab6fe455`,
   image offset `43448`, profile
   `toolchain-profile:sha256:5201f49137e776f40d327ca246fb3712ce0683deaee910277a4da5244c66aa0d`,
   one relocation.
 - `src/engine/math_util.c` / `vec3f_normalize`: image
-  `image:sha256:0dc0847e17f944673073207e8579199ae7f254f5f6011ed3f9b3f3f55602336f`,
+  `image:sha256:07903b5dd9c7c6081a64138776ed1fc41a5441dad04fb86a40191713a9ade1f0`,
   image offset `1472`, profile
   `toolchain-profile:sha256:5201f49137e776f40d327ca246fb3712ce0683deaee910277a4da5244c66aa0d`,
   one relocation.
 - `lib/src/osCreateThread.c` / `osCreateThread`: image
-  `image:sha256:bf04575d5fa787b27c979e02b83350fa750eb90cd2d8fb3ba3cc1964d382a3be`,
+  `image:sha256:8d902f4786a1acfeaf4c5fc5b6c8d7b7a8271241812da1874a914583ab6fe455`,
   image offset `902832`, profile
   `toolchain-profile:sha256:400623b3270b857715d68eda643988afc46efa4b3896094355a757dfe5963d58`,
   eight relocations.
@@ -165,17 +167,17 @@ and source-policy checks passing in its proof; object data is explicitly
 The current generated unit and proof IDs are:
 
 - `set_mario_animation`: unit
-  `unit:sha256:1fe3938e73f8cf91aa85f88809abb10509639d0fc594061e1c99b13ab345bac7`,
-  proof `proof:sha256:db4d814968fe1ca8e8b14dbbbfc94934a58dfb51a4dc844f920665ee41bee9de`;
+  `unit:sha256:3571e3e0af4263d32f7977cf2ecb8d379ccf9e244044fc25cc4befd1855befae`,
+  proof `proof:sha256:11c46184f62bff4f59bb48fbc22b4ff92f70489ad968d52a0cfa4c3c527aba06`;
 - `vec3f_normalize`: unit
-  `unit:sha256:40c523e2654315d5ad5eb0e5a4a75ee92b2ebed68a124599511d00751991f225`,
-  proof `proof:sha256:b87758fbfad442b8cb3e7242f852fce59e90a7cc2a50a962e3d05477b58b6fd1`;
+  `unit:sha256:97c4aeb77170644d64b6d84db73030ae9388fb7c7ce2effa9705f045285c3b3f`,
+  proof `proof:sha256:575731ae15fdced28d4818ad72744ce1b0433cead4ae465441c18bb4db294f18`;
 - `osCreateThread`: unit
-  `unit:sha256:5e0e95fa6b656c65e870dac7fba25320f6a0b00cb63849a74e3efa1552e301cb`,
-  proof `proof:sha256:b145421fd08a16380fffc025bed86b9c763fefe9137417ffd454b16717c670d0`;
+  `unit:sha256:94b06902632a3fd1a3b7274ebd4c91db1e11c94775a068b79b82af7891d3a86a`,
+  proof `proof:sha256:42d4aa48d1db9ada4490e5d532a8966d79e47997defea52cd467b33406535f99`;
 - `cosf`: unit
-  `unit:sha256:9315c31d2b943f6b25173a81971793df150635892f04c8238060871a5f9aeecd`,
-  proof `proof:sha256:a549c9975c41712491b9e845fe0f191ffb809e2eaace32ebe80758c5856e8145`.
+  `unit:sha256:665373c5de976c1c1edb5282a213a051559c059d942b09dce385ea8773ac9328`,
+  proof `proof:sha256:9bc3ce3a67998bc8cd3eb4e0303d1ca86dff6491b103994d6a61cd1037900c73`.
 
 ## Local execution evidence
 

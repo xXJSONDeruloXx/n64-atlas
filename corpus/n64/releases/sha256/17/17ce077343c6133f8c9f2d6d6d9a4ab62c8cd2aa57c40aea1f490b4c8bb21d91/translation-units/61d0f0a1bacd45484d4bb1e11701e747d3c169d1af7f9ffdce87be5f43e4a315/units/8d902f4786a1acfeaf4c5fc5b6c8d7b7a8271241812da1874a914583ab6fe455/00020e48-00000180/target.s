@@ -1,0 +1,104 @@
+# Atlas generated matching-oriented MIPS assembly.
+# unit_id: unit:sha256:173045d9e69feb238bbb617961dc2b6fb1229af00ccd1aa4149fcbf2c9e4a704
+# target_byte_sha256: 23004d4a8d2628101ca8ed851b57b087ae9ebadb8bbc88aedd5b69c200d2e15f
+# image_id: image:sha256:8d902f4786a1acfeaf4c5fc5b6c8d7b7a8271241812da1874a914583ab6fe455
+# image_offset: 134728 size: 384
+# disassembler_tool_sha256: 405996857db7f99d56634789d1ab4f8ea91de248a7b429da7ff91dcd058fb785
+# disassembly_format_version: mips-objdump-v2
+80266e48 <.data>:
+    80266e48:	27bdffd8 	addiu	sp,sp,-40
+    80266e4c:	afbf001c 	sw	ra,28(sp)
+    80266e50:	afa40028 	sw	a0,40(sp)
+    80266e54:	afb00018 	sw	s0,24(sp)
+    80266e58:	8fae0028 	lw	t6,40(sp)
+    80266e5c:	95cf0002 	lhu	t7,2(t6)
+    80266e60:	31f80010 	andi	t8,t7,0x10
+    80266e64:	17000008 	bnez	t8,0x80266e88
+    80266e68:	00000000 	nop
+    80266e6c:	31f9000f 	andi	t9,t7,0xf
+    80266e70:	13200005 	beqz	t9,0x80266e88
+    80266e74:	00000000 	nop
+    80266e78:	0c094c86 	jal	0x80253218
+    80266e7c:	8fa40028 	lw	a0,40(sp)
+    80266e80:	1000004c 	b	0x80266fb4
+    80266e84:	00000000 	nop
+    80266e88:	8fa40028 	lw	a0,40(sp)
+    80266e8c:	0c099420 	jal	0x80265080
+    80266e90:	3c054000 	lui	a1,0x4000
+    80266e94:	10400008 	beqz	v0,0x80266eb8
+    80266e98:	00000000 	nop
+    80266e9c:	3c050c00 	lui	a1,0xc00
+    80266ea0:	34a5023d 	ori	a1,a1,0x23d
+    80266ea4:	8fa40028 	lw	a0,40(sp)
+    80266ea8:	0c094b3d 	jal	0x80252cf4
+    80266eac:	00003025 	move	a2,zero
+    80266eb0:	10000040 	b	0x80266fb4
+    80266eb4:	00000000 	nop
+    80266eb8:	8fa80028 	lw	t0,40(sp)
+    80266ebc:	95090002 	lhu	t1,2(t0)
+    80266ec0:	312a2000 	andi	t2,t1,0x2000
+    80266ec4:	11400008 	beqz	t2,0x80266ee8
+    80266ec8:	00000000 	nop
+    80266ecc:	3c050080 	lui	a1,0x80
+    80266ed0:	34a50457 	ori	a1,a1,0x457
+    80266ed4:	8fa40028 	lw	a0,40(sp)
+    80266ed8:	0c094b3d 	jal	0x80252cf4
+    80266edc:	00003025 	move	a2,zero
+    80266ee0:	10000034 	b	0x80266fb4
+    80266ee4:	00000000 	nop
+    80266ee8:	0c095762 	jal	0x80255d88
+    80266eec:	8fa40028 	lw	a0,40(sp)
+    80266ef0:	00408025 	move	s0,v0
+    80266ef4:	12000009 	beqz	s0,0x80266f1c
+    80266ef8:	00000000 	nop
+    80266efc:	24010001 	li	at,1
+    80266f00:	1201000d 	beq	s0,at,0x80266f38
+    80266f04:	00000000 	nop
+    80266f08:	24010002 	li	at,2
+    80266f0c:	12010010 	beq	s0,at,0x80266f50
+    80266f10:	00000000 	nop
+    80266f14:	10000016 	b	0x80266f70
+    80266f18:	00000000 	nop
+    80266f1c:	3c050100 	lui	a1,0x100
+    80266f20:	34a5088c 	ori	a1,a1,0x88c
+    80266f24:	8fa40028 	lw	a0,40(sp)
+    80266f28:	0c094b3d 	jal	0x80252cf4
+    80266f2c:	00003025 	move	a2,zero
+    80266f30:	1000000f 	b	0x80266f70
+    80266f34:	00000000 	nop
+    80266f38:	8fab0028 	lw	t3,40(sp)
+    80266f3c:	8d6c0008 	lw	t4,8(t3)
+    80266f40:	358d0001 	ori	t5,t4,0x1
+    80266f44:	ad6d0008 	sw	t5,8(t3)
+    80266f48:	10000009 	b	0x80266f70
+    80266f4c:	00000000 	nop
+    80266f50:	3c050002 	lui	a1,0x2
+    80266f54:	3c060c00 	lui	a2,0xc00
+    80266f58:	34c6023d 	ori	a2,a2,0x23d
+    80266f5c:	34a50462 	ori	a1,a1,0x462
+    80266f60:	0c0990ad 	jal	0x802642b4
+    80266f64:	8fa40028 	lw	a0,40(sp)
+    80266f68:	10000001 	b	0x80266f70
+    80266f6c:	00000000 	nop
+    80266f70:	8fae0028 	lw	t6,40(sp)
+    80266f74:	3c011400 	lui	at,0x1400
+    80266f78:	34210001 	ori	at,at,0x1
+    80266f7c:	8dc40014 	lw	a0,20(t6)
+    80266f80:	8dc50088 	lw	a1,136(t6)
+    80266f84:	00812021 	addu	a0,a0,at
+    80266f88:	0c0c7ac0 	jal	0x8031eb00
+    80266f8c:	24a50054 	addiu	a1,a1,84
+    80266f90:	0c09449d 	jal	0x80251274
+    80266f94:	8fa40028 	lw	a0,40(sp)
+    80266f98:	8fa40028 	lw	a0,40(sp)
+    80266f9c:	0c09426e 	jal	0x802509b8
+    80266fa0:	2405000f 	li	a1,15
+    80266fa4:	10000003 	b	0x80266fb4
+    80266fa8:	00001025 	move	v0,zero
+    80266fac:	10000001 	b	0x80266fb4
+    80266fb0:	00000000 	nop
+    80266fb4:	8fbf001c 	lw	ra,28(sp)
+    80266fb8:	8fb00018 	lw	s0,24(sp)
+    80266fbc:	27bd0028 	addiu	sp,sp,40
+    80266fc0:	03e00008 	jr	ra
+    80266fc4:	00000000 	nop

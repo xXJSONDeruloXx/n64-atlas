@@ -1,0 +1,53 @@
+# Atlas generated matching-oriented MIPS assembly.
+# unit_id: unit:sha256:8ab0509a0957b98a1d3bbdb299bf2d4f550c01b0e884e535c9331ad691dcab92
+# target_byte_sha256: 788376be88933a30808881f64629beb5d9a7f44b5e4b78ccf5a8388d6c9dbc59
+# image_id: image:sha256:8d902f4786a1acfeaf4c5fc5b6c8d7b7a8271241812da1874a914583ab6fe455
+# image_offset: 309360 size: 180
+# disassembler_tool_sha256: 405996857db7f99d56634789d1ab4f8ea91de248a7b429da7ff91dcd058fb785
+# disassembly_format_version: mips-objdump-v2
+80291870 <.data>:
+    80291870:	27bdffe8 	addiu	sp,sp,-24
+    80291874:	afbf0014 	sw	ra,20(sp)
+    80291878:	afa40018 	sw	a0,24(sp)
+    8029187c:	3c048029 	lui	a0,0x8029
+    80291880:	24840e74 	addiu	a0,a0,3700
+    80291884:	8fa50018 	lw	a1,24(sp)
+    80291888:	00003025 	move	a2,zero
+    8029188c:	0c0a68be 	jal	0x8029a2f8
+    80291890:	00003825 	move	a3,zero
+    80291894:	3c048029 	lui	a0,0x8029
+    80291898:	248417e4 	addiu	a0,a0,6116
+    8029189c:	8fa50018 	lw	a1,24(sp)
+    802918a0:	00003025 	move	a2,zero
+    802918a4:	0c0a68be 	jal	0x8029a2f8
+    802918a8:	00003825 	move	a3,zero
+    802918ac:	3c048029 	lui	a0,0x8029
+    802918b0:	2484184c 	addiu	a0,a0,6220
+    802918b4:	8fa50018 	lw	a1,24(sp)
+    802918b8:	00003025 	move	a2,zero
+    802918bc:	0c0a68be 	jal	0x8029a2f8
+    802918c0:	240701f3 	li	a3,499
+    802918c4:	3c048029 	lui	a0,0x8029
+    802918c8:	248417e4 	addiu	a0,a0,6116
+    802918cc:	8fa50018 	lw	a1,24(sp)
+    802918d0:	240601f4 	li	a2,500
+    802918d4:	0c0a68be 	jal	0x8029a2f8
+    802918d8:	2407ffff 	li	a3,-1
+    802918dc:	24040008 	li	a0,8
+    802918e0:	0c0a68df 	jal	0x8029a37c
+    802918e4:	24050258 	li	a1,600
+    802918e8:	24040008 	li	a0,8
+    802918ec:	0c0a68df 	jal	0x8029a37c
+    802918f0:	24050260 	li	a1,608
+    802918f4:	24040008 	li	a0,8
+    802918f8:	0c0a68df 	jal	0x8029a37c
+    802918fc:	24050270 	li	a1,624
+    80291900:	24040008 	li	a0,8
+    80291904:	0c0a68df 	jal	0x8029a37c
+    80291908:	240502c6 	li	a1,710
+    8029190c:	10000001 	b	0x80291914
+    80291910:	00000000 	nop
+    80291914:	8fbf0014 	lw	ra,20(sp)
+    80291918:	27bd0018 	addiu	sp,sp,24
+    8029191c:	03e00008 	jr	ra
+    80291920:	00000000 	nop

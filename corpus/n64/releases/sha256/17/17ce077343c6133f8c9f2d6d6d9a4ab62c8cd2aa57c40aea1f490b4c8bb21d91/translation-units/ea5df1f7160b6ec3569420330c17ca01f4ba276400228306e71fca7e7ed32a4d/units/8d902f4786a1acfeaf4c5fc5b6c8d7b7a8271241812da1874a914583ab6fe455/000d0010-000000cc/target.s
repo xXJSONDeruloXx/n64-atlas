@@ -1,0 +1,59 @@
+# Atlas generated matching-oriented MIPS assembly.
+# unit_id: unit:sha256:dbb79726c5faa8e02e3e812b73e9d43f1e4a6c4e1688d83b77bed1bcf8868f92
+# target_byte_sha256: afd1ab197e58a79da1e1ed9bb4ff09df929e45f2deb27bfa090c3eac67986455
+# image_id: image:sha256:8d902f4786a1acfeaf4c5fc5b6c8d7b7a8271241812da1874a914583ab6fe455
+# image_offset: 851984 size: 204
+# disassembler_tool_sha256: 405996857db7f99d56634789d1ab4f8ea91de248a7b429da7ff91dcd058fb785
+# disassembly_format_version: mips-objdump-v2
+80316010 <.data>:
+    80316010:	00801025 	move	v0,a0
+    80316014:	3c0e0800 	lui	t6,0x800
+    80316018:	35ce0180 	ori	t6,t6,0x180
+    8031601c:	24840008 	addiu	a0,a0,8
+    80316020:	240f0080 	li	t7,128
+    80316024:	ac4f0004 	sw	t7,4(v0)
+    80316028:	ac4e0000 	sw	t6,0(v0)
+    8031602c:	00801825 	move	v1,a0
+    80316030:	3c180400 	lui	t8,0x400
+    80316034:	ac780000 	sw	t8,0(v1)
+    80316038:	8cb90034 	lw	t9,52(a1)
+    8031603c:	3c018000 	lui	at,0x8000
+    80316040:	34210110 	ori	at,at,0x110
+    80316044:	03214021 	addu	t0,t9,at
+    80316048:	ac680004 	sw	t0,4(v1)
+    8031604c:	90a90005 	lbu	t1,5(a1)
+    80316050:	8cab0014 	lw	t3,20(a1)
+    80316054:	240e0040 	li	t6,64
+    80316058:	252affff 	addiu	t2,t1,-1
+    8031605c:	014b6024 	and	t4,t2,t3
+    80316060:	01cc3823 	subu	a3,t6,t4
+    80316064:	00e6082a 	slt	at,a3,a2
+    80316068:	24840008 	addiu	a0,a0,8
+    8031606c:	10200019 	beqz	at,0x803160d4
+    80316070:	acac0014 	sw	t4,20(a1)
+    80316074:	00c71823 	subu	v1,a2,a3
+    80316078:	2463003f 	addiu	v1,v1,63
+    8031607c:	00001025 	move	v0,zero
+    80316080:	04610003 	bgez	v1,0x80316090
+    80316084:	00037983 	sra	t7,v1,0x6
+    80316088:	2461003f 	addiu	at,v1,63
+    8031608c:	00017983 	sra	t7,at,0x6
+    80316090:	25e3ffff 	addiu	v1,t7,-1
+    80316094:	0460000f 	bltz	v1,0x803160d4
+    80316098:	24050200 	li	a1,512
+    8031609c:	000331c0 	sll	a2,v1,0x7
+    803160a0:	3c030a00 	lui	v1,0xa00
+    803160a4:	34630180 	ori	v1,v1,0x180
+    803160a8:	24c60200 	addiu	a2,a2,512
+    803160ac:	00a0c025 	move	t8,a1
+    803160b0:	24a50080 	addiu	a1,a1,128
+    803160b4:	0018cc00 	sll	t9,t8,0x10
+    803160b8:	00801025 	move	v0,a0
+    803160bc:	00c5082a 	slt	at,a2,a1
+    803160c0:	37280080 	ori	t0,t9,0x80
+    803160c4:	ac480004 	sw	t0,4(v0)
+    803160c8:	ac430000 	sw	v1,0(v0)
+    803160cc:	1020fff7 	beqz	at,0x803160ac
+    803160d0:	24840008 	addiu	a0,a0,8
+    803160d4:	03e00008 	jr	ra
+    803160d8:	00801025 	move	v0,a0

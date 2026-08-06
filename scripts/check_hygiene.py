@@ -37,11 +37,24 @@ SECRET_MARKERS = (
 
 def tracked_files(root: Path) -> list[Path]:
     completed = subprocess.run(
-        ["git", "-C", root.as_posix(), "ls-files", "-z"],
+        [
+            "git",
+            "-C",
+            root.as_posix(),
+            "ls-files",
+            "-z",
+            "--cached",
+            "--others",
+            "--exclude-standard",
+        ],
         check=True,
         capture_output=True,
     )
-    return [root / item.decode("utf-8") for item in completed.stdout.split(b"\0") if item]
+    return [
+        path
+        for path in (root / item.decode("utf-8") for item in completed.stdout.split(b"\0") if item)
+        if path.is_file()
+    ]
 
 
 def scan_forbidden_files(files: list[Path]) -> list[str]:

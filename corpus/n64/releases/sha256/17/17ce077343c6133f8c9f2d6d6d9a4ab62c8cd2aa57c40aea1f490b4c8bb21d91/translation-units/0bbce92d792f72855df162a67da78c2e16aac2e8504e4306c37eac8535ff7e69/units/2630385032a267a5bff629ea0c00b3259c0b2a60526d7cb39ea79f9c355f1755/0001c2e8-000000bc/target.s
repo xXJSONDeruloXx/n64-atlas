@@ -1,0 +1,55 @@
+# Atlas generated matching-oriented MIPS assembly.
+# unit_id: unit:sha256:428ec9ca079a30a9947ddea1d24a328b40d3b5d0ae17ff4d29fd980a56ae2533
+# target_byte_sha256: c9d9488dc7f7628ea4b54e61c225d204de09f6f984e487537512e6db89aa58d3
+# image_id: image:sha256:2630385032a267a5bff629ea0c00b3259c0b2a60526d7cb39ea79f9c355f1755
+# image_offset: 115432 size: 188
+# disassembler_tool_sha256: 405996857db7f99d56634789d1ab4f8ea91de248a7b429da7ff91dcd058fb785
+# disassembly_format_version: mips-objdump-v2
+8018b2e8 <.data>:
+    8018b2e8:	27bdffd8 	addiu	sp,sp,-40
+    8018b2ec:	afbf001c 	sw	ra,28(sp)
+    8018b2f0:	afb00018 	sw	s0,24(sp)
+    8018b2f4:	3c0e801b 	lui	t6,0x801b
+    8018b2f8:	8dce83e4 	lw	t6,-31772(t6)
+    8018b2fc:	00000000 	nop
+    8018b300:	15c00004 	bnez	t6,0x8018b314
+    8018b304:	00000000 	nop
+    8018b308:	3c04801b 	lui	a0,0x801b
+    8018b30c:	0c0634a6 	jal	0x8018d298
+    8018b310:	24847cc4 	addiu	a0,a0,31940
+    8018b314:	3c0f801b 	lui	t7,0x801b
+    8018b318:	8def83e4 	lw	t7,-31772(t7)
+    8018b31c:	24010004 	li	at,4
+    8018b320:	8df0000c 	lw	s0,12(t7)
+    8018b324:	00000000 	nop
+    8018b328:	12010006 	beq	s0,at,0x8018b344
+    8018b32c:	00000000 	nop
+    8018b330:	24010020 	li	at,32
+    8018b334:	12010007 	beq	s0,at,0x8018b354
+    8018b338:	00000000 	nop
+    8018b33c:	10000009 	b	0x8018b364
+    8018b340:	00000000 	nop
+    8018b344:	3c02801b 	lui	v0,0x801b
+    8018b348:	8c4283e4 	lw	v0,-31772(v0)
+    8018b34c:	10000011 	b	0x8018b394
+    8018b350:	24420128 	addiu	v0,v0,296
+    8018b354:	3c02801b 	lui	v0,0x801b
+    8018b358:	8c4283e4 	lw	v0,-31772(v0)
+    8018b35c:	1000000d 	b	0x8018b394
+    8018b360:	24420168 	addiu	v0,v0,360
+    8018b364:	3c18801b 	lui	t8,0x801b
+    8018b368:	8f1883e4 	lw	t8,-31772(t8)
+    8018b36c:	3c06801c 	lui	a2,0x801c
+    8018b370:	8cc6a0c0 	lw	a2,-24384(a2)
+    8018b374:	3c04801b 	lui	a0,0x801b
+    8018b378:	3c05801b 	lui	a1,0x801b
+    8018b37c:	8f07000c 	lw	a3,12(t8)
+    8018b380:	24a57d1c 	addiu	a1,a1,32028
+    8018b384:	0c0634a6 	jal	0x8018d298
+    8018b388:	24847ce8 	addiu	a0,a0,31976
+    8018b38c:	10000001 	b	0x8018b394
+    8018b390:	00000000 	nop
+    8018b394:	8fbf001c 	lw	ra,28(sp)
+    8018b398:	8fb00018 	lw	s0,24(sp)
+    8018b39c:	03e00008 	jr	ra
+    8018b3a0:	27bd0028 	addiu	sp,sp,40

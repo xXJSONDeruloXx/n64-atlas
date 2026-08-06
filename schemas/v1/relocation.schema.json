@@ -65,6 +65,47 @@
           "minLength": 1,
           "type": "string"
         },
+        "resolution": {
+          "additionalProperties": false,
+          "description": "Deterministic method and reason for relocation resolution.",
+          "properties": {
+            "detail": {
+              "description": "Stable explanation of the resolution result.",
+              "minLength": 1,
+              "type": "string"
+            },
+            "method": {
+              "description": "Mechanically used resolution method.",
+              "enum": [
+                "linked_symbol",
+                "linked_words",
+                "unresolved"
+              ],
+              "type": "string"
+            },
+            "reason": {
+              "description": "Stable resolution classification.",
+              "enum": [
+                "symbol_table",
+                "linked_words",
+                "missing_linked_symbol",
+                "target_section_unavailable",
+                "target_outside_image",
+                "unsupported_relocation",
+                "linked_word_unavailable",
+                "paired_relocation_unavailable",
+                "source_section_unmapped"
+              ],
+              "type": "string"
+            }
+          },
+          "required": [
+            "method",
+            "reason",
+            "detail"
+          ],
+          "type": "object"
+        },
         "relocation_type": {
           "description": "Object relocation type.",
           "minLength": 1,
@@ -114,9 +155,75 @@
         "location",
         "relocation_type",
         "referenced_symbol",
+        "resolution",
         "addend",
         "evidence_source",
         "verification_status"
+      ],
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "resolution": {
+                "properties": {
+                  "method": {
+                    "const": "unresolved"
+                  }
+                },
+                "required": [
+                  "method"
+                ]
+              }
+            },
+            "required": [
+              "resolution"
+            ]
+          },
+          "then": {
+            "not": {
+              "required": [
+                "resolved_target"
+              ]
+            },
+            "properties": {
+              "verification_status": {
+                "const": "unresolved"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "resolution": {
+                "properties": {
+                  "method": {
+                    "enum": [
+                      "linked_symbol",
+                      "linked_words"
+                    ]
+                  }
+                },
+                "required": [
+                  "method"
+                ]
+              }
+            },
+            "required": [
+              "resolution"
+            ]
+          },
+          "then": {
+            "required": [
+              "resolved_target"
+            ],
+            "properties": {
+              "verification_status": {
+                "const": "verified"
+              }
+            }
+          }
+        }
       ],
       "type": "object"
     }

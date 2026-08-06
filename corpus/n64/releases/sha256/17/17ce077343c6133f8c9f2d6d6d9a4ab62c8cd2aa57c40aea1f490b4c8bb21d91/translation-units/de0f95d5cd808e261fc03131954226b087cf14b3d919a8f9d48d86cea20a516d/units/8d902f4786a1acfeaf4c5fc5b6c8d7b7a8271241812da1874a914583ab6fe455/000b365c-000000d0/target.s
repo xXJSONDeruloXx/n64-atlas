@@ -1,0 +1,60 @@
+# Atlas generated matching-oriented MIPS assembly.
+# unit_id: unit:sha256:deab51ecec4c396db795e07c095369c6f711adb85d9994a6d42ef383e0626033
+# target_byte_sha256: 83cfb5ad6166f55f110d85c03774d434a3786169a50a6110e167edf3a0bc46e2
+# image_id: image:sha256:8d902f4786a1acfeaf4c5fc5b6c8d7b7a8271241812da1874a914583ab6fe455
+# image_offset: 734812 size: 208
+# disassembler_tool_sha256: 405996857db7f99d56634789d1ab4f8ea91de248a7b429da7ff91dcd058fb785
+# disassembly_format_version: mips-objdump-v2
+802f965c <.data>:
+    802f965c:	27bdffe8 	addiu	sp,sp,-24
+    802f9660:	afbf0014 	sw	ra,20(sp)
+    802f9664:	3c0e8036 	lui	t6,0x8036
+    802f9668:	8dce1160 	lw	t6,4448(t6)
+    802f966c:	8dcf014c 	lw	t7,332(t6)
+    802f9670:	2de1000b 	sltiu	at,t7,11
+    802f9674:	10200023 	beqz	at,0x802f9704
+    802f9678:	00000000 	nop
+    802f967c:	000f7880 	sll	t7,t7,0x2
+    802f9680:	3c018034 	lui	at,0x8034
+    802f9684:	002f0821 	addu	at,at,t7
+    802f9688:	8c2f8978 	lw	t7,-30344(at)
+    802f968c:	01e00008 	jr	t7
+    802f9690:	00000000 	nop
+    802f9694:	0c0be415 	jal	0x802f9054
+    802f9698:	00000000 	nop
+    802f969c:	10000019 	b	0x802f9704
+    802f96a0:	00000000 	nop
+    802f96a4:	0c0be3c2 	jal	0x802f8f08
+    802f96a8:	00000000 	nop
+    802f96ac:	10000015 	b	0x802f9704
+    802f96b0:	00000000 	nop
+    802f96b4:	0c0be48f 	jal	0x802f923c
+    802f96b8:	00000000 	nop
+    802f96bc:	10000011 	b	0x802f9704
+    802f96c0:	00000000 	nop
+    802f96c4:	0c0be4ea 	jal	0x802f93a8
+    802f96c8:	00000000 	nop
+    802f96cc:	1000000d 	b	0x802f9704
+    802f96d0:	00000000 	nop
+    802f96d4:	0c0be540 	jal	0x802f9500
+    802f96d8:	00000000 	nop
+    802f96dc:	10000009 	b	0x802f9704
+    802f96e0:	00000000 	nop
+    802f96e4:	0c0be56b 	jal	0x802f95ac
+    802f96e8:	00000000 	nop
+    802f96ec:	10000005 	b	0x802f9704
+    802f96f0:	00000000 	nop
+    802f96f4:	0c0a7d19 	jal	0x8029f464
+    802f96f8:	00002025 	move	a0,zero
+    802f96fc:	10000001 	b	0x802f9704
+    802f9700:	00000000 	nop
+    802f9704:	3c048036 	lui	a0,0x8036
+    802f9708:	8c841160 	lw	a0,4448(a0)
+    802f970c:	0c0b9cc9 	jal	0x802e7324
+    802f9710:	248400f4 	addiu	a0,a0,244
+    802f9714:	10000001 	b	0x802f971c
+    802f9718:	00000000 	nop
+    802f971c:	8fbf0014 	lw	ra,20(sp)
+    802f9720:	27bd0018 	addiu	sp,sp,24
+    802f9724:	03e00008 	jr	ra
+    802f9728:	00000000 	nop

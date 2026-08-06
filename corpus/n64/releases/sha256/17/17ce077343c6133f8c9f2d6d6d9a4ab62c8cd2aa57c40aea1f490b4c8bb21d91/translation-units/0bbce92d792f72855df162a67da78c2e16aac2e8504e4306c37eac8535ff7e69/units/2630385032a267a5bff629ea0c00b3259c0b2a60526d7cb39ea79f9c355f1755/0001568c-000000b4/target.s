@@ -1,0 +1,53 @@
+# Atlas generated matching-oriented MIPS assembly.
+# unit_id: unit:sha256:f1cebb315f0f776e4eec8dcd0fe9d162f9809e7c88f5355f32d884ab02ff0927
+# target_byte_sha256: d92246c632197ee63e41b55f0c4ad66e536221dc0566b79044fb0f6224f588ac
+# image_id: image:sha256:2630385032a267a5bff629ea0c00b3259c0b2a60526d7cb39ea79f9c355f1755
+# image_offset: 87692 size: 180
+# disassembler_tool_sha256: 405996857db7f99d56634789d1ab4f8ea91de248a7b429da7ff91dcd058fb785
+# disassembly_format_version: mips-objdump-v2
+8018468c <.data>:
+    8018468c:	27bdffe8 	addiu	sp,sp,-24
+    80184690:	afbf0014 	sw	ra,20(sp)
+    80184694:	afa40018 	sw	a0,24(sp)
+    80184698:	afa5001c 	sw	a1,28(sp)
+    8018469c:	8fa5001c 	lw	a1,28(sp)
+    801846a0:	0c0612fe 	jal	0x80184bf8
+    801846a4:	24040001 	li	a0,1
+    801846a8:	0c06294c 	jal	0x8018a530
+    801846ac:	24040002 	li	a0,2
+    801846b0:	3c0e801c 	lui	t6,0x801c
+    801846b4:	8dcea0d0 	lw	t6,-24368(t6)
+    801846b8:	3c04801c 	lui	a0,0x801c
+    801846bc:	3c05801b 	lui	a1,0x801b
+    801846c0:	3c01801c 	lui	at,0x801c
+    801846c4:	25cf0001 	addiu	t7,t6,1
+    801846c8:	ac2fa0d0 	sw	t7,-24368(at)
+    801846cc:	01e03025 	move	a2,t7
+    801846d0:	24a56040 	addiu	a1,a1,24640
+    801846d4:	0c0c893c 	jal	0x803224f0
+    801846d8:	2484a0d8 	addiu	a0,a0,-24360
+    801846dc:	0c062964 	jal	0x8018a590
+    801846e0:	24040004 	li	a0,4
+    801846e4:	0c06112a 	jal	0x801844a8
+    801846e8:	00000000 	nop
+    801846ec:	3c04801c 	lui	a0,0x801c
+    801846f0:	0c0610d7 	jal	0x8018435c
+    801846f4:	2484a0d8 	addiu	a0,a0,-24360
+    801846f8:	8fa4001c 	lw	a0,28(sp)
+    801846fc:	0c061b2b 	jal	0x80186cac
+    80184700:	00000000 	nop
+    80184704:	0c061137 	jal	0x801844dc
+    80184708:	00000000 	nop
+    8018470c:	8fa4001c 	lw	a0,28(sp)
+    80184710:	0c061aff 	jal	0x80186bfc
+    80184714:	00000000 	nop
+    80184718:	3c18801c 	lui	t8,0x801c
+    8018471c:	8f18a0c0 	lw	t8,-24384(t8)
+    80184720:	3c01801c 	lui	at,0x801c
+    80184724:	ac38a0c4 	sw	t8,-24380(at)
+    80184728:	10000001 	b	0x80184730
+    8018472c:	00000000 	nop
+    80184730:	8fbf0014 	lw	ra,20(sp)
+    80184734:	27bd0018 	addiu	sp,sp,24
+    80184738:	03e00008 	jr	ra
+    8018473c:	00000000 	nop

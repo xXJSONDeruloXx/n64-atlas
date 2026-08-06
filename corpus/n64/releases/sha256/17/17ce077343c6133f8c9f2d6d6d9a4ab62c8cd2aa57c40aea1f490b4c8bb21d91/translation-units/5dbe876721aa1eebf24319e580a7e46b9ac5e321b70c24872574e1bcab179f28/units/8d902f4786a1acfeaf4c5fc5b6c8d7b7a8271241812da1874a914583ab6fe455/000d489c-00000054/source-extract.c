@@ -1,0 +1,17 @@
+/* Derived Atlas source extract; not independently proven outside its
+ * translation-unit context.
+ * translation_unit_id: translation-unit:sha256:5dbe876721aa1eebf24319e580a7e46b9ac5e321b70c24872574e1bcab179f28
+ * unit_id: unit:sha256:323efd0199409424fcc3ac9eae9a90d8a23914e94a39eb1a58084acd602df4d9
+ * primary_source_artifact_sha256: 78b4f40b7f5e60941f918fd3b10d31e0f5b81c16c8d75ea66ab1fd82aab835fe
+ * extraction_method: balanced-brace-v1; source bytes are preserved without rewriting.
+ * definition_source_path: src/audio/playback.c
+ * source_byte_range: offset=43169 length=334
+ */
+struct Note *alloc_note_from_decaying(struct NotePool *pool, struct SequenceChannelLayer *seqLayer) {
+    struct Note *note = audio_list_pop_back(&pool->decaying);
+    if (note != NULL) {
+        note_release_and_take_ownership(note, seqLayer);
+        audio_list_push_back(&pool->releasing, &note->listItem);
+    }
+    return note;
+}

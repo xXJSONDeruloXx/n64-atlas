@@ -1,0 +1,56 @@
+/* Derived Atlas source extract; not independently proven outside its
+ * translation-unit context.
+ * translation_unit_id: translation-unit:sha256:35e96ec5d6ad9b0b47a8e3b219a5cbbeb8e41b65ec658b143723d5f46b973e30
+ * unit_id: unit:sha256:8940d7f65a375a92b574725b8ffe9737d27cfa25ecb7c9af8637c35512df2450
+ * primary_source_artifact_sha256: 131ab85dade5486229a7456e3b439e0783dac04f99997e99729e066ce77864cb
+ * extraction_method: balanced-brace-v1; source bytes are preserved without rewriting.
+ * definition_source_path: lib/src/osCreateViManager.c
+ * source_byte_range: offset=2215 length=1355
+ */
+void viMgrMain(void *vargs) {
+    static u16 retrace;
+    OSViContext *context;
+    OSMgrArgs *args;
+    OSMesg mesg;
+    u32 sp28; // always 0
+    u32 sp24; // time related
+    mesg = NULL;
+    sp28 = FALSE;
+    context = __osViGetCurrentContext();
+
+    if ((retrace = context->retraceCount) == 0) {
+        retrace = 1;
+    }
+
+    args = (OSMgrArgs *) vargs;
+
+    while (TRUE) {
+        osRecvMesg(args->eventQueue, &mesg, OS_MESG_BLOCK);
+        switch (*(u16 *) mesg) {
+            case 13:
+                __osViSwapContext();
+                if (!--retrace) {
+                    context = __osViGetCurrentContext();
+                    if (context->mq != NULL) {
+                        osSendMesg(context->mq, context->msg, OS_MESG_NOBLOCK);
+                    }
+                    retrace = context->retraceCount;
+                }
+                __osViIntrCount++;
+                if (sp28) {
+                    sp24 = osGetCount();
+                    __osCurrentTime = sp24;
+                    sp28 = 0;
+                }
+                sp24 = __osBaseCounter;
+                __osBaseCounter = osGetCount();
+                sp24 = __osBaseCounter - sp24;
+                __osCurrentTime = __osCurrentTime + sp24;
+                break;
+
+            case 14:
+                __osTimerInterrupt();
+                break;
+        }
+    }
+}

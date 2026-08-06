@@ -156,25 +156,28 @@ corpus:
 
 - `string.c` / `memcpy`, image offset `300432`, 44 bytes, IDO 5.3, no
   relocations, proof
-  `proof:sha256:63cb41af42792f371eb5773748b71b3a7d589ab489b482dd6b270ce63138d94b`;
+  `proof:sha256:1cbb6bdd9075e9e9999f87d53671ff04c4ddbb3d83d521838d32f81b2228d52b`;
 - `heap.c` / `alHeapInit`, image offset `191136`, 36 bytes, IDO 7.1, proof
-  `proof:sha256:83af50ad86a16ca4bb9482eb6c7ab211fca8ea193f4aafdddbc7c801bc2ebc77`;
+  `proof:sha256:30eea66fea49815cff09a3a8f5e9b3e5e2698f2ef5eb84f73a58aa624d6db027`;
 - `align.c` / `guAlign`, image offset `322336`, 80 bytes, `-O3`, two
   externally resolved relocations, proof
-  `proof:sha256:07ec3f828d1d53ca51fed2dc5c272e6b28872be92489ec398b582853dfb5b0ac`;
+  `proof:sha256:770c7fc27352238ad79546ad75d570fde2f45c2db753b7fab8e6559666757e58`;
 - `ai.c` / `__osAiDeviceBusy`, image offset `331376`, 48 bytes, `-O1`, proof
-  `proof:sha256:0d482b52ac1eb574d91eef89b1ef729c1701f2919a1680b38b744e021e1c3f95`.
+  `proof:sha256:76c5bb93cbfeaeab165989164668ff889396c0b5092b3b7de4dc55ea375575e2`.
 
 Every selected unit has independent target-byte, object-text, relocation,
 linked-image, normalized-ROM, and source-policy checks passing. Object data is
 `not_applicable` for these function units. The complete discoverable pass covers
 all 429 function-bearing objects and reports 5,680 discoverable function
 ranges: 5,638 linked or target-only units are ingested and 42 object-only
-function symbols remain inventory-only. It records 25,252 unresolved
+function symbols remain inventory-only. It records 7,311 unresolved
 relocation destinations, 14 linked source extraction failures, 2 complete and
-427 partial source closures, and proof states of 2,896 verified_exact, 3,148
-failed, and 23 incomplete. This is full discoverable inventory for this build,
-not complete exact source/object/relocation proof.
+427 partial source closures, and proof states of 5,848 verified_exact, 189
+failed, and 30 incomplete. This is full discoverable inventory for this build,
+not complete exact source/object/relocation proof. Relocation destinations in
+object `.data` and `.rodata` remain unresolved unless a linked placement is
+independently established; the ingester does not infer them from a `.text`
+anchor.
 
 ## Unproven assumptions and remaining obstacles
 
@@ -194,7 +197,7 @@ not complete exact source/object/relocation proof.
 - The expansion report counts 429 function-bearing object files and 5,680
   discoverable function ranges for this successful build. It does not claim
   complete exact corpus coverage: 42 object-only boundaries, 14 source
-  extraction failures, and 25,252 unresolved relocation destinations remain
+  extraction failures, and 7,311 unresolved relocation destinations remain
   explicit obstacles.
 - Source-quality observations are separate from mechanical proof; historically
   matching source is not rewritten to eliminate undefined behavior.

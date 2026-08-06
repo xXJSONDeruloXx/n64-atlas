@@ -1,0 +1,52 @@
+# Atlas generated matching-oriented MIPS assembly.
+# unit_id: unit:sha256:c61fa102cba599749383283f3cd32a3fbc3de680c5803f919585107c5439edf2
+# target_byte_sha256: 7ea4c6bffed307fe915ab8ef0ae37d86482e17b132eb99598f82ad5cbca40a71
+# image_id: image:sha256:8d902f4786a1acfeaf4c5fc5b6c8d7b7a8271241812da1874a914583ab6fe455
+# image_offset: 910256 size: 176
+# disassembler_tool_sha256: 405996857db7f99d56634789d1ab4f8ea91de248a7b429da7ff91dcd058fb785
+# disassembly_format_version: mips-objdump-v2
+803243b0 <.data>:
+    803243b0:	18a0001f 	blez	a1,0x80324430
+    803243b4:	00000000 	nop
+    803243b8:	240b2000 	li	t3,8192
+    803243bc:	00ab082b 	sltu	at,a1,t3
+    803243c0:	1020001d 	beqz	at,0x80324438
+    803243c4:	00000000 	nop
+    803243c8:	00804025 	move	t0,a0
+    803243cc:	00854821 	addu	t1,a0,a1
+    803243d0:	0109082b 	sltu	at,t0,t1
+    803243d4:	10200016 	beqz	at,0x80324430
+    803243d8:	00000000 	nop
+    803243dc:	310a000f 	andi	t2,t0,0xf
+    803243e0:	11400007 	beqz	t2,0x80324400
+    803243e4:	2529fff0 	addiu	t1,t1,-16
+    803243e8:	010a4023 	subu	t0,t0,t2
+    803243ec:	bd150000 	cache	0x15,0(t0)
+    803243f0:	0109082b 	sltu	at,t0,t1
+    803243f4:	1020000e 	beqz	at,0x80324430
+    803243f8:	00000000 	nop
+    803243fc:	25080010 	addiu	t0,t0,16
+    80324400:	312a000f 	andi	t2,t1,0xf
+    80324404:	11400006 	beqz	t2,0x80324420
+    80324408:	00000000 	nop
+    8032440c:	012a4823 	subu	t1,t1,t2
+    80324410:	bd350010 	cache	0x15,16(t1)
+    80324414:	0128082b 	sltu	at,t1,t0
+    80324418:	14200005 	bnez	at,0x80324430
+    8032441c:	00000000 	nop
+    80324420:	bd110000 	cache	0x11,0(t0)
+    80324424:	0109082b 	sltu	at,t0,t1
+    80324428:	1420fffd 	bnez	at,0x80324420
+    8032442c:	25080010 	addiu	t0,t0,16
+    80324430:	03e00008 	jr	ra
+    80324434:	00000000 	nop
+    80324438:	3c088000 	lui	t0,0x8000
+    8032443c:	010b4821 	addu	t1,t0,t3
+    80324440:	2529fff0 	addiu	t1,t1,-16
+    80324444:	bd010000 	cache	0x1,0(t0)
+    80324448:	0109082b 	sltu	at,t0,t1
+    8032444c:	1420fffd 	bnez	at,0x80324444
+    80324450:	25080010 	addiu	t0,t0,16
+    80324454:	03e00008 	jr	ra
+    80324458:	00000000 	nop
+    8032445c:	00000000 	nop

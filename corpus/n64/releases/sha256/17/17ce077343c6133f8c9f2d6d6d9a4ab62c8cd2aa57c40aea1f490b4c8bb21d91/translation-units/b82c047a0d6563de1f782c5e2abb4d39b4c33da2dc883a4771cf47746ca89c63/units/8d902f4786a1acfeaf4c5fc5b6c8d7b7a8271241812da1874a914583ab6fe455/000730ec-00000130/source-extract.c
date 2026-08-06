@@ -1,0 +1,36 @@
+/* Derived Atlas source extract; not independently proven outside its
+ * translation-unit context.
+ * translation_unit_id: translation-unit:sha256:b82c047a0d6563de1f782c5e2abb4d39b4c33da2dc883a4771cf47746ca89c63
+ * unit_id: unit:sha256:35c1d4ef39115821da51443562167e45d77e3bb3e739fd85cd17c1cb9c956ef0
+ * primary_source_artifact_sha256: 0e0a83e35c47b1356769d25c9558f0945a9c70e0dc08d51d0cccb8a302212d0e
+ * extraction_method: balanced-brace-v1; source bytes are preserved without rewriting.
+ * definition_source_path: src/game/behaviors/bowser_flame.inc.c
+ * source_byte_range: offset=6679 length=714
+ */
+void bhv_flame_bouncing_loop(void) {
+    struct Object *bowser;
+
+    if (o->oTimer == 0) {
+        o->oFlameBowser = cur_obj_nearest_object_with_behavior(bhvBowser);
+    }
+
+    bowser = o->oFlameBowser;
+    o->oForwardVel = 15.0f;
+    o->oBounciness = -1.0f;
+    cur_obj_scale(o->oFlameScale);
+    obj_set_hitbox(o, &sGrowingBowserFlameHitbox);
+    cur_obj_update_floor_and_walls();
+    cur_obj_move_standard(78);
+
+    if (bowser_flame_should_despawn(300)) {
+        obj_mark_for_deletion(o);
+    }
+
+    if (bowser != NULL) {
+        if (bowser->oHeldState == HELD_FREE) {
+            if (lateral_dist_between_objects(o, bowser) < 300.0f) {
+                obj_mark_for_deletion(o);
+            }
+        }
+    }
+}

@@ -22,6 +22,23 @@ unavailable required evidence without claiming an exactness failure. A
 candidate with matching instruction bytes but a different relocation target
 fails relocation verification.
 
+Each relocation also records a structured resolution result. `linked_symbol`
+means the final ELF symbol table supplied the destination; `linked_words`
+means Atlas reconstructed it from the linked MIPS words and the applicable
+relocation pair. `unresolved` records the deterministic reason that no
+destination was established, such as a missing symbol or unavailable pair.
+Resolved records must contain a resolved image and offset; unresolved records
+must not contain a guessed destination. A linked `.bss`/NOBITS destination is
+represented by a virtual image with no ROM provenance, rather than being
+silently discarded. `source_section_unmapped` is deliberately retained as an
+unresolved state when a relocation has no mechanically established linked
+placement anchor.
+
+For compressed or relocated images, the linked-image check may compare equal
+after masking the exact words covered by relocations whose destinations were
+independently verified. Any unresolved relocation, or any byte difference
+beyond those verified words, keeps the linked-image check failed.
+
 The source policy rejects inline assembly, raw target-code inclusion, direct
 instruction-byte injection, candidate-specific post-build patching, and
 threshold or linker changes made only to make a candidate appear matched.
