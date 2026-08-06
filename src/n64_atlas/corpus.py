@@ -8,7 +8,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
-from n64_atlas.canonical_json import is_canonical_file, load_json, record_hash
+from n64_atlas.canonical_json import JsonValue, is_canonical_file, load_json, record_hash
 from n64_atlas.errors import PathSafetyError
 from n64_atlas.ids import expected_record_id
 from n64_atlas.paths import repository_relative
@@ -52,6 +52,13 @@ class ValidationIssue:
     message: str
 
 
+@dataclass(frozen=True)
+class _CanonicalDocument:
+    path: Path
+    value: JsonValue | None
+    error: str | None = None
+
+
 def canonical_json_paths(root: Path) -> list[Path]:
     paths: list[Path] = []
     for directory in (root / "catalog", root / "corpus", root / "research"):
@@ -60,19 +67,34 @@ def canonical_json_paths(root: Path) -> list[Path]:
     return paths
 
 
-def load_records(root: Path) -> dict[str, tuple[Path, dict[str, Any]]]:
-    records: dict[str, tuple[Path, dict[str, Any]]] = {}
+def _load_documents(root: Path) -> list[_CanonicalDocument]:
+    documents: list[_CanonicalDocument] = []
     for path in canonical_json_paths(root):
         try:
-            value = load_json(path)
-        except Exception:
+            documents.append(_CanonicalDocument(path, load_json(path)))
+        except Exception as exc:
+            documents.append(_CanonicalDocument(path, None, str(exc)))
+    return documents
+
+
+def _records_from_documents(
+    documents: Iterable[_CanonicalDocument],
+) -> dict[str, tuple[Path, dict[str, Any]]]:
+    records: dict[str, tuple[Path, dict[str, Any]]] = {}
+    for document in documents:
+        if document.error is not None:
             continue
+        value = document.value
         kind = schema_kind_for_record(value)
         if kind in {None, "source_lock"}:
             continue
         if isinstance(value, dict) and isinstance(value.get("id"), str):
-            records[value["id"]] = (path, value)
+            records[value["id"]] = (document.path, value)
     return records
+
+
+def load_records(root: Path) -> dict[str, tuple[Path, dict[str, Any]]]:
+    return _records_from_documents(_load_documents(root))
 
 
 def validate_repository(root: Path) -> list[ValidationIssue]:
@@ -82,12 +104,13 @@ def validate_repository(root: Path) -> list[ValidationIssue]:
     except Exception as exc:
         return [ValidationIssue("schemas/v1", str(exc))]
 
-    for path in canonical_json_paths(root):
-        try:
-            value = load_json(path)
-        except Exception as exc:
-            issues.append(ValidationIssue(_display_path(root, path), str(exc)))
+    documents = _load_documents(root)
+    for document in documents:
+        path = document.path
+        if document.error is not None:
+            issues.append(ValidationIssue(_display_path(root, path), document.error))
             continue
+        value = document.value
         kind = schema_kind_for_record(value)
         path_kind = schema_kind_for_path(path)
         if kind is None:
@@ -128,8 +151,8 @@ def validate_repository(root: Path) -> list[ValidationIssue]:
                 _validate_record_hash_and_id(root, path, value, issues)
             _validate_safe_strings(root, path, value, issues)
 
-    issues.extend(_validate_duplicate_ids(root))
-    issues.extend(_validate_corpus_relationships(root))
+    issues.extend(_validate_duplicate_ids(root, documents))
+    issues.extend(_validate_corpus_relationships(root, documents))
     issues.extend(_validate_forbidden_files(root))
     return issues
 
@@ -194,14 +217,16 @@ def _validate_safe_strings(
         )
 
 
-def _validate_duplicate_ids(root: Path) -> list[ValidationIssue]:
+def _validate_duplicate_ids(
+    root: Path, documents: Iterable[_CanonicalDocument]
+) -> list[ValidationIssue]:
     seen: dict[str, Path] = {}
     issues: list[ValidationIssue] = []
-    for path in canonical_json_paths(root):
-        try:
-            value = load_json(path)
-        except Exception:
+    for document in documents:
+        if document.error is not None:
             continue
+        path = document.path
+        value = document.value
         kind = schema_kind_for_record(value)
         if kind in {None, "source_lock", "title_view", "expansion_report", "source_dependencies"}:
             continue
@@ -220,14 +245,17 @@ def _validate_duplicate_ids(root: Path) -> list[ValidationIssue]:
     return issues
 
 
-def _validate_corpus_relationships(root: Path) -> list[ValidationIssue]:
-    records = load_records(root)
+def _validate_corpus_relationships(
+    root: Path, documents: Iterable[_CanonicalDocument]
+) -> list[ValidationIssue]:
+    materialized_documents = tuple(documents)
+    records = _records_from_documents(materialized_documents)
     issues: list[ValidationIssue] = []
-    for path in canonical_json_paths(root):
-        try:
-            value = load_json(path)
-        except Exception:
+    for document in materialized_documents:
+        if document.error is not None:
             continue
+        path = document.path
+        value = document.value
         if schema_kind_for_record(value) != "title_view" or not isinstance(value, dict):
             continue
         for field in ("title_id", "release_id"):
