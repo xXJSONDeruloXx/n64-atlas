@@ -78,17 +78,41 @@ class FunctionEvidence:
 
 
 def _object_source_path(recipe: dict[str, Any], object_path: str, file_map: dict[str, Path]) -> str:
-    prefix = object_path.removeprefix(f"build/{recipe['release']['release_key']}/")
-    if not prefix.endswith(".o"):
-        raise RecipeError(f"function-bearing object is not an object file: {object_path}")
-    relative = prefix[:-2] + ".c"
-    candidates = [relative]
-    if recipe["name"] == "perfect-dark-ntsc-final":
-        candidates.insert(0, f"src/{relative}")
-    for candidate in candidates:
-        candidate = repository_relative(candidate)
+    mappings = recipe.get("ingest", {}).get("object_source_mappings", [])
+    if not isinstance(mappings, list):
+        raise RecipeError("recipe ingest object_source_mappings must be an array")
+    for mapping in mappings:
+        if not isinstance(mapping, dict):
+            continue
+        object_prefix = mapping.get("object_prefix")
+        source_prefix = mapping.get("source_prefix")
+        object_suffix = mapping.get("object_suffix")
+        source_suffix = mapping.get("source_suffix")
+        if not isinstance(object_prefix, str):
+            continue
+        if not isinstance(source_prefix, str):
+            continue
+        if not isinstance(object_suffix, str):
+            continue
+        if not isinstance(source_suffix, str):
+            continue
+        if not object_path.startswith(object_prefix) or not object_path.endswith(object_suffix):
+            continue
+        relative = object_path[len(object_prefix) : -len(object_suffix)]
+        candidate = repository_relative(f"{source_prefix}{relative}{source_suffix}")
         if candidate in file_map:
             return candidate
+    # Legacy recipes created before explicit mappings used one of two stable
+    # layouts. Keep that compatibility path while new recipes declare their
+    # mapping in the recipe itself; no repository name or current checkout is
+    # inspected here.
+    prefix = object_path.removeprefix(f"build/{recipe['release']['release_key']}/")
+    if prefix.endswith(".o"):
+        relative = prefix[:-2] + ".c"
+        for candidate in (relative, f"src/{relative}"):
+            candidate = repository_relative(candidate)
+            if candidate in file_map:
+                return candidate
     raise RecipeError(f"cannot map object to a captured C source artifact: {object_path}")
 
 
@@ -617,7 +641,7 @@ def ingest_full_baseline(
 
     object_paths: list[str] = []
     for path in sorted(artifacts.object_root.rglob("*.o")):
-        object_path = path.relative_to(artifacts.object_root.parents[1]).as_posix()
+        object_path = path.relative_to(artifacts.object_base).as_posix()
         if function_symbols(read_elf(path)):
             object_paths.append(object_path)
     object_paths = sorted(object_paths)

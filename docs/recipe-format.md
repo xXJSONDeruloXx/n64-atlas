@@ -22,11 +22,23 @@ build and can be promoted to an immutable `pinned_and_capture` list.
 
 An evidence-backed ingest plan names its selected source paths explicitly. When
 an upstream object layout does not mirror its source path, the recipe records
-an explicit `sample_object_paths` source-to-object mapping; Atlas never guesses
-that relationship from a filename.
+explicit `sample_object_paths` source-to-object mappings and, when needed, an
+`object_source_mappings` path transform. Atlas never guesses that relationship
+from a filename or from the name of the upstream project. A recipe may remain
+`evidence_gated` while its acquisition/build evidence is recorded but its image,
+compiler-profile, dependency, or source-binding model is not yet sufficient for
+ingestion.
+
+An advancing upstream project does not mutate an old recipe. A new pinned
+commit, recursive submodule set, locked-file set, tool closure, or transform
+definition gets a new recipe record and normally a new source-lock record. The
+old record remains reproducible. `--update-lock` is for intentionally creating
+the lock for that already-updated recipe; it is not a mechanism for silently
+moving an existing canonical snapshot.
 
 The committed research recipes describe the exact snapshots inspected for the
-SM64 US and Perfect Dark NTSC-final baselines. Every command executable must be
+SM64 US, Perfect Dark NTSC-final, and evidence-gated Conker US case study.
+Every command executable must be
 listed in `tool_requirements`; pinned-and-captured recipes must provide a digest
 for every required tool and verify captured output after the build. Host-mode
 builds use a private read-only ROM copy and hash it before and after commands.

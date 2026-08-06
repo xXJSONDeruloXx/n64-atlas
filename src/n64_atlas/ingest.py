@@ -30,12 +30,20 @@ from n64_atlas.proofs import forbidden_source_markers
 
 
 @dataclass(frozen=True)
+class CapturedRoot:
+    path: Path
+    base: Path
+    relative_path: str
+
+
+@dataclass(frozen=True)
 class ArtifactPaths:
     normalized_rom: Path
     linked_elf: Path
     linked_map: Path
-    source_roots: tuple[Path, ...]
+    source_roots: tuple[CapturedRoot, ...]
     object_root: Path
+    object_base: Path
     extracted_root: Path | None
 
 
@@ -110,12 +118,29 @@ def _cache_path(root: Path, entry: dict[str, Any]) -> Path:
     return root / repository_relative(value)
 
 
+def _captured_root(root: Path, entry: dict[str, Any]) -> CapturedRoot:
+    """Describe a captured directory relative to its artifact-cache root."""
+
+    path = _cache_path(root, entry)
+    declared_path = entry.get("path")
+    if not isinstance(declared_path, str) or not declared_path:
+        # Older synthetic run manifests omitted the repository path. Keep
+        # those manifests usable for relocation-only tests while requiring
+        # real captured artifacts to carry their explicit path metadata.
+        return CapturedRoot(path, path.parent, "")
+    relative_path = repository_relative(declared_path)
+    base = path
+    for _ in Path(relative_path).parts:
+        base = base.parent
+    return CapturedRoot(path, base, relative_path)
+
+
 def _artifacts(root: Path, recipe: dict[str, Any], manifest: dict[str, Any]) -> ArtifactPaths:
     normalized_value = manifest.get("input", {}).get("normalized_cache_path")
     if not isinstance(normalized_value, str):
         raise RecipeError("run manifest has no normalized ROM cache path")
     source_entry = _artifact_entry(manifest, "source")
-    source_roots = [_cache_path(root, source_entry)]
+    source_roots = [_captured_root(root, source_entry)]
     for entry in manifest.get("artifacts", []):
         if isinstance(entry, dict) and entry.get("kind") in {
             "source_support",
@@ -123,7 +148,7 @@ def _artifacts(root: Path, recipe: dict[str, Any], manifest: dict[str, Any]) -> 
             "generated_headers",
             "toolchain_headers",
         }:
-            source_roots.append(_cache_path(root, entry))
+            source_roots.append(_captured_root(root, entry))
     extracted_root: Path | None = None
     extracted_entry = next(
         (
@@ -136,19 +161,28 @@ def _artifacts(root: Path, recipe: dict[str, Any], manifest: dict[str, Any]) -> 
     if isinstance(extracted_entry, dict):
         with suppress(RecipeError):
             extracted_root = _cache_path(root, extracted_entry)
+    object_entry = _artifact_entry(manifest, "objects")
+    object_root = _cache_path(root, object_entry)
+    if isinstance(object_entry.get("path"), str) and object_entry["path"]:
+        object_base = _captured_root(root, object_entry).base
+    else:
+        # Preserve the legacy cache layout for old synthetic manifests.
+        object_base = object_root.parents[1]
     return ArtifactPaths(
         normalized_rom=root / repository_relative(normalized_value),
         linked_elf=_cache_path(root, _artifact_entry(manifest, "elf")),
         linked_map=_cache_path(root, _artifact_entry(manifest, "map")),
         source_roots=tuple(source_roots),
-        object_root=_cache_path(root, _artifact_entry(manifest, "objects")),
+        object_root=object_root,
+        object_base=object_base,
         extracted_root=extracted_root,
     )
 
 
 def _source_file(artifacts: ArtifactPaths, source_path: str) -> Path:
-    for root in artifacts.source_roots:
-        candidate = root.parent / repository_relative(source_path)
+    safe_source_path = repository_relative(source_path)
+    for captured in artifacts.source_roots:
+        candidate = captured.base / safe_source_path
         if candidate.is_file():
             return candidate
     raise RecipeError(f"selected source artifact is absent from the run cache: {source_path}")
@@ -156,11 +190,11 @@ def _source_file(artifacts: ArtifactPaths, source_path: str) -> Path:
 
 def _artifact_file_map(artifacts: ArtifactPaths) -> dict[str, Path]:
     mapping: dict[str, Path] = {}
-    for root in artifacts.source_roots:
-        if not root.is_dir():
+    for captured in artifacts.source_roots:
+        if not captured.path.is_dir():
             continue
-        for path in sorted(item for item in root.rglob("*") if item.is_file()):
-            relative = path.relative_to(root.parent).as_posix()
+        for path in sorted(item for item in captured.path.rglob("*") if item.is_file()):
+            relative = path.relative_to(captured.base).as_posix()
             mapping.setdefault(relative, path)
     return mapping
 
@@ -283,7 +317,8 @@ def _dependency_closure(
                 if delimiter == '"':
                     candidates.append((current_parent / include_name).as_posix())
                 candidates.extend(
-                    (Path(root.name) / include_name).as_posix() for root in artifacts.source_roots
+                    (Path(root.relative_path) / include_name).as_posix()
+                    for root in artifacts.source_roots
                 )
                 resolved_candidates = [
                     candidate for candidate in candidates if candidate in file_map
@@ -407,7 +442,7 @@ def _materialize_dependency_artifacts(
 def _object_file(artifacts: ArtifactPaths, object_path: str) -> Path:
     # The manifest stores a directory artifact at ``artifacts/build/<release>``;
     # object paths remain recipe-relative (for example ``build/us/foo.o``).
-    candidate = artifacts.object_root.parents[1] / repository_relative(object_path)
+    candidate = artifacts.object_base / repository_relative(object_path)
     if not candidate.is_file():
         raise RecipeError(f"selected object artifact is absent from the run cache: {object_path}")
     return candidate

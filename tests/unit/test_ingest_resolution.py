@@ -4,8 +4,92 @@ import pytest
 
 import n64_atlas.ingest as ingest
 from n64_atlas.elf import ElfFile, Relocation, Section, Symbol
-from n64_atlas.full_ingest import _compare_linked_image_bytes
-from n64_atlas.ingest import ImageInfo, _relocation_record
+from n64_atlas.full_ingest import _compare_linked_image_bytes, _object_source_path
+from n64_atlas.ingest import (
+    ImageInfo,
+    _artifact_file_map,
+    _artifacts,
+    _object_file,
+    _relocation_record,
+    _source_file,
+)
+
+
+def test_recipe_object_source_mapping_handles_nonstandard_roots(tmp_path: Path) -> None:
+    source = tmp_path / "conker/src/game/example.c"
+    source.parent.mkdir(parents=True)
+    source.write_text("int example(void) { return 0; }\n")
+    recipe = {
+        "release": {"release_key": "us"},
+        "ingest": {
+            "object_source_mappings": [
+                {
+                    "object_prefix": "conker/build/",
+                    "object_suffix": ".c.o",
+                    "source_prefix": "conker/",
+                    "source_suffix": ".c",
+                }
+            ]
+        },
+    }
+    assert (
+        _object_source_path(
+            recipe, "conker/build/src/game/example.c.o", {"conker/src/game/example.c": source}
+        )
+        == "conker/src/game/example.c"
+    )
+
+
+def test_captured_artifact_roots_preserve_repository_relative_paths(tmp_path: Path) -> None:
+    artifact_root = tmp_path / ".atlas/cache/runs/test/artifacts"
+    source = artifact_root / "conker/src/game/example.c"
+    header = artifact_root / "include/example.h"
+    object_file = artifact_root / "conker/build/src/game/example.c.o"
+    for path in (source, header, object_file):
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_bytes(b"fixture")
+    normalized = artifact_root / "rom.z64"
+    elf = artifact_root / "build/game.elf"
+    map_file = artifact_root / "build/game.map"
+    for path in (normalized, elf, map_file):
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_bytes(b"fixture")
+    manifest = {
+        "input": {"normalized_cache_path": ".atlas/cache/runs/test/artifacts/rom.z64"},
+        "artifacts": [
+            {
+                "kind": "source",
+                "path": "conker/src",
+                "cache_path": ".atlas/cache/runs/test/artifacts/conker/src",
+            },
+            {
+                "kind": "source_support",
+                "path": "include",
+                "cache_path": ".atlas/cache/runs/test/artifacts/include",
+            },
+            {
+                "kind": "elf",
+                "path": "build/game.elf",
+                "cache_path": ".atlas/cache/runs/test/artifacts/build/game.elf",
+            },
+            {
+                "kind": "map",
+                "path": "build/game.map",
+                "cache_path": ".atlas/cache/runs/test/artifacts/build/game.map",
+            },
+            {
+                "kind": "objects",
+                "path": "conker/build",
+                "cache_path": ".atlas/cache/runs/test/artifacts/conker/build",
+            },
+        ],
+    }
+    artifacts = _artifacts(tmp_path, {}, manifest)
+    assert _source_file(artifacts, "conker/src/game/example.c") == source
+    assert _source_file(artifacts, "include/example.h") == header
+    assert _object_file(artifacts, "conker/build/src/game/example.c.o") == object_file
+    assert "conker/src/game/example.c" in _artifact_file_map(artifacts)
+    assert "include/example.h" in _artifact_file_map(artifacts)
 
 
 def test_linked_image_comparison_masks_only_verified_relocation_words() -> None:

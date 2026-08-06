@@ -67,6 +67,23 @@ def _run_git(arguments: Sequence[str], cwd: Path | None = None) -> str:
     return completed.stdout
 
 
+def _configure_submodule_urls(recipe: dict[str, Any], checkout: Path) -> None:
+    """Apply the recipe's explicit fetch URLs before recursive checkout.
+
+    A superproject may contain a developer-local SSH alias in .gitmodules.
+    The recipe's recursive_submodules list is the immutable acquisition
+    contract, so its URLs must be applied explicitly rather than inferred from
+    the current machine's Git configuration.
+    """
+
+    for entry in recipe["upstream"]["recursive_submodules"]:
+        path = repository_relative(entry["path"])
+        _run_git(
+            ["config", "--local", f"submodule.{path}.url", entry["repository"]],
+            checkout,
+        )
+
+
 def _resolve_declared_ref(recipe: dict[str, Any]) -> str:
     upstream = recipe["upstream"]
     output = _run_git(["ls-remote", "--symref", upstream["repository"], upstream["ref"]])
@@ -126,6 +143,7 @@ def _checkout(recipe: dict[str, Any]) -> Path:
     try:
         _run_git(["clone", "--no-checkout", upstream["repository"], checkout.as_posix()])
         _run_git(["checkout", "--detach", upstream["commit"]], checkout)
+        _configure_submodule_urls(recipe, checkout)
         _run_git(["submodule", "update", "--init", "--recursive"], checkout)
     except Exception:
         shutil.rmtree(parent, ignore_errors=True)

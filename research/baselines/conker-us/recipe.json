@@ -1,0 +1,370 @@
+{
+  "artifacts": [
+    {
+      "kind": "rom",
+      "path": "build/conker.us.z64",
+      "required": true
+    },
+    {
+      "kind": "elf",
+      "path": "build/conker.us.elf",
+      "required": true
+    },
+    {
+      "kind": "map",
+      "path": "build/conker.us.map",
+      "required": true
+    },
+    {
+      "kind": "objects",
+      "path": "conker/build",
+      "required": true
+    },
+    {
+      "kind": "symbols",
+      "path": "build/conker.us.elf",
+      "required": true
+    },
+    {
+      "kind": "relocations",
+      "path": "build/conker.us.elf",
+      "required": true
+    },
+    {
+      "kind": "image_elf",
+      "path": "conker/build/conker.us.elf",
+      "required": true
+    },
+    {
+      "kind": "image_map",
+      "path": "conker/build/conker.us.map",
+      "required": true
+    },
+    {
+      "kind": "generated_linker",
+      "path": "build/conker.ld",
+      "required": true
+    },
+    {
+      "kind": "generated_linker",
+      "path": "conker/build/conker.ld",
+      "required": true
+    },
+    {
+      "kind": "source",
+      "path": "conker/src",
+      "required": true
+    },
+    {
+      "kind": "source_support",
+      "path": "conker/include",
+      "required": true
+    },
+    {
+      "kind": "image_input",
+      "path": "assets/init.us.bin",
+      "required": true
+    },
+    {
+      "kind": "image_input",
+      "path": "assets/game.us.rzip.bin",
+      "required": true
+    },
+    {
+      "kind": "image_input",
+      "path": "assets/debugger.us.bin",
+      "required": true
+    },
+    {
+      "kind": "compiler_inputs",
+      "path": "ido/ido5.3_recomp",
+      "required": true
+    }
+  ],
+  "commands": {
+    "build": [
+      {
+        "argv": [
+          "-C",
+          "conker",
+          "--jobs"
+        ],
+        "executable": "make"
+      },
+      {
+        "argv": [
+          "-C",
+          "conker",
+          "replace"
+        ],
+        "executable": "make"
+      },
+      {
+        "argv": [
+          "--jobs"
+        ],
+        "executable": "make"
+      }
+    ],
+    "extraction": [
+      {
+        "argv": [
+          "extract"
+        ],
+        "executable": "make"
+      },
+      {
+        "argv": [
+          "-C",
+          "conker",
+          "extract"
+        ],
+        "executable": "make"
+      }
+    ],
+    "setup": [
+      {
+        "argv": [
+          "check"
+        ],
+        "executable": "make"
+      }
+    ],
+    "verify": [
+      {
+        "argv": [
+          "verify"
+        ],
+        "executable": "make"
+      }
+    ]
+  },
+  "execution_environment": {
+    "image": "n64-atlas-matching-linux:20260806",
+    "image_digest": {
+      "algorithm": "sha256",
+      "value": "ed6303c20a4478193b8857d6f8c63841ec48493f0c21b41b47586eb4cfb9327a"
+    },
+    "kind": "docker_image",
+    "network": "none",
+    "platform": "linux/amd64"
+  },
+  "id": "recipe:sha256:0a57d40079ad4dc4d39ff45ec16490ae010cccf5d7416cfef0a04e710eeb2592",
+  "ingest": {
+    "object_source_mappings": [
+      {
+        "object_prefix": "conker/build/",
+        "object_suffix": ".c.o",
+        "source_prefix": "conker/",
+        "source_suffix": ".c"
+      }
+    ],
+    "required_artifacts": [
+      "elf",
+      "map",
+      "objects",
+      "symbols",
+      "relocations",
+      "source",
+      "source_support",
+      "compiler_inputs"
+    ],
+    "sample_object_paths": [
+      {
+        "object": "conker/build/src/init_38E0.c.o",
+        "source": "conker/src/init_38E0.c"
+      },
+      {
+        "object": "conker/build/src/game/done/game_32F60.c.o",
+        "source": "conker/src/game/done/game_32F60.c"
+      },
+      {
+        "object": "conker/build/src/debugger_257350.c.o",
+        "source": "conker/src/debugger_257350.c"
+      },
+      {
+        "object": "conker/build/src/libultra/audio/n_csplayer.c.o",
+        "source": "conker/src/libultra/audio/n_csplayer.c"
+      }
+    ],
+    "sample_source_paths": [
+      "conker/src/init_38E0.c",
+      "conker/src/game/done/game_32F60.c",
+      "conker/src/debugger_257350.c",
+      "conker/src/libultra/audio/n_csplayer.c"
+    ],
+    "scope": "full_discoverable",
+    "status": "evidence_gated"
+  },
+  "kind": "baseline_recipe",
+  "lock_paths": [
+    ".gitmodules",
+    "Dockerfile",
+    "Makefile",
+    "README.md",
+    "build.sh",
+    "packages.txt",
+    "requirements.txt",
+    "config/compressed.us.yaml",
+    "conker.us.sha1",
+    "conker.us.yaml",
+    "game.us.rzip.yaml",
+    "conker/Makefile",
+    "conker/README.md",
+    "conker/conker.us.sha1",
+    "conker/conker.us.yaml",
+    "conker/n_csplayer.lds",
+    "conker/symbol_addrs.us.txt",
+    "conker/undefined_funcs.us.txt",
+    "conker/diff_settings.py",
+    "tools/compress_dir.py",
+    "tools/extract_compressed.py",
+    "tools/rareunzip.py",
+    "tools/rarezip.py",
+    "tools/splat_ext/rzip.py",
+    "tools/splat_ext/rareunzip.py",
+    "ido/ido5.3_recomp/Makefile",
+    "ido/ido5.3_recomp/README.md",
+    "ido/ido5.3_recomp/acpp",
+    "ido/ido5.3_recomp/as1",
+    "ido/ido5.3_recomp/cc",
+    "ido/ido5.3_recomp/cc_c.c",
+    "ido/ido5.3_recomp/cfe",
+    "ido/ido5.3_recomp/copt",
+    "ido/ido5.3_recomp/elf.h",
+    "ido/ido5.3_recomp/err.english.cc",
+    "ido/ido5.3_recomp/header.h",
+    "ido/ido5.3_recomp/helpers.h",
+    "ido/ido5.3_recomp/libc_impl.c",
+    "ido/ido5.3_recomp/libc_impl.h",
+    "ido/ido5.3_recomp/recomp",
+    "ido/ido5.3_recomp/recomp.cpp",
+    "ido/ido5.3_recomp/ugen",
+    "ido/ido5.3_recomp/ugen_c.c",
+    "ido/ido5.3_recomp/ujoin",
+    "ido/ido5.3_recomp/uld",
+    "ido/ido5.3_recomp/umerge",
+    "ido/ido5.3_recomp/uopt",
+    "ido/ido5.3_recomp/usplit",
+    "tools/gzip",
+    "tools/asm-differ/LICENSE",
+    "tools/asm-processor/LICENSE",
+    "tools/decomp-permuter/LICENSE",
+    "tools/mips_to_c/LICENSE",
+    "tools/n64splat/LICENSE",
+    "tools/transmuter/compilers/ido-static-recomp/ido/5.3/LICENSE.md"
+  ],
+  "name": "conker-us",
+  "provenance": [
+    {
+      "confidence": "high",
+      "kind": "research",
+      "source": "research/baselines/conker-us/findings.md"
+    }
+  ],
+  "record_hash": {
+    "algorithm": "sha256",
+    "value": "aef4333afdccf1d8756b3576b0d93d200463e722abac81df2510a778c8005673"
+  },
+  "release": {
+    "expected_normalized_sha256": "32e6a8b970ec12ac5f782344945aa0c98a193832eefb687529d03bab6948714b",
+    "expected_published_digest": {
+      "algorithm": "sha1",
+      "value": "4cbadd3c4e0729dec46af64ad018050eada4f47a"
+    },
+    "expected_size": 67108864,
+    "region": "North America",
+    "release_key": "us",
+    "revision": "retail",
+    "title_id": "title:sha256:9d6f5a6df6c4eab656364d67bfa3ad240aa4d569aeade1a181208cdfbf77e258"
+  },
+  "rom_input": {
+    "environment_variable": "ATLAS_CONKER_US_ROM",
+    "required_byte_order": "big-endian",
+    "upstream_filename": "baserom.us.z64"
+  },
+  "schema_version": "1.0",
+  "tool_capture_paths": [
+    "ido/ido5.3_recomp/acpp",
+    "ido/ido5.3_recomp/as1",
+    "ido/ido5.3_recomp/cc",
+    "ido/ido5.3_recomp/cfe",
+    "ido/ido5.3_recomp/copt",
+    "ido/ido5.3_recomp/recomp",
+    "ido/ido5.3_recomp/ugen",
+    "ido/ido5.3_recomp/ujoin",
+    "ido/ido5.3_recomp/uld",
+    "ido/ido5.3_recomp/umerge",
+    "ido/ido5.3_recomp/uopt",
+    "ido/ido5.3_recomp/usplit",
+    "tools/gzip"
+  ],
+  "tool_digest_policy": "capture_after_location",
+  "tool_digests": [],
+  "tool_requirements": [
+    "make",
+    "python3",
+    "cpp",
+    "mips-linux-gnu-as",
+    "mips-linux-gnu-ld",
+    "mips-linux-gnu-ar",
+    "mips-linux-gnu-objcopy",
+    "mips-linux-gnu-objdump",
+    "sha1sum",
+    "split",
+    "cat",
+    "cp",
+    "mkdir",
+    "rm",
+    "grep",
+    "touch"
+  ],
+  "upstream": {
+    "commit": "7ad938212b64580dc908201f13f28d80e07f1a75",
+    "recursive_submodules": [
+      {
+        "commit": "093360aa31f90e67216ed1971c4087516cc7b940",
+        "path": "tools/asm-differ",
+        "repository": "https://github.com/simonlindholm/asm-differ"
+      },
+      {
+        "commit": "42e7ccaf1883279c7fe2f9d338ff3383175aa97f",
+        "path": "tools/asm-processor",
+        "repository": "https://github.com/simonlindholm/asm-processor.git"
+      },
+      {
+        "commit": "efc5c5e7d9850f7267323b7dca6b41bc30a42d1f",
+        "path": "tools/decomp-permuter",
+        "repository": "https://github.com/simonlindholm/decomp-permuter.git"
+      },
+      {
+        "commit": "3ae39f5c6ae26624f3089cc28b9718ffeb7aef51",
+        "path": "tools/mips_to_c",
+        "repository": "https://github.com/matt-kempster/mips_to_c.git"
+      },
+      {
+        "commit": "3376e8c1b542d68016d74c685a9b3c64d4e488a1",
+        "path": "tools/n64splat",
+        "repository": "https://github.com/ethteck/n64splat.git"
+      },
+      {
+        "commit": "0ab756707e04f4a401a2884d0c9e50001446a1df",
+        "path": "tools/transmuter",
+        "repository": "https://github.com/xXJSONDeruloXx/transmuter.git"
+      },
+      {
+        "commit": "da598c1d918402c42c0c0d7128ba14567f3175e9",
+        "path": "tools/transmuter/compilers/agbcc",
+        "repository": "https://github.com/pret/agbcc.git"
+      },
+      {
+        "commit": "d5aec59932034b8a20f23f471297a55c45dcbc45",
+        "path": "tools/transmuter/compilers/ido-static-recomp",
+        "repository": "https://github.com/decompals/ido-static-recomp.git"
+      }
+    ],
+    "ref": "refs/heads/master",
+    "repository": "https://github.com/xXJSONDeruloXx/conker.git",
+    "source_lock": "research/baselines/conker-us/source.lock.json"
+  }
+}

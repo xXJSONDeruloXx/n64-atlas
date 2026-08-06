@@ -147,6 +147,42 @@
               },
               "type": "array"
             },
+            "object_source_mappings": {
+              "description": "Explicit deterministic mappings from captured object paths to source paths.",
+              "items": {
+                "additionalProperties": false,
+                "properties": {
+                  "object_prefix": {
+                    "description": "Object path prefix, relative to the captured artifact root.",
+                    "pattern": "^(?!/)(?![A-Za-z]:)(?!.*(?:^|/)\\.\\.(?:/|$)).*$",
+                    "type": "string"
+                  },
+                  "object_suffix": {
+                    "description": "Object path suffix replaced by source_suffix.",
+                    "minLength": 1,
+                    "type": "string"
+                  },
+                  "source_prefix": {
+                    "description": "Source path prefix emitted by the mapping.",
+                    "pattern": "^(?!/)(?![A-Za-z]:)(?!.*(?:^|/)\\.\\.(?:/|$)).*$",
+                    "type": "string"
+                  },
+                  "source_suffix": {
+                    "description": "Source path suffix appended after removing object_suffix.",
+                    "minLength": 1,
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "object_prefix",
+                  "object_suffix",
+                  "source_prefix",
+                  "source_suffix"
+                ],
+                "type": "object"
+              },
+              "type": "array"
+            },
             "sample_object_paths": {
               "description": "Explicit source-to-object mappings for selected vertical-slice units.",
               "items": {

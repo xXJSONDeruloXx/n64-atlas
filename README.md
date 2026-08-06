@@ -23,10 +23,13 @@ bytes. Names and paths are aliases with provenance, never canonical identity.
 This vertical-slice MVP contains the schema-first identity and proof model,
 strict canonical JSON handling, read-only ROM inspection and normalization,
 explicit immutable baseline recipes, local-run manifests, dependency-closure
-evidence, synthetic fixtures, and a CLI. The two research records pin the
-inspected SM64 and Perfect Dark snapshots. In the configured local environment,
-both recipes have completed fresh matching builds and full normalized-ROM
-comparisons. The committed gold corpus contains four verified translation units
+evidence, synthetic fixtures, and a CLI. The two gold research records pin the
+inspected SM64 and Perfect Dark snapshots. An additional evidence-gated Conker
+US research record exercises a partial project with multiple code images,
+compressed retail code, and per-object compiler variation; it is not yet part
+of the gold corpus. In the configured local environment, both gold recipes
+have completed fresh matching builds and full normalized-ROM comparisons. The
+committed gold corpus contains four verified translation units
 from each release, including relocation-aware proofs and a compressed Perfect
 Dark image. Coverage is deliberately partial; this is not autonomous
 decompilation or full-library ingestion.
