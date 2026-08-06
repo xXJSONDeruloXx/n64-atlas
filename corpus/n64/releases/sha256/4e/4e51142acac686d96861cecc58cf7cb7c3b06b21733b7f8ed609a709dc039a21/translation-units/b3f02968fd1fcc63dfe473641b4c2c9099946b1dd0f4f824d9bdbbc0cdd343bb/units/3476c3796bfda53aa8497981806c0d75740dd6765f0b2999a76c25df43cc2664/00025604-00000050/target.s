@@ -1,0 +1,28 @@
+# Atlas generated matching-oriented MIPS assembly.
+# unit_id: unit:sha256:cbd4d72e847d97bd7050f1388bf02095ead305388b2c59c9272c3a88d8ec784f
+# target_byte_sha256: 771ca3b4f552a2f934d4fdc19a703add75269b0bcc54f8a984a0252b5dbad5f4
+# image_id: image:sha256:3476c3796bfda53aa8497981806c0d75740dd6765f0b2999a76c25df43cc2664
+# image_offset: 153092 size: 80
+# disassembler_tool_sha256: 405996857db7f99d56634789d1ab4f8ea91de248a7b429da7ff91dcd058fb785
+# disassembly_format_version: mips-objdump-v2
+70026654 <.data>:
+    70026654:	44856000 	mtc1	a1,$f12
+    70026658:	c484000c 	lwc1	$f4,12(a0)
+    7002665c:	44867000 	mtc1	a2,$f14
+    70026660:	c4860010 	lwc1	$f6,16(a0)
+    70026664:	46046001 	sub.s	$f0,$f12,$f4
+    70026668:	c4900014 	lwc1	$f16,20(a0)
+    7002666c:	00001025 	move	v0,zero
+    70026670:	46067081 	sub.s	$f2,$f14,$f6
+    70026674:	46000202 	mul.s	$f8,$f0,$f0
+    70026678:	00000000 	nop
+    7002667c:	46021282 	mul.s	$f10,$f2,$f2
+    70026680:	460a4480 	add.s	$f18,$f8,$f10
+    70026684:	46108102 	mul.s	$f4,$f16,$f16
+    70026688:	4604903e 	c.le.s	$f18,$f4
+    7002668c:	00000000 	nop
+    70026690:	45000002 	bc1f	0x7002669c
+    70026694:	00000000 	nop
+    70026698:	24020001 	li	v0,1
+    7002669c:	03e00008 	jr	ra
+    700266a0:	00000000 	nop

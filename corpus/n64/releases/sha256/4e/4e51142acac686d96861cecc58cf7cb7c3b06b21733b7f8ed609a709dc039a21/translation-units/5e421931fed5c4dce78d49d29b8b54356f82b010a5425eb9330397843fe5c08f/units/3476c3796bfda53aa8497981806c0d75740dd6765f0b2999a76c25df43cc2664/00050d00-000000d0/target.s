@@ -1,0 +1,60 @@
+# Atlas generated matching-oriented MIPS assembly.
+# unit_id: unit:sha256:3d0f943b7825461841f1b9985b2722ab806d4a87b2d46c212f0e0dbf2d7f1c48
+# target_byte_sha256: 1cdc56689d589fe71eaf976c7218931310686c08bf2031dfd177089d53f72831
+# image_id: image:sha256:3476c3796bfda53aa8497981806c0d75740dd6765f0b2999a76c25df43cc2664
+# image_offset: 331008 size: 208
+# disassembler_tool_sha256: 405996857db7f99d56634789d1ab4f8ea91de248a7b429da7ff91dcd058fb785
+# disassembly_format_version: mips-objdump-v2
+70051d50 <.data>:
+    70051d50:	afa40000 	sw	a0,0(sp)
+    70051d54:	308effff 	andi	t6,a0,0xffff
+    70051d58:	01c02025 	move	a0,t6
+    70051d5c:	00001825 	move	v1,zero
+    70051d60:	24020400 	li	v0,1024
+    70051d64:	00037840 	sll	t7,v1,0x1
+    70051d68:	0082c024 	and	t8,a0,v0
+    70051d6c:	13000008 	beqz	t8,0x70051d90
+    70051d70:	01e01825 	move	v1,t7
+    70051d74:	31f90020 	andi	t9,t7,0x20
+    70051d78:	13200003 	beqz	t9,0x70051d88
+    70051d7c:	00000000 	nop
+    70051d80:	10000007 	b	0x70051da0
+    70051d84:	39e30014 	xori	v1,t7,0x14
+    70051d88:	10000005 	b	0x70051da0
+    70051d8c:	24630001 	addiu	v1,v1,1
+    70051d90:	30690020 	andi	t1,v1,0x20
+    70051d94:	11200002 	beqz	t1,0x70051da0
+    70051d98:	386a0015 	xori	t2,v1,0x15
+    70051d9c:	01401825 	move	v1,t2
+    70051da0:	00025842 	srl	t3,v0,0x1
+    70051da4:	1560ffef 	bnez	t3,0x70051d64
+    70051da8:	01601025 	move	v0,t3
+    70051dac:	00036040 	sll	t4,v1,0x1
+    70051db0:	318d0020 	andi	t5,t4,0x20
+    70051db4:	11a00002 	beqz	t5,0x70051dc0
+    70051db8:	01801825 	move	v1,t4
+    70051dbc:	39830015 	xori	v1,t4,0x15
+    70051dc0:	00037840 	sll	t7,v1,0x1
+    70051dc4:	31f80020 	andi	t8,t7,0x20
+    70051dc8:	13000002 	beqz	t8,0x70051dd4
+    70051dcc:	01e01825 	move	v1,t7
+    70051dd0:	39e30015 	xori	v1,t7,0x15
+    70051dd4:	00034040 	sll	t0,v1,0x1
+    70051dd8:	31090020 	andi	t1,t0,0x20
+    70051ddc:	11200002 	beqz	t1,0x70051de8
+    70051de0:	01001825 	move	v1,t0
+    70051de4:	39030015 	xori	v1,t0,0x15
+    70051de8:	00035840 	sll	t3,v1,0x1
+    70051dec:	316c0020 	andi	t4,t3,0x20
+    70051df0:	11800002 	beqz	t4,0x70051dfc
+    70051df4:	01601825 	move	v1,t3
+    70051df8:	39630015 	xori	v1,t3,0x15
+    70051dfc:	00037040 	sll	t6,v1,0x1
+    70051e00:	31cf0020 	andi	t7,t6,0x20
+    70051e04:	11e00002 	beqz	t7,0x70051e10
+    70051e08:	01c01825 	move	v1,t6
+    70051e0c:	39c30015 	xori	v1,t6,0x15
+    70051e10:	00601025 	move	v0,v1
+    70051e14:	3059001f 	andi	t9,v0,0x1f
+    70051e18:	03e00008 	jr	ra
+    70051e1c:	03201025 	move	v0,t9

@@ -1,0 +1,51 @@
+# Atlas generated matching-oriented MIPS assembly.
+# unit_id: unit:sha256:8242090d9c5d78c915c21c5647f6c19bfc9c8c4062087d49662b91259d3aa7a0
+# target_byte_sha256: 3f5544ac7d7c144970d56ace0d7128f00a8ce0c78b11060ef6d26ab2a5bc08ad
+# image_id: image:sha256:f4b5555c096aadc8e67866a512f67e59b3f6deab1d983ff4370d291d36c5d9f5
+# image_offset: 599568 size: 172
+# disassembler_tool_sha256: 405996857db7f99d56634789d1ab4f8ea91de248a7b429da7ff91dcd058fb785
+# disassembly_format_version: mips-objdump-v2
+7f092610 <.data>:
+    7f092610:	3c038009 	lui	v1,0x8009
+    7f092614:	90630af0 	lbu	v1,2800(v1)
+    7f092618:	24080001 	li	t0,1
+    7f09261c:	00803025 	move	a2,a0
+    7f092620:	00a03825 	move	a3,a1
+    7f092624:	15030003 	bne	t0,v1,0x7f092634
+    7f092628:	00001025 	move	v0,zero
+    7f09262c:	10000002 	b	0x7f092638
+    7f092630:	2404001e 	li	a0,30
+    7f092634:	24040028 	li	a0,40
+    7f092638:	1880001d 	blez	a0,0x7f0926b0
+    7f09263c:	3c0e8007 	lui	t6,0x8007
+    7f092640:	8dceae10 	lw	t6,-20976(t6)
+    7f092644:	00027900 	sll	t7,v0,0x4
+    7f092648:	01e27823 	subu	t7,t7,v0
+    7f09264c:	000f78c0 	sll	t7,t7,0x3
+    7f092650:	01cf2821 	addu	a1,t6,t7
+    7f092654:	94b80030 	lhu	t8,48(a1)
+    7f092658:	24420001 	addiu	v0,v0,1
+    7f09265c:	33190001 	andi	t9,t8,0x1
+    7f092660:	1720000b 	bnez	t9,0x7f092690
+    7f092664:	00000000 	nop
+    7f092668:	8ca90050 	lw	t1,80(a1)
+    7f09266c:	14c90008 	bne	a2,t1,0x7f092690
+    7f092670:	00000000 	nop
+    7f092674:	84aa0028 	lh	t2,40(a1)
+    7f092678:	10ea0003 	beq	a3,t2,0x7f092688
+    7f09267c:	00000000 	nop
+    7f092680:	14e80003 	bne	a3,t0,0x7f092690
+    7f092684:	00000000 	nop
+    7f092688:	03e00008 	jr	ra
+    7f09268c:	24020001 	li	v0,1
+    7f092690:	15030003 	bne	t0,v1,0x7f0926a0
+    7f092694:	24a50078 	addiu	a1,a1,120
+    7f092698:	10000002 	b	0x7f0926a4
+    7f09269c:	2404001e 	li	a0,30
+    7f0926a0:	24040028 	li	a0,40
+    7f0926a4:	0044082a 	slt	at,v0,a0
+    7f0926a8:	5420ffeb 	bnezl	at,0x7f092658
+    7f0926ac:	94b80030 	lhu	t8,48(a1)
+    7f0926b0:	00001025 	move	v0,zero
+    7f0926b4:	03e00008 	jr	ra
+    7f0926b8:	00000000 	nop

@@ -1,0 +1,57 @@
+# Atlas generated matching-oriented MIPS assembly.
+# unit_id: unit:sha256:3a420b17eb1d1127092fb1e0eb0829b0bf164f82725a4292724012b3a0f81eb2
+# target_byte_sha256: 5f794caecbe3281f8e3a50433faff97ac15e60ec274b5eb103ba836c9d0cd40a
+# image_id: image:sha256:b8b339123af8bb09ee1743a3a17ad0dffe3c5fd6d74cb4f23dd4eaf09a989e1b
+# image_offset: 214484 size: 196
+# disassembler_tool_sha256: 405996857db7f99d56634789d1ab4f8ea91de248a7b429da7ff91dcd058fb785
+# disassembly_format_version: mips-objdump-v2
+8027a5d4 <.data>:
+    8027a5d4:	27bdffd8 	addiu	sp,sp,-40
+    8027a5d8:	afbf001c 	sw	ra,28(sp)
+    8027a5dc:	afb00018 	sw	s0,24(sp)
+    8027a5e0:	0c09e85b 	jal	0x8027a16c
+    8027a5e4:	00000000 	nop
+    8027a5e8:	3c010001 	lui	at,0x1
+    8027a5ec:	00417024 	and	t6,v0,at
+    8027a5f0:	11c00022 	beqz	t6,0x8027a67c
+    8027a5f4:	00000000 	nop
+    8027a5f8:	3c0f8033 	lui	t7,0x8033
+    8027a5fc:	85efddf4 	lh	t7,-8716(t7)
+    8027a600:	3c108020 	lui	s0,0x8020
+    8027a604:	24010008 	li	at,8
+    8027a608:	000fc0c0 	sll	t8,t7,0x3
+    8027a60c:	030fc023 	subu	t8,t8,t7
+    8027a610:	0018c100 	sll	t8,t8,0x4
+    8027a614:	02188021 	addu	s0,s0,t8
+    8027a618:	92107690 	lbu	s0,30352(s0)
+    8027a61c:	12010009 	beq	s0,at,0x8027a644
+    8027a620:	00000000 	nop
+    8027a624:	2401000a 	li	at,10
+    8027a628:	1201000a 	beq	s0,at,0x8027a654
+    8027a62c:	00000000 	nop
+    8027a630:	24010024 	li	at,36
+    8027a634:	1201000b 	beq	s0,at,0x8027a664
+    8027a638:	00000000 	nop
+    8027a63c:	1000000d 	b	0x8027a674
+    8027a640:	00000000 	nop
+    8027a644:	0c09e82a 	jal	0x8027a0a8
+    8027a648:	3c040002 	lui	a0,0x2
+    8027a64c:	10000009 	b	0x8027a674
+    8027a650:	00000000 	nop
+    8027a654:	0c09e82a 	jal	0x8027a0a8
+    8027a658:	3c040008 	lui	a0,0x8
+    8027a65c:	10000005 	b	0x8027a674
+    8027a660:	00000000 	nop
+    8027a664:	0c09e82a 	jal	0x8027a0a8
+    8027a668:	3c040004 	lui	a0,0x4
+    8027a66c:	10000001 	b	0x8027a674
+    8027a670:	00000000 	nop
+    8027a674:	0c09e83d 	jal	0x8027a0f4
+    8027a678:	3c040001 	lui	a0,0x1
+    8027a67c:	10000001 	b	0x8027a684
+    8027a680:	00000000 	nop
+    8027a684:	8fbf001c 	lw	ra,28(sp)
+    8027a688:	8fb00018 	lw	s0,24(sp)
+    8027a68c:	27bd0028 	addiu	sp,sp,40
+    8027a690:	03e00008 	jr	ra
+    8027a694:	00000000 	nop

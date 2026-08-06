@@ -1,0 +1,26 @@
+# Atlas generated matching-oriented MIPS assembly.
+# unit_id: unit:sha256:f872760c2d1fc3b27cbd4074aff7855cec5b09b999a100f687d3231be729f8e8
+# target_byte_sha256: 30814b655d07d6b4a07a5d3b00ab3a1f70f8eaf4b6dd89efd555206e76c8c384
+# image_id: image:sha256:3476c3796bfda53aa8497981806c0d75740dd6765f0b2999a76c25df43cc2664
+# image_offset: 8096 size: 96
+# disassembler_tool_sha256: 405996857db7f99d56634789d1ab4f8ea91de248a7b429da7ff91dcd058fb785
+# disassembly_format_version: mips-objdump-v2
+70002ff0 <.data>:
+    70002ff0:	40085000 	mfc0	t0,$10
+    70002ff4:	24090001 	li	t1,1
+    70002ff8:	40890000 	mtc0	t1,$0
+    70002ffc:	40802800 	mtc0	zero,$5
+    70003000:	240a0017 	li	t2,23
+    70003004:	3c09c000 	lui	t1,0xc000
+    70003008:	40895000 	mtc0	t1,$10
+    7000300c:	3c098000 	lui	t1,0x8000
+    70003010:	00095982 	srl	t3,t1,0x6
+    70003014:	016a5825 	or	t3,t3,t2
+    70003018:	408b1000 	mtc0	t3,$2
+    7000301c:	24090001 	li	t1,1
+    70003020:	40891800 	mtc0	t1,$3
+    70003024:	00000000 	nop
+    70003028:	42000002 	tlbwi
+    7000303c:	40885000 	mtc0	t0,$10
+    70003040:	03e00008 	jr	ra
+    70003044:	00000000 	nop

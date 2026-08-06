@@ -1,0 +1,49 @@
+# Atlas generated matching-oriented MIPS assembly.
+# unit_id: unit:sha256:cbc9574d285502de5776e10d243fb1591e6cdd9d3193839edc797dd0314483e3
+# target_byte_sha256: 63b5280ac9217ee92428733a32161513e517d54945bec2fcc9d22a4aa27a2ac6
+# image_id: image:sha256:0c110226d06c74bf4fa1019cf447f2b120f905ab21d70a88bebbfc8463358ba3
+# image_offset: 86876 size: 164
+# disassembler_tool_sha256: 405996857db7f99d56634789d1ab4f8ea91de248a7b429da7ff91dcd058fb785
+# disassembly_format_version: mips-objdump-v2
+8018435c <.data>:
+    8018435c:	27bdffe8 	addiu	sp,sp,-24
+    80184360:	afbf0014 	sw	ra,20(sp)
+    80184364:	afa40018 	sw	a0,24(sp)
+    80184368:	8fae0018 	lw	t6,24(sp)
+    8018436c:	00000000 	nop
+    80184370:	11c0001a 	beqz	t6,0x801843dc
+    80184374:	00000000 	nop
+    80184378:	8faf0018 	lw	t7,24(sp)
+    8018437c:	00000000 	nop
+    80184380:	81f80000 	lb	t8,0(t7)
+    80184384:	00000000 	nop
+    80184388:	1700000e 	bnez	t8,0x801843c4
+    8018438c:	00000000 	nop
+    80184390:	3c19801c 	lui	t9,0x801c
+    80184394:	8f39a0b8 	lw	t9,-24392(t9)
+    80184398:	3c04801c 	lui	a0,0x801c
+    8018439c:	3c05801b 	lui	a1,0x801b
+    801843a0:	3c01801c 	lui	at,0x801c
+    801843a4:	27280001 	addiu	t0,t9,1
+    801843a8:	ac28a0b8 	sw	t0,-24392(at)
+    801843ac:	01003025 	move	a2,t0
+    801843b0:	24a5602c 	addiu	a1,a1,24620
+    801843b4:	0c0c893c 	jal	0x803224f0
+    801843b8:	2484a0b0 	addiu	a0,a0,-24400
+    801843bc:	10000005 	b	0x801843d4
+    801843c0:	00000000 	nop
+    801843c4:	3c04801c 	lui	a0,0x801c
+    801843c8:	8fa50018 	lw	a1,24(sp)
+    801843cc:	0c063776 	jal	0x8018ddd8
+    801843d0:	2484a0b0 	addiu	a0,a0,-24400
+    801843d4:	10000004 	b	0x801843e8
+    801843d8:	00000000 	nop
+    801843dc:	3c09801c 	lui	t1,0x801c
+    801843e0:	2529a0b0 	addiu	t1,t1,-24400
+    801843e4:	a1200000 	sb	zero,0(t1)
+    801843e8:	10000001 	b	0x801843f0
+    801843ec:	00000000 	nop
+    801843f0:	8fbf0014 	lw	ra,20(sp)
+    801843f4:	27bd0018 	addiu	sp,sp,24
+    801843f8:	03e00008 	jr	ra
+    801843fc:	00000000 	nop

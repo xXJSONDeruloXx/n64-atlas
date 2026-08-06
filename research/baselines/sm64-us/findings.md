@@ -93,8 +93,14 @@ aliases or provenance only.
 
 - The exact CIC is not recorded until a mechanically documented identification
   method and evidence are available.
-- This is a four-translation-unit vertical slice, not complete SM64 coverage.
-  The remaining objects and boundaries have not been canonically ingested.
+- The full discoverable pass now covers all 176 function-bearing objects and
+  reports 3,840 discoverable function ranges: 3,812 linked function units are
+  ingested and 28 object-only function symbols remain inventory-only. The
+  report records 37,007 unresolved relocation destinations, 30 linked source
+  extraction failures, 128 complete and 48 partial source closures, and proof
+  states of 1,650 verified_exact, 2,308 failed, and 30 incomplete. This is
+  full discoverable inventory for this build, not a claim that every unit has
+  exact source/object/relocation proof.
 - The selected translation units now have complete dependency-closure records;
   the closure digest, ordered dependency artifact IDs, forced includes, and
   generated headers are included in their translation-unit identities.
@@ -107,10 +113,10 @@ Atlas ran the immutable snapshot in a fresh disposable checkout inside Docker
 image `n64-atlas-matching-linux:20260806` with image ID
 `sha256:ed6303c20a4478193b8857d6f8c63841ec48493f0c21b41b47586eb4cfb9327a`,
 platform `linux/amd64`, no network, and `SOURCE_DATE_EPOCH=0`. The final pinned
-recipe is `recipe:sha256:1c8e839ee6865dd3b54b5db076acd8233908c06c2466aaf8151e38cc52de9d07`,
+recipe is `recipe:sha256:1dd2040997c894cd28d62f4dbb3c1c90fea83754683c8bb0847bb63a3122325c`,
 with record hash
-`52625b483f946ba5be0a9398a0fa832860317bed4cc95ab62db3a998cf310e9c`.
-Run `run-17ce077343c6-881004948862` completed setup, extraction, matching build,
+`1ca9a60846f56908e80f50c4221dce878cc7eca629aba4fa4cfa92b6e1d5df4d`.
+Run `run-17ce077343c6-c1f824d96426` completed setup, extraction, matching build,
 and upstream verification. Its rebuilt ROM is SHA-256
 `17ce077343c6133f8c9f2d6d6d9a4ab62c8cd2aa57c40aea1f490b4c8bb21d91` and matches
 the supplied normalized bytes byte-for-byte; the upstream SHA-1 is
@@ -126,22 +132,23 @@ unpinned timestamp-varying output was not accepted as final evidence.
 
 ## Vertical-slice selection
 
-The selected units were explicit recipe inputs and were bounded from object and
+The named units below remain the deliberately small initial sample. They are
+also present in the full discoverable corpus and were bounded from object and
 linked ELF symbols. The sample covers ordinary game code, SDK/library code, a
 non-default profile, and external relocations:
 
 - `src/game/mario.c` / `set_mario_animation`: image
-  `image:sha256:dd01352945e1e0ff2eb62018c7cc2db11eafa1eee82a4ff93412028d46a4b4`,
+  `image:sha256:bf04575d5fa787b27c979e02b83350fa750eb90cd2d8fb3ba3cc1964d382a3be`,
   image offset `43448`, profile
   `toolchain-profile:sha256:5201f49137e776f40d327ca246fb3712ce0683deaee910277a4da5244c66aa0d`,
   one relocation.
 - `src/engine/math_util.c` / `vec3f_normalize`: image
-  `image:sha256:60b119409574c2affc7a95f3dab8d1f58711bac08f175a75ec00a10207d20899`,
+  `image:sha256:0dc0847e17f944673073207e8579199ae7f254f5f6011ed3f9b3f3f55602336f`,
   image offset `1472`, profile
   `toolchain-profile:sha256:5201f49137e776f40d327ca246fb3712ce0683deaee910277a4da5244c66aa0d`,
   one relocation.
 - `lib/src/osCreateThread.c` / `osCreateThread`: image
-  `image:sha256:dd01352945e1e0ff2eb62018c7cc2db11eafa1eee82a4ff93412028d46a4b4`,
+  `image:sha256:bf04575d5fa787b27c979e02b83350fa750eb90cd2d8fb3ba3cc1964d382a3be`,
   image offset `902832`, profile
   `toolchain-profile:sha256:400623b3270b857715d68eda643988afc46efa4b3896094355a757dfe5963d58`,
   eight relocations.
@@ -158,17 +165,17 @@ and source-policy checks passing in its proof; object data is explicitly
 The current generated unit and proof IDs are:
 
 - `set_mario_animation`: unit
-  `unit:sha256:5d2b7913200d73d6428a7e12950bb4d64aa6c1ad846dadca8dc20a938701873a`,
-  proof `proof:sha256:ca1b8f26d748eb86113ce0282854a4647f7aead7c498d546c3725c48c616229a`;
+  `unit:sha256:1fe3938e73f8cf91aa85f88809abb10509639d0fc594061e1c99b13ab345bac7`,
+  proof `proof:sha256:db4d814968fe1ca8e8b14dbbbfc94934a58dfb51a4dc844f920665ee41bee9de`;
 - `vec3f_normalize`: unit
-  `unit:sha256:3b3864b0f5f745443c3dede9afbe295c9550794df8871b5ee26b3043d8c68571`,
-  proof `proof:sha256:a5664ac0e681eee3643a7b24b4ed2c936bc29586941ec4808f1e2af41ddf9629`;
+  `unit:sha256:40c523e2654315d5ad5eb0e5a4a75ee92b2ebed68a124599511d00751991f225`,
+  proof `proof:sha256:b87758fbfad442b8cb3e7242f852fce59e90a7cc2a50a962e3d05477b58b6fd1`;
 - `osCreateThread`: unit
-  `unit:sha256:d2020c3445412248d94dfae20b36ad987e384688c3c3027a7dc4c37532cd2ac3`,
-  proof `proof:sha256:5f7c6f3c24c3b124e1d398e8b69a98db3ec29d26a306cfae9f61a7e59e69443b`;
+  `unit:sha256:5e0e95fa6b656c65e870dac7fba25320f6a0b00cb63849a74e3efa1552e301cb`,
+  proof `proof:sha256:b145421fd08a16380fffc025bed86b9c763fefe9137417ffd454b16717c670d0`;
 - `cosf`: unit
-  `unit:sha256:af1fa8359063820df2764929219b52fd6e53572a94be8ed64dd09759f4fef012`,
-  proof `proof:sha256:8dcbddcbbcbc2f0d9b5ecd810634250b292f0b2142c241b91530047763355d46`.
+  `unit:sha256:9315c31d2b943f6b25173a81971793df150635892f04c8238060871a5f9aeecd`,
+  proof `proof:sha256:a549c9975c41712491b9e845fe0f191ffb809e2eaace32ebe80758c5856e8145`.
 
 ## Local execution evidence
 

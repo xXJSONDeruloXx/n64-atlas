@@ -1,0 +1,57 @@
+# Atlas generated matching-oriented MIPS assembly.
+# unit_id: unit:sha256:5eafc3df567d9a9712d4c19582b70753daf2a73581e077de51ebe3599e7db5e2
+# target_byte_sha256: 6f2513eb50088cecf1060a2d0481ad1daf8b48c72bdec07011e53fca0f21b4a5
+# image_id: image:sha256:b8b339123af8bb09ee1743a3a17ad0dffe3c5fd6d74cb4f23dd4eaf09a989e1b
+# image_offset: 323564 size: 196
+# disassembler_tool_sha256: 405996857db7f99d56634789d1ab4f8ea91de248a7b429da7ff91dcd058fb785
+# disassembly_format_version: mips-objdump-v2
+80294fec <.data>:
+    80294fec:	27bdffe8 	addiu	sp,sp,-24
+    80294ff0:	afbf0014 	sw	ra,20(sp)
+    80294ff4:	afa40018 	sw	a0,24(sp)
+    80294ff8:	3c0e8033 	lui	t6,0x8033
+    80294ffc:	8dcedf60 	lw	t6,-8352(t6)
+    80295000:	3c0f8034 	lui	t7,0x8034
+    80295004:	25efca60 	addiu	t7,t7,-13728
+    80295008:	c5c40004 	lwc1	$f4,4(t6)
+    8029500c:	e5e40070 	swc1	$f4,112(t7)
+    80295010:	3c188033 	lui	t8,0x8033
+    80295014:	8f18df60 	lw	t8,-8352(t8)
+    80295018:	3c0141a0 	lui	at,0x41a0
+    8029501c:	44814000 	mtc1	at,$f8
+    80295020:	c7060008 	lwc1	$f6,8(t8)
+    80295024:	3c198034 	lui	t9,0x8034
+    80295028:	2739ca60 	addiu	t9,t9,-13728
+    8029502c:	46083280 	add.s	$f10,$f6,$f8
+    80295030:	e72a0074 	swc1	$f10,116(t9)
+    80295034:	3c088033 	lui	t0,0x8033
+    80295038:	8d08df60 	lw	t0,-8352(t0)
+    8029503c:	3c098034 	lui	t1,0x8034
+    80295040:	2529ca60 	addiu	t1,t1,-13728
+    80295044:	c510000c 	lwc1	$f16,12(t0)
+    80295048:	e5300078 	swc1	$f16,120(t1)
+    8029504c:	3c048029 	lui	a0,0x8029
+    80295050:	24844f58 	addiu	a0,a0,20312
+    80295054:	8fa50018 	lw	a1,24(sp)
+    80295058:	00003025 	move	a2,zero
+    8029505c:	0c0a68be 	jal	0x8029a2f8
+    80295060:	00003825 	move	a3,zero
+    80295064:	3c048029 	lui	a0,0x8029
+    80295068:	24844f94 	addiu	a0,a0,20372
+    8029506c:	8fa50018 	lw	a1,24(sp)
+    80295070:	00003025 	move	a2,zero
+    80295074:	0c0a68be 	jal	0x8029a2f8
+    80295078:	2407ffff 	li	a3,-1
+    8029507c:	3c0a8034 	lui	t2,0x8034
+    80295080:	854ac84a 	lh	t2,-14262(t2)
+    80295084:	3c018034 	lui	at,0x8034
+    80295088:	354b0001 	ori	t3,t2,0x1
+    8029508c:	a42bc84a 	sh	t3,-14262(at)
+    80295090:	0c0a2222 	jal	0x80288888
+    80295094:	24040004 	li	a0,4
+    80295098:	10000001 	b	0x802950a0
+    8029509c:	00000000 	nop
+    802950a0:	8fbf0014 	lw	ra,20(sp)
+    802950a4:	27bd0018 	addiu	sp,sp,24
+    802950a8:	03e00008 	jr	ra
+    802950ac:	00000000 	nop

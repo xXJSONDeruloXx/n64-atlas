@@ -1,0 +1,70 @@
+# Atlas generated matching-oriented MIPS assembly.
+# unit_id: unit:sha256:77ba70d35ce195950f8fb2ca1a354cba5f4223416e7fc9b78b9323ec5a19f4e7
+# target_byte_sha256: 497ec377fe6d78c9361b1cc27bddb3b7318d123f62eb8a38c6852c2a5b707ee3
+# image_id: image:sha256:3476c3796bfda53aa8497981806c0d75740dd6765f0b2999a76c25df43cc2664
+# image_offset: 34804 size: 248
+# disassembler_tool_sha256: 405996857db7f99d56634789d1ab4f8ea91de248a7b429da7ff91dcd058fb785
+# disassembly_format_version: mips-objdump-v2
+70009844 <.data>:
+    70009844:	27bdffc8 	addiu	sp,sp,-56
+    70009848:	3c0e8009 	lui	t6,0x8009
+    7000984c:	91ce0af0 	lbu	t6,2800(t6)
+    70009850:	24010001 	li	at,1
+    70009854:	afbf0034 	sw	ra,52(sp)
+    70009858:	afb40030 	sw	s4,48(sp)
+    7000985c:	afb3002c 	sw	s3,44(sp)
+    70009860:	afb20028 	sw	s2,40(sp)
+    70009864:	afb10024 	sw	s1,36(sp)
+    70009868:	afb00020 	sw	s0,32(sp)
+    7000986c:	15c10003 	bne	t6,at,0x7000987c
+    70009870:	afa40038 	sw	a0,56(sp)
+    70009874:	10000002 	b	0x70009880
+    70009878:	2402003c 	li	v0,60
+    7000987c:	24020050 	li	v0,80
+    70009880:	3c038009 	lui	v1,0x8009
+    70009884:	24631900 	addiu	v1,v1,6400
+    70009888:	906f0000 	lbu	t7,0(v1)
+    7000988c:	3c188009 	lui	t8,0x8009
+    70009890:	27181910 	addiu	t8,t8,6416
+    70009894:	15e0001d 	bnez	t7,0x7000990c
+    70009898:	00008825 	move	s1,zero
+    7000989c:	2453ffff 	addiu	s3,v0,-1
+    700098a0:	1a600018 	blez	s3,0x70009904
+    700098a4:	ac780008 	sw	t8,8(v1)
+    700098a8:	3c108009 	lui	s0,0x8009
+    700098ac:	3c128009 	lui	s2,0x8009
+    700098b0:	3c148009 	lui	s4,0x8009
+    700098b4:	269451f0 	addiu	s4,s4,20976
+    700098b8:	26521924 	addiu	s2,s2,6436
+    700098bc:	26101910 	addiu	s0,s0,6416
+    700098c0:	02402025 	move	a0,s2
+    700098c4:	0c00c5dc 	jal	0x70031770
+    700098c8:	02002825 	move	a1,s0
+    700098cc:	24190400 	li	t9,1024
+    700098d0:	afb90010 	sw	t9,16(sp)
+    700098d4:	00002025 	move	a0,zero
+    700098d8:	00002825 	move	a1,zero
+    700098dc:	02803025 	move	a2,s4
+    700098e0:	0c00bec5 	jal	0x7002fb14
+    700098e4:	24070001 	li	a3,1
+    700098e8:	26310001 	addiu	s1,s1,1
+    700098ec:	26100014 	addiu	s0,s0,20
+    700098f0:	26520014 	addiu	s2,s2,20
+    700098f4:	1633fff2 	bne	s1,s3,0x700098c0
+    700098f8:	ae02fffc 	sw	v0,-4(s0)
+    700098fc:	3c038009 	lui	v1,0x8009
+    70009900:	24631900 	addiu	v1,v1,6400
+    70009904:	24080001 	li	t0,1
+    70009908:	a0680000 	sb	t0,0(v1)
+    7000990c:	8fa90038 	lw	t1,56(sp)
+    70009910:	3c027001 	lui	v0,0x7001
+    70009914:	24429690 	addiu	v0,v0,-26992
+    70009918:	ad230000 	sw	v1,0(t1)
+    7000991c:	8fbf0034 	lw	ra,52(sp)
+    70009920:	8fb40030 	lw	s4,48(sp)
+    70009924:	8fb3002c 	lw	s3,44(sp)
+    70009928:	8fb20028 	lw	s2,40(sp)
+    7000992c:	8fb10024 	lw	s1,36(sp)
+    70009930:	8fb00020 	lw	s0,32(sp)
+    70009934:	03e00008 	jr	ra
+    70009938:	27bd0038 	addiu	sp,sp,56

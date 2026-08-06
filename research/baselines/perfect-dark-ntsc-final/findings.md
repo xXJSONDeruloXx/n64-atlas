@@ -36,9 +36,9 @@ and comments are aliases or organization only.
 ## Exact recipe and successful reproduction
 
 The current immutable recipe is
-`recipe:sha256:1454ee643fea405bae7fc9c15d18a11e4bc0ce73054fd4bbf9fb6d75912a9d5f`
+`recipe:sha256:9349dc4e5111342ec875d930d41f60e17030be63415048647bbfd6cec7b2fe48`
 with record hash
-`8759058d7e86a398b8a85ce64710b27ee3c7605a4e2035b8ad1719730939bb6a`.
+`5c01dc718bdc33ef81ce0ffa473cf4557017224b9654ed0314825e056b840de0`.
 It runs in Docker image
 `n64-atlas-matching-linux:20260806-armips-xxd`, image digest
 `sha256:4db66aa1d2d0432652d8363e41e0d4215f88640bf3aa378af9a18eb811a7a835`,
@@ -55,7 +55,7 @@ The explicit commands are:
 5. independently normalize and compare `build/ntsc-final/pd.z64` byte for
    byte with the normalized input.
 
-Run `run-4e51142acac6-32f19dcb8f9c` completed all four phases and reproduced
+Run `run-4e51142acac6-21d34565c730` completed all four phases and reproduced
 the normalized ROM SHA-256 exactly. Its cached artifact evidence is:
 
 | artifact | size | SHA-256 |
@@ -150,7 +150,9 @@ committed.
 
 ## Vertical-slice selection
 
-The four selected translation units satisfy the initial Perfect Dark criteria:
+The four named translation units satisfy the initial Perfect Dark criteria and
+remain available as a clearly documented sample inside the full discoverable
+corpus:
 
 - `string.c` / `memcpy`, image offset `300432`, 44 bytes, IDO 5.3, no
   relocations, proof
@@ -165,14 +167,21 @@ The four selected translation units satisfy the initial Perfect Dark criteria:
 
 Every selected unit has independent target-byte, object-text, relocation,
 linked-image, normalized-ROM, and source-policy checks passing. Object data is
-`not_applicable` for these function units. The four units are a deliberate
-vertical slice, not complete Perfect Dark coverage.
+`not_applicable` for these function units. The complete discoverable pass covers
+all 429 function-bearing objects and reports 5,680 discoverable function
+ranges: 5,638 linked or target-only units are ingested and 42 object-only
+function symbols remain inventory-only. It records 25,252 unresolved
+relocation destinations, 14 linked source extraction failures, 2 complete and
+427 partial source closures, and proof states of 2,896 verified_exact, 3,148
+failed, and 23 incomplete. This is full discoverable inventory for this build,
+not complete exact source/object/relocation proof.
 
 ## Unproven assumptions and remaining obstacles
 
 - CIC identification remains omitted until mechanically established.
-- Complete source-to-object provenance and all translation-unit records still
-  require an importer for the upstream build manifests and assembly objects.
+- Assembly-only and non-C source/object provenance remains limited to the
+  evidence types captured by the recipe; no identity is inferred from names or
+  paths.
 - The selected dependency records are explicitly `partial`: the pinned build
   artifacts do not expose several IDO/SDK headers, including `gu.h`, `mbi.h`,
   `ultra64.h`, `os_internal.h`, `rcp.h`, `libaudio.h`, and `ultraerror.h`.
@@ -182,8 +191,10 @@ vertical slice, not complete Perfect Dark coverage.
 - Full image-level reconciliation for compressed `.lib`, `.data`, and `.game`
   needs a relocation-aware segment record; the current gold proof is limited to
   selected exact linked ranges plus the full normalized-ROM match.
-- The expansion report counts 429 function-bearing object files and 5,601
-  bounded function symbols for this successful build, but does not claim full
-  corpus coverage.
+- The expansion report counts 429 function-bearing object files and 5,680
+  discoverable function ranges for this successful build. It does not claim
+  complete exact corpus coverage: 42 object-only boundaries, 14 source
+  extraction failures, and 25,252 unresolved relocation destinations remain
+  explicit obstacles.
 - Source-quality observations are separate from mechanical proof; historically
   matching source is not rewritten to eliminate undefined behavior.

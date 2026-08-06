@@ -1,0 +1,51 @@
+# Atlas generated matching-oriented MIPS assembly.
+# unit_id: unit:sha256:239b2c439838dca197f3a91301bff0b83c22359e6615a53e8fd9ce07c651f23a
+# target_byte_sha256: 85524deae0e083c9baa9a76e50df68ea380685231dd81fc9e5a4fd754534c43c
+# image_id: image:sha256:3476c3796bfda53aa8497981806c0d75740dd6765f0b2999a76c25df43cc2664
+# image_offset: 5424 size: 172
+# disassembler_tool_sha256: 405996857db7f99d56634789d1ab4f8ea91de248a7b429da7ff91dcd058fb785
+# disassembly_format_version: mips-objdump-v2
+70002580 <.data>:
+    70002580:	27bdffe8 	addiu	sp,sp,-24
+    70002584:	afbf0014 	sw	ra,20(sp)
+    70002588:	0c00092d 	jal	0x700024b4
+    7000258c:	00000000 	nop
+    70002590:	3c0b8009 	lui	t3,0x8009
+    70002594:	3c0a8009 	lui	t2,0x8009
+    70002598:	254afa68 	addiu	t2,t2,-1432
+    7000259c:	256bfa74 	addiu	t3,t3,-1420
+    700025a0:	00003825 	move	a3,zero
+    700025a4:	00401825 	move	v1,v0
+    700025a8:	24090960 	li	t1,2400
+    700025ac:	24080001 	li	t0,1
+    700025b0:	946e0000 	lhu	t6,0(v1)
+    700025b4:	24e70014 	addiu	a3,a3,20
+    700025b8:	11c00012 	beqz	t6,0x70002604
+    700025bc:	00000000 	nop
+    700025c0:	8d6f0000 	lw	t7,0(t3)
+    700025c4:	8c640008 	lw	a0,8(v1)
+    700025c8:	014fc021 	addu	t8,t2,t7
+    700025cc:	93190000 	lbu	t9,0(t8)
+    700025d0:	94850000 	lhu	a1,0(a0)
+    700025d4:	5519000b 	bnel	t0,t9,0x70002604
+    700025d8:	a4650002 	sh	a1,2(v1)
+    700025dc:	8c64000c 	lw	a0,12(v1)
+    700025e0:	94860000 	lhu	a2,0(a0)
+    700025e4:	00a6082a 	slt	at,a1,a2
+    700025e8:	10200003 	beqz	at,0x700025f8
+    700025ec:	00000000 	nop
+    700025f0:	10000004 	b	0x70002604
+    700025f4:	a4650002 	sh	a1,2(v1)
+    700025f8:	10000002 	b	0x70002604
+    700025fc:	a4660002 	sh	a2,2(v1)
+    70002600:	a4650002 	sh	a1,2(v1)
+    70002604:	14e9ffea 	bne	a3,t1,0x700025b0
+    70002608:	24630014 	addiu	v1,v1,20
+    7000260c:	8d6c0000 	lw	t4,0(t3)
+    70002610:	014c6821 	addu	t5,t2,t4
+    70002614:	0c00094e 	jal	0x70002538
+    70002618:	a1a00000 	sb	zero,0(t5)
+    7000261c:	8fbf0014 	lw	ra,20(sp)
+    70002620:	27bd0018 	addiu	sp,sp,24
+    70002624:	03e00008 	jr	ra
+    70002628:	00000000 	nop

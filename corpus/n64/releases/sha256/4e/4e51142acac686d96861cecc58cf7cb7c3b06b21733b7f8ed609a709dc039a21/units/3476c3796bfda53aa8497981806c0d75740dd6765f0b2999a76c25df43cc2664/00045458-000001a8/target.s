@@ -1,0 +1,111 @@
+# Atlas generated matching-oriented MIPS assembly.
+# unit_id: unit:sha256:04dac579f1a45386c5255a2f47f2fe0f52f5a6f904e985d2b28ed7848c948361
+# target_byte_sha256: d712ebd08512c02c3a22af739f4ca323a989ccff755ccf331dc253f56869c8f9
+# image_id: image:sha256:3476c3796bfda53aa8497981806c0d75740dd6765f0b2999a76c25df43cc2664
+# image_offset: 283736 size: 424
+# disassembler_tool_sha256: 405996857db7f99d56634789d1ab4f8ea91de248a7b429da7ff91dcd058fb785
+# disassembly_format_version: mips-objdump-v2
+700464a8 <.data>:
+    700464a8:	27bdffd0 	addiu	sp,sp,-48
+    700464ac:	afbf0000 	sw	ra,0(sp)
+    700464b0:	afb00004 	sw	s0,4(sp)
+    700464b4:	afb10008 	sw	s1,8(sp)
+    700464b8:	afb2000c 	sw	s2,12(sp)
+    700464bc:	afb30010 	sw	s3,16(sp)
+    700464c0:	afb40014 	sw	s4,20(sp)
+    700464c4:	afb50018 	sw	s5,24(sp)
+    700464c8:	afb6001c 	sw	s6,28(sp)
+    700464cc:	afb70020 	sw	s7,32(sp)
+    700464d0:	afbe0024 	sw	s8,36(sp)
+    700464d4:	afbc0028 	sw	gp,40(sp)
+    700464d8:	afbf002c 	sw	ra,44(sp)
+    700464dc:	8ca80000 	lw	t0,0(a1)
+    700464e0:	00068080 	sll	s0,a2,0x2
+    700464e4:	3c09800a 	lui	t1,0x800a
+    700464e8:	2529c650 	addiu	t1,t1,-14768
+    700464ec:	02098020 	add	s0,s0,t1
+    700464f0:	8e100000 	lw	s0,0(s0)
+    700464f4:	8fb20040 	lw	s2,64(sp)
+    700464f8:	8fb30044 	lw	s3,68(sp)
+    700464fc:	8fb40048 	lw	s4,72(sp)
+    70046500:	8e730000 	lw	s3,0(s3)
+    70046504:	8e940000 	lw	s4,0(s4)
+    70046508:	000848c2 	srl	t1,t0,0x3
+    7004650c:	00892020 	add	a0,a0,t1
+    70046510:	02484822 	sub	t1,s2,t0
+    70046514:	19200037 	blez	t1,0x700465f4
+    70046518:	00000000 	nop
+    7004651c:	20e9fdc0 	addi	t1,a3,-576
+    70046520:	05210034 	bgez	t1,0x700465f4
+    70046524:	00000000 	nop
+    70046528:	0c011870 	jal	0x700461c0
+    7004652c:	00000000 	nop
+    70046530:	000258c2 	srl	t3,v0,0x3
+    70046534:	316b0001 	andi	t3,t3,0x1
+    70046538:	00026082 	srl	t4,v0,0x2
+    7004653c:	318c0001 	andi	t4,t4,0x1
+    70046540:	00026842 	srl	t5,v0,0x1
+    70046544:	31ad0001 	andi	t5,t5,0x1
+    70046548:	304e0001 	andi	t6,v0,0x1
+    7004654c:	a66b0000 	sh	t3,0(s3)
+    70046550:	a66c0002 	sh	t4,2(s3)
+    70046554:	a66d0004 	sh	t5,4(s3)
+    70046558:	a66e0006 	sh	t6,6(s3)
+    7004655c:	0c0118a4 	jal	0x70046290
+    70046560:	24110004 	li	s1,4
+    70046564:	24110003 	li	s1,3
+    70046568:	a2820000 	sb	v0,0(s4)
+    7004656c:	11600003 	beqz	t3,0x7004657c
+    70046570:	02224806 	srlv	t1,v0,s1
+    70046574:	01695824 	and	t3,t3,t1
+    70046578:	2231ffff 	addi	s1,s1,-1
+    7004657c:	11800004 	beqz	t4,0x70046590
+    70046580:	a28b0000 	sb	t3,0(s4)
+    70046584:	02224806 	srlv	t1,v0,s1
+    70046588:	01896024 	and	t4,t4,t1
+    7004658c:	2231ffff 	addi	s1,s1,-1
+    70046590:	11a00004 	beqz	t5,0x700465a4
+    70046594:	a28c0001 	sb	t4,1(s4)
+    70046598:	02224806 	srlv	t1,v0,s1
+    7004659c:	01a96824 	and	t5,t5,t1
+    700465a0:	2231ffff 	addi	s1,s1,-1
+    700465a4:	11c00004 	beqz	t6,0x700465b8
+    700465a8:	a28d0002 	sb	t5,2(s4)
+    700465ac:	02224806 	srlv	t1,v0,s1
+    700465b0:	01c97024 	and	t6,t6,t1
+    700465b4:	2231ffff 	addi	s1,s1,-1
+    700465b8:	a28e0003 	sb	t6,3(s4)
+    700465bc:	22310001 	addi	s1,s1,1
+    700465c0:	31090007 	andi	t1,t0,0x7
+    700465c4:	01314822 	sub	t1,t1,s1
+    700465c8:	05210002 	bgez	t1,0x700465d4
+    700465cc:	01114022 	sub	t0,t0,s1
+    700465d0:	2084ffff 	addi	a0,a0,-1
+    700465d4:	22730008 	addi	s3,s3,8
+    700465d8:	22940004 	addi	s4,s4,4
+    700465dc:	20e70004 	addi	a3,a3,4
+    700465e0:	20e9fdc0 	addi	t1,a3,-576
+    700465e4:	05210003 	bgez	t1,0x700465f4
+    700465e8:	02484822 	sub	t1,s2,t0
+    700465ec:	1d20ffce 	bgtz	t1,0x70046528
+    700465f0:	00000000 	nop
+    700465f4:	aca80000 	sw	t0,0(a1)
+    700465f8:	8fa80044 	lw	t0,68(sp)
+    700465fc:	8fa90048 	lw	t1,72(sp)
+    70046600:	ad130000 	sw	s3,0(t0)
+    70046604:	ad340000 	sw	s4,0(t1)
+    70046608:	8fbf0000 	lw	ra,0(sp)
+    7004660c:	8fb00004 	lw	s0,4(sp)
+    70046610:	8fb10008 	lw	s1,8(sp)
+    70046614:	8fb2000c 	lw	s2,12(sp)
+    70046618:	8fb30010 	lw	s3,16(sp)
+    7004661c:	8fb40014 	lw	s4,20(sp)
+    70046620:	8fb50018 	lw	s5,24(sp)
+    70046624:	8fb6001c 	lw	s6,28(sp)
+    70046628:	8fb70020 	lw	s7,32(sp)
+    7004662c:	8fbe0024 	lw	s8,36(sp)
+    70046630:	8fbc0028 	lw	gp,40(sp)
+    70046634:	8fbf002c 	lw	ra,44(sp)
+    70046638:	27bd0030 	addiu	sp,sp,48
+    7004663c:	03e00008 	jr	ra
+    70046640:	00071020 	add	v0,zero,a3

@@ -1,0 +1,31 @@
+/* Derived Atlas source extract; not independently proven outside its
+ * translation-unit context.
+ * translation_unit_id: translation-unit:sha256:27e8f8d8cc5c9836a78c87775bbb91c23d354bdb18d7aafb0649e0fecc6000ca
+ * unit_id: unit:sha256:989a29baa81b0f151799fce16e75fde3481cbf49cf831538d13bb53c71b03667
+ * primary_source_artifact_sha256: d20e5dff557c2118506b1c0326c3777f7e63d5aa933ef87a64b81051fceaca43
+ * extraction_method: balanced-brace-v1; source bytes are preserved without rewriting.
+ * definition_source_path: src/lib/debughud.c
+ * source_byte_range: offset=12900 length=327
+ */
+void dhud_clear(void)
+{
+#ifdef DEBUG
+	s32 x;
+	s32 y;
+
+	if (g_DHudInitialised && g_DHudIsEmpty != true) {
+		for (y = 0; y < NUM_ROWS; y++) {
+			for (x = 0; x < NUM_COLS; x++) {
+				dhud_put_char_at(x, y, '\0');
+			}
+		}
+
+		g_DHudIsEmpty = true;
+
+		dhud_reset_pos();
+		dhud00014000nb();
+
+		g_DHudNextPaletteIndex = 0;
+	}
+#endif
+}

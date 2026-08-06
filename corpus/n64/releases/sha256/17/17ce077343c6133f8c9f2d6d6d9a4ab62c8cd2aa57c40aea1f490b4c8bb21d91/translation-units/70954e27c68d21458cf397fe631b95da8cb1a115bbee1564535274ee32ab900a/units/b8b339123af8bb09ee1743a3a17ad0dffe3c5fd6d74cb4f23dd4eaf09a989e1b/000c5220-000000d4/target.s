@@ -1,0 +1,61 @@
+# Atlas generated matching-oriented MIPS assembly.
+# unit_id: unit:sha256:a0d9141066135dd15bca69cca9905f7a9f9e6d91b53e5d44d8b8dd1a0d04b9b5
+# target_byte_sha256: 52a5e441c2cf3150a243e068e2a5a8acf94607d246f75201fc4c261a471a1b1e
+# image_id: image:sha256:b8b339123af8bb09ee1743a3a17ad0dffe3c5fd6d74cb4f23dd4eaf09a989e1b
+# image_offset: 807456 size: 212
+# disassembler_tool_sha256: 405996857db7f99d56634789d1ab4f8ea91de248a7b429da7ff91dcd058fb785
+# disassembly_format_version: mips-objdump-v2
+8030b220 <.data>:
+    8030b220:	27bdffe8 	addiu	sp,sp,-24
+    8030b224:	afbf0014 	sw	ra,20(sp)
+    8030b228:	3c040601 	lui	a0,0x601
+    8030b22c:	0c09dfd4 	jal	0x80277f50
+    8030b230:	2484f644 	addiu	a0,a0,-2492
+    8030b234:	3c0e8036 	lui	t6,0x8036
+    8030b238:	8dce1160 	lw	t6,4448(t6)
+    8030b23c:	adc20218 	sw	v0,536(t6)
+    8030b240:	0c0a7fc1 	jal	0x8029ff04
+    8030b244:	00000000 	nop
+    8030b248:	10400005 	beqz	v0,0x8030b260
+    8030b24c:	00000000 	nop
+    8030b250:	3c0f8036 	lui	t7,0x8036
+    8030b254:	8def1160 	lw	t7,4448(t7)
+    8030b258:	10000020 	b	0x8030b2dc
+    8030b25c:	ade0014c 	sw	zero,332(t7)
+    8030b260:	3c188036 	lui	t8,0x8036
+    8030b264:	8f181160 	lw	t8,4448(t8)
+    8030b268:	8f19010c 	lw	t9,268(t8)
+    8030b26c:	1320001b 	beqz	t9,0x8030b2dc
+    8030b270:	00000000 	nop
+    8030b274:	87080040 	lh	t0,64(t8)
+    8030b278:	2901004a 	slti	at,t0,74
+    8030b27c:	10200017 	beqz	at,0x8030b2dc
+    8030b280:	00000000 	nop
+    8030b284:	0c095d90 	jal	0x80257640
+    8030b288:	24040002 	li	a0,2
+    8030b28c:	24010002 	li	at,2
+    8030b290:	14410010 	bne	v0,at,0x8030b2d4
+    8030b294:	00000000 	nop
+    8030b298:	3c098036 	lui	t1,0x8036
+    8030b29c:	8d291160 	lw	t1,4448(t1)
+    8030b2a0:	852a01b2 	lh	t2,434(t1)
+    8030b2a4:	254b01cc 	addiu	t3,t2,460
+    8030b2a8:	a52b01b2 	sh	t3,434(t1)
+    8030b2ac:	0c0a8002 	jal	0x802a0008
+    8030b2b0:	24040049 	li	a0,73
+    8030b2b4:	10400003 	beqz	v0,0x8030b2c4
+    8030b2b8:	00000000 	nop
+    8030b2bc:	0c095d90 	jal	0x80257640
+    8030b2c0:	00002025 	move	a0,zero
+    8030b2c4:	0c0c2b41 	jal	0x8030ad04
+    8030b2c8:	00000000 	nop
+    8030b2cc:	10000003 	b	0x8030b2dc
+    8030b2d0:	00000000 	nop
+    8030b2d4:	0c0a7f9b 	jal	0x8029fe6c
+    8030b2d8:	00000000 	nop
+    8030b2dc:	10000001 	b	0x8030b2e4
+    8030b2e0:	00000000 	nop
+    8030b2e4:	8fbf0014 	lw	ra,20(sp)
+    8030b2e8:	27bd0018 	addiu	sp,sp,24
+    8030b2ec:	03e00008 	jr	ra
+    8030b2f0:	00000000 	nop

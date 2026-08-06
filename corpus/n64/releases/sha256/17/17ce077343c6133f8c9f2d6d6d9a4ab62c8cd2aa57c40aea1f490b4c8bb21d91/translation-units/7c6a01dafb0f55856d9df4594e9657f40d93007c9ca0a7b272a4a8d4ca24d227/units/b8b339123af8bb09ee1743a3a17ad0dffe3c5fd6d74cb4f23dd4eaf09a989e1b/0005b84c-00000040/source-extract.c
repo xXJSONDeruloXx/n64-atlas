@@ -1,0 +1,14 @@
+/* Derived Atlas source extract; not independently proven outside its
+ * translation-unit context.
+ * translation_unit_id: translation-unit:sha256:7c6a01dafb0f55856d9df4594e9657f40d93007c9ca0a7b272a4a8d4ca24d227
+ * unit_id: unit:sha256:110124eb117627fa60e8335bf6f90c9ca957645b3065b16156fa8a9bce168db4
+ * primary_source_artifact_sha256: f25b45830541914ee18628e023ff8b7bb93a08559196f5896b85db135b633663
+ * extraction_method: balanced-brace-v1; source bytes are preserved without rewriting.
+ * definition_source_path: src/game/object_helpers.c
+ * source_byte_range: offset=46378 length=116
+ */
+void cur_obj_set_pos_to_home(void) {
+    o->oPosX = o->oHomeX;
+    o->oPosY = o->oHomeY;
+    o->oPosZ = o->oHomeZ;
+}

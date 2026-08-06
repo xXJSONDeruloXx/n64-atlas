@@ -1,0 +1,55 @@
+# Atlas generated matching-oriented MIPS assembly.
+# unit_id: unit:sha256:7abf4eb49db40c72e4891a7bd9ed05d8d4e0a33e23104681860596ec515e1220
+# target_byte_sha256: c7fd3202acc49e3c7040ca92604d09f4b3507e62b317592d70578323c78549c0
+# image_id: image:sha256:b8b339123af8bb09ee1743a3a17ad0dffe3c5fd6d74cb4f23dd4eaf09a989e1b
+# image_offset: 721448 size: 188
+# disassembler_tool_sha256: 405996857db7f99d56634789d1ab4f8ea91de248a7b429da7ff91dcd058fb785
+# disassembly_format_version: mips-objdump-v2
+802f6228 <.data>:
+    802f6228:	27bdffd8 	addiu	sp,sp,-40
+    802f622c:	afbf001c 	sw	ra,28(sp)
+    802f6230:	afb00018 	sw	s0,24(sp)
+    802f6234:	3c0e8036 	lui	t6,0x8036
+    802f6238:	8dce1160 	lw	t6,4448(t6)
+    802f623c:	8dd00124 	lw	s0,292(t6)
+    802f6240:	1200000c 	beqz	s0,0x802f6274
+    802f6244:	00000000 	nop
+    802f6248:	24010001 	li	at,1
+    802f624c:	1201000d 	beq	s0,at,0x802f6284
+    802f6250:	00000000 	nop
+    802f6254:	24010002 	li	at,2
+    802f6258:	12010010 	beq	s0,at,0x802f629c
+    802f625c:	00000000 	nop
+    802f6260:	24010003 	li	at,3
+    802f6264:	12010011 	beq	s0,at,0x802f62ac
+    802f6268:	00000000 	nop
+    802f626c:	10000013 	b	0x802f62bc
+    802f6270:	00000000 	nop
+    802f6274:	0c0bd805 	jal	0x802f6014
+    802f6278:	00000000 	nop
+    802f627c:	1000000f 	b	0x802f62bc
+    802f6280:	00000000 	nop
+    802f6284:	0c0a7d9b 	jal	0x8029f66c
+    802f6288:	00000000 	nop
+    802f628c:	0c0a816d 	jal	0x802a05b4
+    802f6290:	00000000 	nop
+    802f6294:	10000009 	b	0x802f62bc
+    802f6298:	00000000 	nop
+    802f629c:	0c0bd854 	jal	0x802f6150
+    802f62a0:	00000000 	nop
+    802f62a4:	10000005 	b	0x802f62bc
+    802f62a8:	00000000 	nop
+    802f62ac:	0c0bd836 	jal	0x802f60d8
+    802f62b0:	00000000 	nop
+    802f62b4:	10000001 	b	0x802f62bc
+    802f62b8:	00000000 	nop
+    802f62bc:	3c0f8036 	lui	t7,0x8036
+    802f62c0:	8def1160 	lw	t7,4448(t7)
+    802f62c4:	ade00134 	sw	zero,308(t7)
+    802f62c8:	10000001 	b	0x802f62d0
+    802f62cc:	00000000 	nop
+    802f62d0:	8fbf001c 	lw	ra,28(sp)
+    802f62d4:	8fb00018 	lw	s0,24(sp)
+    802f62d8:	27bd0028 	addiu	sp,sp,40
+    802f62dc:	03e00008 	jr	ra
+    802f62e0:	00000000 	nop

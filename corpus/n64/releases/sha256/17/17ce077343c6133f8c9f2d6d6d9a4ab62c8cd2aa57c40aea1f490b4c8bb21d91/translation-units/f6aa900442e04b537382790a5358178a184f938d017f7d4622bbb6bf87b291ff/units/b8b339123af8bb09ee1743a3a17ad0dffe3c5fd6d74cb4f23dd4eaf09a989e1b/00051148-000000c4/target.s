@@ -1,0 +1,57 @@
+# Atlas generated matching-oriented MIPS assembly.
+# unit_id: unit:sha256:b2376ca79a673789be2229a5077570654ede58af59b7435bc2814291840a120d
+# target_byte_sha256: d03904071c8642f5c9d970b0007969211f5ef9febde435d9de27c046e8557aa4
+# image_id: image:sha256:b8b339123af8bb09ee1743a3a17ad0dffe3c5fd6d74cb4f23dd4eaf09a989e1b
+# image_offset: 332104 size: 196
+# disassembler_tool_sha256: 405996857db7f99d56634789d1ab4f8ea91de248a7b429da7ff91dcd058fb785
+# disassembly_format_version: mips-objdump-v2
+80297148 <.data>:
+    80297148:	27bdffd0 	addiu	sp,sp,-48
+    8029714c:	afbf0014 	sw	ra,20(sp)
+    80297150:	afa40030 	sw	a0,48(sp)
+    80297154:	8fa50030 	lw	a1,48(sp)
+    80297158:	3c048034 	lui	a0,0x8034
+    8029715c:	2484ca60 	addiu	a0,a0,-13728
+    80297160:	24840004 	addiu	a0,a0,4
+    80297164:	0c0de200 	jal	0x80378800
+    80297168:	24a50010 	addiu	a1,a1,16
+    8029716c:	8fa50030 	lw	a1,48(sp)
+    80297170:	3c048034 	lui	a0,0x8034
+    80297174:	2484ca60 	addiu	a0,a0,-13728
+    80297178:	24840028 	addiu	a0,a0,40
+    8029717c:	0c0de200 	jal	0x80378800
+    80297180:	24a50004 	addiu	a1,a1,4
+    80297184:	27a40024 	addiu	a0,sp,36
+    80297188:	3c05c34e 	lui	a1,0xc34e
+    8029718c:	3c0642d8 	lui	a2,0x42d8
+    80297190:	0c0de210 	jal	0x80378840
+    80297194:	3c07436a 	lui	a3,0x436a
+    80297198:	27a40018 	addiu	a0,sp,24
+    8029719c:	3c054240 	lui	a1,0x4240
+    802971a0:	3c0642d0 	lui	a2,0x42d0
+    802971a4:	0c0de210 	jal	0x80378840
+    802971a8:	3c07c341 	lui	a3,0xc341
+    802971ac:	3c0e8033 	lui	t6,0x8033
+    802971b0:	8dcedf60 	lw	t6,-8352(t6)
+    802971b4:	3c048034 	lui	a0,0x8034
+    802971b8:	2484ca60 	addiu	a0,a0,-13728
+    802971bc:	2484004c 	addiu	a0,a0,76
+    802971c0:	27a60024 	addiu	a2,sp,36
+    802971c4:	25c50004 	addiu	a1,t6,4
+    802971c8:	0c0a32fc 	jal	0x8028cbf0
+    802971cc:	25c70010 	addiu	a3,t6,16
+    802971d0:	3c0f8033 	lui	t7,0x8033
+    802971d4:	8defdf60 	lw	t7,-8352(t7)
+    802971d8:	3c048034 	lui	a0,0x8034
+    802971dc:	2484ca60 	addiu	a0,a0,-13728
+    802971e0:	24840070 	addiu	a0,a0,112
+    802971e4:	27a60018 	addiu	a2,sp,24
+    802971e8:	25e50004 	addiu	a1,t7,4
+    802971ec:	0c0a32fc 	jal	0x8028cbf0
+    802971f0:	25e70010 	addiu	a3,t7,16
+    802971f4:	10000001 	b	0x802971fc
+    802971f8:	00000000 	nop
+    802971fc:	8fbf0014 	lw	ra,20(sp)
+    80297200:	27bd0030 	addiu	sp,sp,48
+    80297204:	03e00008 	jr	ra
+    80297208:	00000000 	nop

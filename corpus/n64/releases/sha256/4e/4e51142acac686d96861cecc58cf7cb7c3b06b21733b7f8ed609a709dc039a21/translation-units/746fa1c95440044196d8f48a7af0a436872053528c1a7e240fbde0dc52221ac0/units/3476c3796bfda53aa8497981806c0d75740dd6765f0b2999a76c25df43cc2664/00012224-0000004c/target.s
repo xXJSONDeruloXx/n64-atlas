@@ -1,0 +1,27 @@
+# Atlas generated matching-oriented MIPS assembly.
+# unit_id: unit:sha256:b207ac19c493ef72ab1810e84672fdc98c6f3dde1a174ec11b0df60a5d4237ec
+# target_byte_sha256: 9d1502a7136dc66b2c790b69f84641db1d6864810967386a8248d934c3c818e7
+# image_id: image:sha256:3476c3796bfda53aa8497981806c0d75740dd6765f0b2999a76c25df43cc2664
+# image_offset: 74276 size: 76
+# disassembler_tool_sha256: 405996857db7f99d56634789d1ab4f8ea91de248a7b429da7ff91dcd058fb785
+# disassembly_format_version: mips-objdump-v2
+70013274 <.data>:
+    70013274:	90820000 	lbu	v0,0(a0)
+    70013278:	90a30000 	lbu	v1,0(a1)
+    7001327c:	24840001 	addiu	a0,a0,1
+    70013280:	10430007 	beq	v0,v1,0x700132a0
+    70013284:	0043082a 	slt	at,v0,v1
+    70013288:	10200003 	beqz	at,0x70013298
+    7001328c:	00000000 	nop
+    70013290:	03e00008 	jr	ra
+    70013294:	2402ffff 	li	v0,-1
+    70013298:	03e00008 	jr	ra
+    7001329c:	24020001 	li	v0,1
+    700132a0:	14400003 	bnez	v0,0x700132b0
+    700132a4:	00000000 	nop
+    700132a8:	03e00008 	jr	ra
+    700132ac:	00001025 	move	v0,zero
+    700132b0:	1000fff0 	b	0x70013274
+    700132b4:	24a50001 	addiu	a1,a1,1
+    700132b8:	03e00008 	jr	ra
+    700132bc:	00000000 	nop

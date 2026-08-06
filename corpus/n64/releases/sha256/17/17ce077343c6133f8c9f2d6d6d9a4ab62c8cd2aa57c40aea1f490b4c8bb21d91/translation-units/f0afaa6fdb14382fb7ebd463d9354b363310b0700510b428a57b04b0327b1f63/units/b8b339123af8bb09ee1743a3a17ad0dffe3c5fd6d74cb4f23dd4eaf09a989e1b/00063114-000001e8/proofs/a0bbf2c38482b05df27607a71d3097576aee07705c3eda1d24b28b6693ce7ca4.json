@@ -1,0 +1,230 @@
+{
+  "allowed_not_applicable_checks": [],
+  "checks": {
+    "linked_image": {
+      "detail": "ROM-derived image bytes equal the linked ELF target range.",
+      "evidence": [
+        "image:sha256:b8b339123af8bb09ee1743a3a17ad0dffe3c5fd6d74cb4f23dd4eaf09a989e1b"
+      ],
+      "status": "pass"
+    },
+    "object_data": {
+      "detail": "Function-level proof has no independent data section.",
+      "status": "not_applicable"
+    },
+    "object_text": {
+      "detail": "Object instructions match after masking recorded relocation words.",
+      "evidence": [
+        "upstream-object:build/us/src/game/behavior_actions.o"
+      ],
+      "status": "pass"
+    },
+    "relocations": {
+      "detail": "Every relocation intersecting the function resolves to an image destination.",
+      "evidence": [
+        "relocation:sha256:5f1e66268ae63e141457eef2f3f40443a9cc33ed19c66302d21715e5f839a901",
+        "relocation:sha256:dd5934adb5c82c886c8641d6bcde6bd27b5e72ad33a150b69a64cb51bc28a307",
+        "relocation:sha256:cbdf81b4689efad92dd3bd871fbfc8b01fac4cacc8028d7579fca09b3535a65e",
+        "relocation:sha256:6b67b7b8a94d794b8c5f420c78da6ad4dd8188e1520ccb5ff08c7ca500445d3e",
+        "relocation:sha256:f9a867cbf8eda8b6059b8a08d73a40cf25afc64b51e532cb2154a6e3b00298dd",
+        "relocation:sha256:d4316ae489811bd8416c24a05eb094984c1c2f34f0ebbaf000b37b475199223f",
+        "relocation:sha256:ff3c38824c4ac4919081accf56cc795e8cf8c95ba1df5061b6b0309f9ca18196",
+        "relocation:sha256:2ca8234540d4d2f201328ed94718f5558b6346fb4f99a033c98c2a64a16772c7",
+        "relocation:sha256:abc8c13e9dd28047a28137dad50276d2429ea61248a1e0fd5066ca0fb52259ec",
+        "relocation:sha256:9785898c0a9ceadf26d4595fc7114f81de2757097147700aef07518108498cd1",
+        "relocation:sha256:e7216a4df817d738500e7aa974f31c299f9557aa7b52b2b503e032bd6a4f6fcb",
+        "relocation:sha256:04f83f8a062e4728df8de2c52fce52548e009a44625855ae56f148c21a3de15e",
+        "relocation:sha256:9382df00bbd798edafaa50ad79ae5626441228955ba0387fd1b9fa77214ea7c9",
+        "relocation:sha256:fc6dd12a8f23a3e737e8d0f9ced9715d4e45c991cd5bb15211848d3ba5ad5d06",
+        "relocation:sha256:8dd0744548e2fda5d215b5528c885ffbc44b38ad03a2c257413eed83a867fbf6",
+        "relocation:sha256:b8d38b26a3657822e2a3e4a80904fc9b6fb0be64e3ca095ecc427cd8fd9e5786",
+        "relocation:sha256:893fed807a417480f24d8042fb0bfecb7b25cf7dd66c8f1d931304159a039eed",
+        "relocation:sha256:13412e1eac6912a88548415c33727a83a638cf71a83c1a756a8eef0e46fd9658",
+        "relocation:sha256:9d252f3441a817ce697bd1d3a54440a9292aabca4786d93de7f0f0b4ee372d6f",
+        "relocation:sha256:d970bf0f27dd7bdafcdb850f39972a83e316257628ef96cba6673fbcbbb31eca",
+        "relocation:sha256:ac329cf2aadcae63e62780759969428587df2f8580aae80c660364b7ca152153",
+        "relocation:sha256:2bbe5acbfe7e5298ccae5016f33bfc665245a3e3f7c8e2e5f91bde7e2313491b",
+        "relocation:sha256:be4e0d03fa1bcb5fe7094d0998da3a5655dc7dc9562af930c8d882e033dbda27",
+        "relocation:sha256:636cc0226745af72a3ae8d6d4ca80eda044b9ecbacc918df99c66005c6fd85ff",
+        "relocation:sha256:d81a8af0505a8991a63477c52fa6984d1fd989e15ce5b1da5614ed0cc5f9503d"
+      ],
+      "status": "fail"
+    },
+    "rom": {
+      "detail": "The complete rebuilt normalized ROM matches the release identity.",
+      "status": "pass"
+    },
+    "source_policy": {
+      "detail": "Source passes anti-circumvention policy.",
+      "status": "pass"
+    },
+    "target_bytes": {
+      "detail": "Exact target bytes were sliced from the image.",
+      "status": "pass"
+    }
+  },
+  "commands": [
+    {
+      "argv": [
+        "-p",
+        "build/us"
+      ],
+      "executable": "mkdir"
+    },
+    {
+      "argv": [
+        "extract_assets.py",
+        "us"
+      ],
+      "executable": "python3"
+    },
+    {
+      "argv": [
+        "VERSION=us",
+        "TARGET_N64=1",
+        "COMPILER=ido",
+        "USE_QEMU_IRIX=0",
+        "NON_MATCHING=0",
+        "COMPARE=1"
+      ],
+      "executable": "gmake"
+    },
+    {
+      "argv": [
+        "VERSION=us",
+        "TARGET_N64=1",
+        "COMPILER=ido",
+        "USE_QEMU_IRIX=0",
+        "NON_MATCHING=0",
+        "COMPARE=1",
+        "all"
+      ],
+      "executable": "gmake"
+    }
+  ],
+  "environment": {
+    "LANG": "C",
+    "LC_ALL": "C",
+    "PYTHONHASHSEED": "0",
+    "SOURCE_DATE_EPOCH": "0",
+    "TZ": "UTC"
+  },
+  "failure_detail": "Every relocation intersecting the function resolves to an image destination.",
+  "id": "proof:sha256:a0bbf2c38482b05df27607a71d3097576aee07705c3eda1d24b28b6693ce7ca4",
+  "input_hashes": [
+    {
+      "digest": {
+        "algorithm": "sha256",
+        "value": "75942a1467d102c5a9ba2225aeb2b09b27c4c5bf702547ed29aa88f6e96714a3"
+      },
+      "label": "target_bytes"
+    },
+    {
+      "digest": {
+        "algorithm": "sha256",
+        "value": "b5085fff3c13f4f8b940ec178b5cd0de43f882a6592494b23aaab05bf1528b0d"
+      },
+      "label": "object_file"
+    },
+    {
+      "digest": {
+        "algorithm": "sha256",
+        "value": "354ef6c57c0d905abf3b596110e8d9370f30059d8dc199b13c766f04b602d185"
+      },
+      "label": "image"
+    },
+    {
+      "digest": {
+        "algorithm": "sha256",
+        "value": "477193ffe62cc96dbd717ae19a83b4b5a56f9052055e921e7eec0635a0aff828"
+      },
+      "label": "dependency_closure"
+    }
+  ],
+  "kind": "proof",
+  "output_hashes": [
+    {
+      "digest": {
+        "algorithm": "sha256",
+        "value": "6f0240bcaefbc7f39f797f61a825e5d79859ec07d1582e7bd1523ceb0aced679"
+      },
+      "label": "path:corpus/n64/releases/sha256/17/17ce077343c6133f8c9f2d6d6d9a4ab62c8cd2aa57c40aea1f490b4c8bb21d91/translation-units/f0afaa6fdb14382fb7ebd463d9354b363310b0700510b428a57b04b0327b1f63/units/b8b339123af8bb09ee1743a3a17ad0dffe3c5fd6d74cb4f23dd4eaf09a989e1b/00063114-000001e8/target.s"
+    },
+    {
+      "digest": {
+        "algorithm": "sha256",
+        "value": "d6c2d5a95ec9df80deb79f3d1f1c093bec96efc903a0fd191445acb464ce896b"
+      },
+      "label": "path:corpus/n64/releases/sha256/17/17ce077343c6133f8c9f2d6d6d9a4ab62c8cd2aa57c40aea1f490b4c8bb21d91/translation-units/f0afaa6fdb14382fb7ebd463d9354b363310b0700510b428a57b04b0327b1f63/units/b8b339123af8bb09ee1743a3a17ad0dffe3c5fd6d74cb4f23dd4eaf09a989e1b/00063114-000001e8/source-extract.c"
+    }
+  ],
+  "provenance": [
+    {
+      "confidence": "high",
+      "detail": "Generated from a successful pinned baseline run.",
+      "kind": "baseline-run",
+      "source": "https://github.com/n64decomp/sm64.git@9921382a68bb0c865e5e45eb594d9c64db59b1af"
+    }
+  ],
+  "recipe_id": "recipe:sha256:1dd2040997c894cd28d62f4dbb3c1c90fea83754683c8bb0847bb63a3122325c",
+  "recipe_record_hash": {
+    "algorithm": "sha256",
+    "value": "1ca9a60846f56908e80f50c4221dce878cc7eca629aba4fa4cfa92b6e1d5df4d"
+  },
+  "record_hash": {
+    "algorithm": "sha256",
+    "value": "d03d6df81f03e9ba59821aafec128e1ce2e5b089296f55003e4101f327646a05"
+  },
+  "required_checks": [
+    "target_bytes",
+    "object_text",
+    "relocations",
+    "linked_image",
+    "rom",
+    "source_policy"
+  ],
+  "schema_version": "1.0",
+  "source_artifact_hashes": [
+    {
+      "digest": {
+        "algorithm": "sha256",
+        "value": "0e0a83e35c47b1356769d25c9558f0945a9c70e0dc08d51d0cccb8a302212d0e"
+      },
+      "label": "source-artifact:sha256:899f971a35c13a402701f7975033a4650431aba71a19ee2213789ec4c67f9b86"
+    }
+  ],
+  "status": "failed",
+  "subject_id": "unit:sha256:5f8497a3ffcb4ac52b257a904ea5af13e36299040776a525e9dbbcdae92a0bc7",
+  "subject_kind": "unit",
+  "tool_hashes": [
+    {
+      "digest": {
+        "algorithm": "sha256",
+        "value": "3454dbddb2fd657c1e3177d11b953bc25d8480ff2c940b1e198bb965c343e959"
+      },
+      "label": "mips-linux-gnu-ar"
+    },
+    {
+      "digest": {
+        "algorithm": "sha256",
+        "value": "f93b44ae7ab70c91f757e1af36f3e23c9ac80f09085fb8b6c6b4c983dd76bf79"
+      },
+      "label": "mips-linux-gnu-as"
+    },
+    {
+      "digest": {
+        "algorithm": "sha256",
+        "value": "736965c24a79202cfe30c9b6740fe539a36f9d7d28c93244e4ffe26872d1aaf5"
+      },
+      "label": "mips-linux-gnu-ld"
+    },
+    {
+      "digest": {
+        "algorithm": "sha256",
+        "value": "405996857db7f99d56634789d1ab4f8ea91de248a7b429da7ff91dcd058fb785"
+      },
+      "label": "mips-linux-gnu-objdump"
+    }
+  ],
+  "verification_profile_id": "verification-profile:sha256:51f5a02879ca83f098bcf7fde634bf9ee6f1587424834a5cd98089f7e84d40d2"
+}

@@ -1,0 +1,58 @@
+# Atlas generated matching-oriented MIPS assembly.
+# unit_id: unit:sha256:88f14e42545671e3fff287becc26c0e37d6ca05dc42d62971ba22b05dc65d387
+# target_byte_sha256: ae271f26cce87426e04467f1ee38bd7d2665b47f761927664b4949ced3a2cbb5
+# image_id: image:sha256:0c110226d06c74bf4fa1019cf447f2b120f905ab21d70a88bebbfc8463358ba3
+# image_offset: 176352 size: 200
+# disassembler_tool_sha256: 405996857db7f99d56634789d1ab4f8ea91de248a7b429da7ff91dcd058fb785
+# disassembly_format_version: mips-objdump-v2
+8019a0e0 <.data>:
+    8019a0e0:	27bdfff8 	addiu	sp,sp,-8
+    8019a0e4:	8c85004c 	lw	a1,76(a0)
+    8019a0e8:	00000000 	nop
+    8019a0ec:	10a00006 	beqz	a1,0x8019a108
+    8019a0f0:	00000000 	nop
+    8019a0f4:	24010001 	li	at,1
+    8019a0f8:	10a1000d 	beq	a1,at,0x8019a130
+    8019a0fc:	00000000 	nop
+    8019a100:	10000025 	b	0x8019a198
+    8019a104:	00000000 	nop
+    8019a108:	3c013f80 	lui	at,0x3f80
+    8019a10c:	44812000 	mtc1	at,$f4
+    8019a110:	00000000 	nop
+    8019a114:	e4840028 	swc1	$f4,40(a0)
+    8019a118:	240e0001 	li	t6,1
+    8019a11c:	ac8e0020 	sw	t6,32(a0)
+    8019a120:	240f0001 	li	t7,1
+    8019a124:	ac8f004c 	sw	t7,76(a0)
+    8019a128:	1000001b 	b	0x8019a198
+    8019a12c:	00000000 	nop
+    8019a130:	3c013f80 	lui	at,0x3f80
+    8019a134:	44814000 	mtc1	at,$f8
+    8019a138:	c4860028 	lwc1	$f6,40(a0)
+    8019a13c:	00000000 	nop
+    8019a140:	46083280 	add.s	$f10,$f6,$f8
+    8019a144:	e48a0028 	swc1	$f10,40(a0)
+    8019a148:	3c014326 	lui	at,0x4326
+    8019a14c:	44819000 	mtc1	at,$f18
+    8019a150:	c4900028 	lwc1	$f16,40(a0)
+    8019a154:	00000000 	nop
+    8019a158:	46128032 	c.eq.s	$f16,$f18
+    8019a15c:	00000000 	nop
+    8019a160:	4500000b 	bc1f	0x8019a190
+    8019a164:	00000000 	nop
+    8019a168:	3c01428a 	lui	at,0x428a
+    8019a16c:	44812000 	mtc1	at,$f4
+    8019a170:	00000000 	nop
+    8019a174:	e4840028 	swc1	$f4,40(a0)
+    8019a178:	24180004 	li	t8,4
+    8019a17c:	ac98004c 	sw	t8,76(a0)
+    8019a180:	3c19801a 	lui	t9,0x801a
+    8019a184:	2739a1a8 	addiu	t9,t9,-24152
+    8019a188:	ac990048 	sw	t9,72(a0)
+    8019a18c:	ac800020 	sw	zero,32(a0)
+    8019a190:	10000001 	b	0x8019a198
+    8019a194:	00000000 	nop
+    8019a198:	10000001 	b	0x8019a1a0
+    8019a19c:	00000000 	nop
+    8019a1a0:	03e00008 	jr	ra
+    8019a1a4:	27bd0008 	addiu	sp,sp,8

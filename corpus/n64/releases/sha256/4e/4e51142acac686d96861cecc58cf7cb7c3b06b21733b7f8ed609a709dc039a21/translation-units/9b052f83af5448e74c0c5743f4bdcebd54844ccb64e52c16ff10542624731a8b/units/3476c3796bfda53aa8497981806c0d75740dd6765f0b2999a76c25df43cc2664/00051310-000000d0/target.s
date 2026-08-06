@@ -1,0 +1,60 @@
+# Atlas generated matching-oriented MIPS assembly.
+# unit_id: unit:sha256:93d9311c3478b06ec5a2e86e780c97d0d10256d26f4b63c323560e4f8c21360b
+# target_byte_sha256: ce9729eff48fb4f49a1e97948b59364ffc2c93ba868520bfc52f6d4a77f9e209
+# image_id: image:sha256:3476c3796bfda53aa8497981806c0d75740dd6765f0b2999a76c25df43cc2664
+# image_offset: 332560 size: 208
+# disassembler_tool_sha256: 405996857db7f99d56634789d1ab4f8ea91de248a7b429da7ff91dcd058fb785
+# disassembly_format_version: mips-objdump-v2
+70052360 <.data>:
+    70052360:	27bdffa8 	addiu	sp,sp,-88
+    70052364:	afb0001c 	sw	s0,28(sp)
+    70052368:	30b000ff 	andi	s0,a1,0xff
+    7005236c:	afb10020 	sw	s1,32(sp)
+    70052370:	2a010003 	slti	at,s0,3
+    70052374:	00808825 	move	s1,a0
+    70052378:	afbf0024 	sw	ra,36(sp)
+    7005237c:	14200003 	bnez	at,0x7005238c
+    70052380:	afa5005c 	sw	a1,92(sp)
+    70052384:	10000025 	b	0x7005241c
+    70052388:	24020005 	li	v0,5
+    7005238c:	27a20030 	addiu	v0,sp,48
+    70052390:	27a30050 	addiu	v1,sp,80
+    70052394:	24420004 	addiu	v0,v0,4
+    70052398:	a050fffc 	sb	s0,-4(v0)
+    7005239c:	a050fffd 	sb	s0,-3(v0)
+    700523a0:	a050fffe 	sb	s0,-2(v0)
+    700523a4:	1443fffb 	bne	v0,v1,0x70052394
+    700523a8:	a050ffff 	sb	s0,-1(v0)
+    700523ac:	8e240004 	lw	a0,4(s1)
+    700523b0:	8e250008 	lw	a1,8(s1)
+    700523b4:	afa00010 	sw	zero,16(sp)
+    700523b8:	24060500 	li	a2,1280
+    700523bc:	0c012d84 	jal	0x7004b610
+    700523c0:	27a70030 	addiu	a3,sp,48
+    700523c4:	24010002 	li	at,2
+    700523c8:	14410011 	bne	v0,at,0x70052410
+    700523cc:	00401825 	move	v1,v0
+    700523d0:	8e240004 	lw	a0,4(s1)
+    700523d4:	02202825 	move	a1,s1
+    700523d8:	0c001840 	jal	0x70006100
+    700523dc:	8e260008 	lw	a2,8(s1)
+    700523e0:	1440000b 	bnez	v0,0x70052410
+    700523e4:	00401825 	move	v1,v0
+    700523e8:	8e240004 	lw	a0,4(s1)
+    700523ec:	8e250008 	lw	a1,8(s1)
+    700523f0:	afa00010 	sw	zero,16(sp)
+    700523f4:	24060500 	li	a2,1280
+    700523f8:	0c012d84 	jal	0x7004b610
+    700523fc:	27a70030 	addiu	a3,sp,48
+    70052400:	24010002 	li	at,2
+    70052404:	14410002 	bne	v0,at,0x70052410
+    70052408:	00401825 	move	v1,v0
+    7005240c:	24030004 	li	v1,4
+    70052410:	14600002 	bnez	v1,0x7005241c
+    70052414:	00601025 	move	v0,v1
+    70052418:	a2300064 	sb	s0,100(s1)
+    7005241c:	8fbf0024 	lw	ra,36(sp)
+    70052420:	8fb0001c 	lw	s0,28(sp)
+    70052424:	8fb10020 	lw	s1,32(sp)
+    70052428:	03e00008 	jr	ra
+    7005242c:	27bd0058 	addiu	sp,sp,88

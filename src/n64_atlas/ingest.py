@@ -10,7 +10,7 @@ import subprocess
 import tempfile
 from contextlib import suppress
 from dataclasses import dataclass
-from pathlib import Path
+from pathlib import Path, PurePosixPath
 from typing import Any, cast
 
 from n64_atlas.canonical_json import canonical_bytes, load_json, seal_record, write_canonical
@@ -165,6 +165,42 @@ def _artifact_file_map(artifacts: ArtifactPaths) -> dict[str, Path]:
     return mapping
 
 
+def _artifact_include_index(file_map: dict[str, Path]) -> dict[str, tuple[str, ...]]:
+    index: dict[str, list[str]] = {}
+    for path in sorted(file_map):
+        parts = path.split("/")
+        for position in range(len(parts)):
+            suffix = "/".join(parts[position:])
+            index.setdefault(suffix, []).append(path)
+    return {key: tuple(value) for key, value in index.items()}
+
+
+def _normalize_dependency_path(value: str) -> str:
+    """Normalize a compiler dependency path without weakening canonical paths.
+
+    Upstream depfiles commonly contain harmless internal ``..`` components
+    (for example ``src/foo/../bar.h``).  Canonical Atlas paths still reject
+    traversal syntax; this helper resolves the path while it is inside the
+    explicitly captured upstream snapshot and rejects an actual escape.
+    """
+
+    if not value or "\\" in value or value.startswith("/"):
+        raise RecipeError(f"unsafe dependency path: {value!r}")
+    parts: list[str] = []
+    for part in PurePosixPath(value).parts:
+        if part in {"", "."}:
+            continue
+        if part == "..":
+            if not parts:
+                raise RecipeError(f"dependency path escapes captured snapshot: {value!r}")
+            parts.pop()
+        else:
+            parts.append(part)
+    if not parts:
+        raise RecipeError(f"empty dependency path: {value!r}")
+    return "/".join(parts)
+
+
 def _parse_dependency_manifest(path: Path) -> list[str]:
     text = path.read_text(encoding="utf-8", errors="replace").replace("\\\n", " ")
     if ":" not in text:
@@ -180,7 +216,7 @@ def _parse_dependency_manifest(path: Path) -> list[str]:
     # per header; strip that terminal colon and deduplicate the ordered list.
     result: list[str] = []
     for value in values[1:]:
-        relative = repository_relative(value.removesuffix(":"))
+        relative = _normalize_dependency_path(value.removesuffix(":"))
         if relative not in result:
             result.append(relative)
     return result
@@ -195,10 +231,35 @@ def _include_directives(text: str) -> list[tuple[str, str]]:
     ]
 
 
+def _dependency_kind(path: str) -> str | None:
+    if (
+        path.startswith(("build/", "levels/"))
+        or "/textures/" in f"/{path}/"
+        or "/assets/" in f"/{path}/"
+    ):
+        return None
+    suffix = Path(path).suffix.lower()
+    if suffix in {".h", ".hpp"}:
+        return "header"
+    if suffix in {".c", ".cc", ".cpp", ".inc", ".s", ".asm"}:
+        return "generated_source"
+    # Binary assets and compiler inputs are deliberately not copied into the
+    # canonical corpus.  Their presence is retained as an unresolved input.
+    return None
+
+
 def _dependency_closure(
-    artifacts: ArtifactPaths, source_path: str, source_file: Path, object_file: Path
+    artifacts: ArtifactPaths,
+    source_path: str,
+    source_file: Path,
+    object_file: Path,
+    file_map: dict[str, Path] | None = None,
+    include_index: dict[str, tuple[str, ...]] | None = None,
 ) -> dict[str, Any]:
-    file_map = _artifact_file_map(artifacts)
+    file_map = file_map if file_map is not None else _artifact_file_map(artifacts)
+    include_index = (
+        include_index if include_index is not None else _artifact_include_index(file_map)
+    )
     dependency_manifest = object_file.with_suffix(".d")
     dependency_manifest_digest: dict[str, str] | None = None
     unresolved: list[str] = []
@@ -224,11 +285,21 @@ def _dependency_closure(
                 candidates.extend(
                     (Path(root.name) / include_name).as_posix() for root in artifacts.source_roots
                 )
-                resolved_name = next(
-                    (candidate for candidate in candidates if candidate in file_map), None
-                )
+                resolved_candidates = [
+                    candidate for candidate in candidates if candidate in file_map
+                ]
+                if not resolved_candidates:
+                    suffix_matches = list(include_index.get(include_name, ()))
+                    if len(suffix_matches) == 1:
+                        resolved_candidates = suffix_matches
+                    elif len(suffix_matches) > 1:
+                        unresolved.append(f"ambiguous_include:{current_name}:{include_name}")
+                resolved_name = resolved_candidates[0] if resolved_candidates else None
                 if resolved_name is None:
                     unresolved.append(f"{current_name}:{include_name}")
+                    continue
+                if _dependency_kind(resolved_name) is None:
+                    unresolved.append(f"non_source_artifact:{resolved_name}")
                     continue
                 if resolved_name not in dependency_paths and resolved_name != source_path:
                     dependency_paths.append(resolved_name)
@@ -242,17 +313,16 @@ def _dependency_closure(
         if dependency_path not in file_map:
             unresolved.append(dependency_path)
             continue
+        if _dependency_kind(dependency_path) is None:
+            unresolved.append(f"non_source_artifact:{dependency_path}")
+            continue
         ordered_paths.append(dependency_path)
     dependencies: list[dict[str, Any]] = []
     for dependency_path in ordered_paths:
-        kind = (
-            "generated_source"
-            if "/generated/" in f"/{dependency_path}/"
-            or dependency_path.endswith((".inc.c", ".inc"))
-            else "header"
-            if dependency_path.endswith((".h", ".hpp"))
-            else "other"
-        )
+        kind = _dependency_kind(dependency_path)
+        if kind is None:
+            unresolved.append(f"non_source_artifact:{dependency_path}")
+            continue
         dependencies.append(
             {
                 "path": dependency_path,
@@ -483,8 +553,13 @@ def _tool_digest(manifest: dict[str, Any], names: tuple[str, ...]) -> dict[str, 
 
 
 def _atlas_tool(root: Path) -> dict[str, Any]:
-    source = root / "src" / "n64_atlas" / "ingest.py"
-    executable_digest = digest("sha256", hash_file(source))
+    source_paths = (
+        root / "src" / "n64_atlas" / "ingest.py",
+        root / "src" / "n64_atlas" / "full_ingest.py",
+    )
+    source_bytes = b"".join(path.read_bytes() for path in source_paths if path.is_file())
+    executable_digest = digest("sha256", sha256_bytes(source_bytes))
+    source_reference = "src/n64_atlas/ingest.py;src/n64_atlas/full_ingest.py"
     return _record(
         "tool",
         {
@@ -492,12 +567,12 @@ def _atlas_tool(root: Path) -> dict[str, Any]:
             "display_name": "n64-atlas evidence extractor",
             "version": "1.0",
             "executable_digest": executable_digest,
-            "source_reference": "src/n64_atlas/ingest.py",
+            "source_reference": source_reference,
             "aliases": [
                 {
                     "value": "atlas-rom-slice-and-evidence-v1",
                     "kind": "display_name",
-                    "source": "src/n64_atlas/ingest.py",
+                    "source": source_reference,
                     "confidence": "high",
                 }
             ],
@@ -505,7 +580,7 @@ def _atlas_tool(root: Path) -> dict[str, Any]:
         [
             {
                 "kind": "atlas",
-                "source": "src/n64_atlas/ingest.py",
+                "source": source_reference,
                 "confidence": "high",
                 "detail": "Pinned ingestion implementation used for this record generation.",
             }
@@ -604,11 +679,16 @@ def _image_for_section(
     compressed_section = linked.section(f".{segment}zip")
     if (
         compressed_section is not None
-        and compressed_section.address >= 0
-        and compressed_section.address + compressed_section.size <= len(rom)
+        and compressed_section.file_offset >= 0
+        and compressed_section.file_offset + compressed_section.size <= len(rom)
     ):
-        rom_start = compressed_section.address
-        rom_end = compressed_section.address + compressed_section.size
+        # A linker-script ``.zip`` section is NOBITS: its VMA is the load
+        # address used while linking, while its ELF file offset records the
+        # actual compressed bytes in the ROM image.  Use the file offset for
+        # provenance; using the VMA silently produces ranges beyond the ROM
+        # for overlays such as Perfect Dark's .data and .game segments.
+        rom_start = compressed_section.file_offset
+        rom_end = compressed_section.file_offset + compressed_section.size
     direct = rom[rom_start : rom_start + section.size]
     compressed = False
     data = section_data
@@ -884,6 +964,96 @@ def _profile(
 
 
 def _source_start(text: str, name: str) -> tuple[int, int]:
+    """Find a real function definition, not a prototype or an earlier call."""
+
+    def balanced(start: int, opening: str, closing: str) -> int | None:
+        depth = 0
+        in_string: str | None = None
+        escaped = False
+        in_line_comment = False
+        in_block_comment = False
+        index = start
+        while index < len(text):
+            char = text[index]
+            next_char = text[index + 1] if index + 1 < len(text) else ""
+            if in_line_comment:
+                if char == "\n":
+                    in_line_comment = False
+                index += 1
+                continue
+            if in_block_comment:
+                if char == "*" and next_char == "/":
+                    in_block_comment = False
+                    index += 2
+                    continue
+                index += 1
+                continue
+            if in_string is not None:
+                if escaped:
+                    escaped = False
+                elif char == "\\":
+                    escaped = True
+                elif char == in_string:
+                    in_string = None
+                index += 1
+                continue
+            if char == "/" and next_char == "/":
+                in_line_comment = True
+                index += 2
+                continue
+            if char == "/" and next_char == "*":
+                in_block_comment = True
+                index += 2
+                continue
+            if char in "\"'":
+                in_string = char
+            elif char == opening:
+                depth += 1
+            elif char == closing:
+                depth -= 1
+                if depth == 0:
+                    return index
+            index += 1
+        return None
+
+    def next_code(index: int) -> int:
+        while index < len(text):
+            if text[index].isspace():
+                index += 1
+                continue
+            if text.startswith("//", index):
+                newline = text.find("\n", index + 2)
+                index = len(text) if newline < 0 else newline + 1
+                continue
+            if text.startswith("/*", index):
+                end = text.find("*/", index + 2)
+                index = len(text) if end < 0 else end + 2
+                continue
+            break
+        return index
+
+    pattern = re.compile(rf"\b{re.escape(name)}\s*\(")
+    for match in pattern.finditer(text):
+        opening = text.find("(", match.start(), match.end())
+        closing = balanced(opening, "(", ")")
+        if closing is None:
+            continue
+        brace = next_code(closing + 1)
+        if brace >= len(text) or text[brace] != "{":
+            continue
+        line_start = text.rfind("\n", 0, match.start()) + 1
+        body_end = balanced(brace, "{", "}")
+        if body_end is None:
+            raise RecipeError(f"source function body is unterminated: {name}")
+        return line_start, body_end + 1
+    if not re.search(rf"\b{re.escape(name)}\s*\(", text):
+        raise RecipeError(f"source function is not present in selected source: {name}")
+    raise RecipeError(f"source function has no body: {name}")
+
+
+def _legacy_source_start(text: str, name: str) -> tuple[int, int]:
+    """Retained only as a small lexical helper for old generated caches."""
+
     match = re.search(rf"\b{re.escape(name)}\s*\(", text)
     if match is None:
         raise RecipeError(f"source function is not present in selected source: {name}")
@@ -947,6 +1117,7 @@ def _render_source_extract(
     primary_digest: dict[str, str],
     source_text: str,
     function_name: str,
+    definition_path: str | None = None,
 ) -> tuple[str, dict[str, int]]:
     start, end = _source_start(source_text, function_name)
     body = source_text[start:end]
@@ -957,7 +1128,8 @@ def _render_source_extract(
         f" * unit_id: {unit_id_value}\n"
         f" * primary_source_artifact_sha256: {primary_digest['value']}\n"
         " * extraction_method: balanced-brace-v1; source bytes are preserved without rewriting.\n"
-        f" * source_byte_range: offset={start} length={end - start}\n"
+        + (f" * definition_source_path: {definition_path}\n" if definition_path is not None else "")
+        + f" * source_byte_range: offset={start} length={end - start}\n"
         " */\n"
     )
     return header + body + ("\n" if not body.endswith("\n") else ""), {
@@ -1072,6 +1244,7 @@ def _relocation_record(
     linked_base: int,
     linked_section: Section,
     object_relocations: tuple[Any, ...],
+    object_digest: dict[str, str] | None = None,
 ) -> tuple[dict[str, Any], ImageInfo | None]:
     symbol = relocation.symbol
     target_image: ImageInfo | None = None
@@ -1081,6 +1254,8 @@ def _relocation_record(
         try:
             final_symbol = _find_linked_symbol(linked_symbols, symbol.name)
             target_section = linked.sections[final_symbol.section_index]
+            if final_symbol.size <= 0:
+                raise RecipeError(f"linked symbol has no bounded range: {symbol.name}")
             target_image = _image_for_section(
                 root,
                 recipe,
@@ -1094,6 +1269,8 @@ def _relocation_record(
             target_offset = (
                 target_image.section_offset + final_symbol.value - target_section.address
             )
+            if target_offset < 0 or target_offset >= target_image.record["output_size"]:
+                raise RecipeError(f"linked symbol range is outside its image: {symbol.name}")
             referenced = (
                 f"symbol-range:{target_image.record['id']}:{target_offset}:{final_symbol.size}"
             )
@@ -1143,6 +1320,7 @@ def _relocation_record(
                 target_image = None
     fields: dict[str, Any] = {
         "image_id": image.record["id"],
+        "object_digest": object_digest or digest("sha256", hash_file(linked.path)),
         "location": {"section": relocation.section_name, "offset": relocation.offset, "width": 4},
         "relocation_type": relocation.relocation_name,
         "referenced_symbol": referenced,
@@ -1243,10 +1421,17 @@ def _proof(
     source_hashes: list[dict[str, Any]],
     output_hashes: list[dict[str, Any]],
     checks: dict[str, Any],
+    allowed_not_applicable: list[str] | None = None,
+    tool_names: tuple[str, ...] | None = None,
 ) -> dict[str, Any]:
-    allowed_not_applicable: list[str] = []
+    allowed = list(allowed_not_applicable or [])
+    required_states = [checks.get(name, {}).get("status") for name in required]
     status = (
-        "verified_exact" if all(checks[name]["status"] == "pass" for name in required) else "failed"
+        "failed"
+        if any(state == "fail" for state in required_states)
+        else "incomplete"
+        if any(state == "not_run" for state in required_states)
+        else "verified_exact"
     )
     fields: dict[str, Any] = {
         "subject_id": subject_id,
@@ -1255,11 +1440,11 @@ def _proof(
             "verification-profile",
             {
                 "required_checks": required,
-                "allowed_not_applicable_checks": allowed_not_applicable,
+                "allowed_not_applicable_checks": allowed,
             },
         ),
         "required_checks": required,
-        "allowed_not_applicable_checks": allowed_not_applicable,
+        "allowed_not_applicable_checks": allowed,
         "input_hashes": input_hashes,
         "source_artifact_hashes": source_hashes,
         "tool_hashes": [
@@ -1268,6 +1453,11 @@ def _proof(
             if isinstance(item, dict)
             and isinstance(item.get("name"), str)
             and isinstance(item.get("digest"), dict)
+            and (
+                tool_names is None
+                or item["name"] in tool_names
+                or any(item["name"].endswith(name) for name in tool_names)
+            )
         ],
         "recipe_id": recipe["id"],
         "recipe_record_hash": recipe["record_hash"],
@@ -1286,9 +1476,9 @@ def _proof(
             (
                 checks[name].get("detail", name)
                 for name in required
-                if checks[name]["status"] != "pass"
+                if checks.get(name, {}).get("status") != "pass"
             ),
-            "required check failed",
+            "required check was not run",
         )
     return _record(
         "proof",
@@ -1390,6 +1580,7 @@ def ingest_baseline(
                 linked_symbol.value,
                 linked_section,
                 all_relocs,
+                digest("sha256", hash_file(object_file)),
             )
             relocation_records.append(relocation_record)
         relocation_refs = [record["id"] for record in relocation_records]
@@ -1415,6 +1606,7 @@ def ingest_baseline(
         tu_fields = {
             "release_id": release_id,
             "image_id": image.record["id"],
+            "link_status": "linked",
             "primary_source_artifact_id": "",
             "dependency_artifact_ids": dependency_artifact_ids,
             "dependency_closure_digest": closure["dependency_closure_digest"],

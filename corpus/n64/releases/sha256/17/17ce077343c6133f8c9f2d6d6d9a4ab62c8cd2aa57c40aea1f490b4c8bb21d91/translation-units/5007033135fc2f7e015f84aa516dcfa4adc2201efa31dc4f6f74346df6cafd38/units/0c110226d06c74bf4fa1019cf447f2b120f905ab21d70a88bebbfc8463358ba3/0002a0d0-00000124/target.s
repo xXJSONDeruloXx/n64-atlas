@@ -1,0 +1,81 @@
+# Atlas generated matching-oriented MIPS assembly.
+# unit_id: unit:sha256:b2f82556e44bad33c69fdbc253113016aea7c87f3f909103240cda1047c921bd
+# target_byte_sha256: a991707d7fc8050f5d49b990cde56f8a13c4768e7a250ef4fce2acf560763aaa
+# image_id: image:sha256:0c110226d06c74bf4fa1019cf447f2b120f905ab21d70a88bebbfc8463358ba3
+# image_offset: 172240 size: 292
+# disassembler_tool_sha256: 405996857db7f99d56634789d1ab4f8ea91de248a7b429da7ff91dcd058fb785
+# disassembly_format_version: mips-objdump-v2
+801990d0 <.data>:
+    801990d0:	27bdffc8 	addiu	sp,sp,-56
+    801990d4:	afbf001c 	sw	ra,28(sp)
+    801990d8:	afa40038 	sw	a0,56(sp)
+    801990dc:	afa5003c 	sw	a1,60(sp)
+    801990e0:	afa60040 	sw	a2,64(sp)
+    801990e4:	afb00018 	sw	s0,24(sp)
+    801990e8:	0c05f681 	jal	0x8017da04
+    801990ec:	00002025 	move	a0,zero
+    801990f0:	afa20030 	sw	v0,48(sp)
+    801990f4:	8fae0038 	lw	t6,56(sp)
+    801990f8:	00000000 	nop
+    801990fc:	8dd0001c 	lw	s0,28(t6)
+    80199100:	00000000 	nop
+    80199104:	12000032 	beqz	s0,0x801991d0
+    80199108:	00000000 	nop
+    8019910c:	8e0f0008 	lw	t7,8(s0)
+    80199110:	00000000 	nop
+    80199114:	afaf0024 	sw	t7,36(sp)
+    80199118:	8fb80024 	lw	t8,36(sp)
+    8019911c:	00000000 	nop
+    80199120:	afb80034 	sw	t8,52(sp)
+    80199124:	8fb9003c 	lw	t9,60(sp)
+    80199128:	00000000 	nop
+    8019912c:	afb9002c 	sw	t9,44(sp)
+    80199130:	8fa8002c 	lw	t0,44(sp)
+    80199134:	00000000 	nop
+    80199138:	11000021 	beqz	t0,0x801991c0
+    8019913c:	00000000 	nop
+    80199140:	8fa9002c 	lw	t1,44(sp)
+    80199144:	8faa0040 	lw	t2,64(sp)
+    80199148:	00000000 	nop
+    8019914c:	152a0003 	bne	t1,t2,0x8019915c
+    80199150:	00000000 	nop
+    80199154:	1000001a 	b	0x801991c0
+    80199158:	00000000 	nop
+    8019915c:	8fab002c 	lw	t3,44(sp)
+    80199160:	24010080 	li	at,128
+    80199164:	8d6c000c 	lw	t4,12(t3)
+    80199168:	00000000 	nop
+    8019916c:	1581000b 	bne	t4,at,0x8019919c
+    80199170:	00000000 	nop
+    80199174:	8fad002c 	lw	t5,44(sp)
+    80199178:	8faf0034 	lw	t7,52(sp)
+    8019917c:	8dae0048 	lw	t6,72(t5)
+    80199180:	00000000 	nop
+    80199184:	15cf0005 	bne	t6,t7,0x8019919c
+    80199188:	00000000 	nop
+    8019918c:	8fa40030 	lw	a0,48(sp)
+    80199190:	8fa5002c 	lw	a1,44(sp)
+    80199194:	0c05f705 	jal	0x8017dc14
+    80199198:	00000000 	nop
+    8019919c:	8fb8002c 	lw	t8,44(sp)
+    801991a0:	00000000 	nop
+    801991a4:	8f190000 	lw	t9,0(t8)
+    801991a8:	00000000 	nop
+    801991ac:	afb9002c 	sw	t9,44(sp)
+    801991b0:	8fa8002c 	lw	t0,44(sp)
+    801991b4:	00000000 	nop
+    801991b8:	1500ffe1 	bnez	t0,0x80199140
+    801991bc:	00000000 	nop
+    801991c0:	8e100004 	lw	s0,4(s0)
+    801991c4:	00000000 	nop
+    801991c8:	1600ffd0 	bnez	s0,0x8019910c
+    801991cc:	00000000 	nop
+    801991d0:	8fa20030 	lw	v0,48(sp)
+    801991d4:	10000003 	b	0x801991e4
+    801991d8:	00000000 	nop
+    801991dc:	10000001 	b	0x801991e4
+    801991e0:	00000000 	nop
+    801991e4:	8fbf001c 	lw	ra,28(sp)
+    801991e8:	8fb00018 	lw	s0,24(sp)
+    801991ec:	03e00008 	jr	ra
+    801991f0:	27bd0038 	addiu	sp,sp,56

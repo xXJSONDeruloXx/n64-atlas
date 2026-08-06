@@ -1,0 +1,380 @@
+# Atlas generated matching-oriented MIPS assembly.
+# unit_id: unit:sha256:717f5cfa6780258d4d65439cea858467c8c514176638f737230760b568143a7c
+# target_byte_sha256: 03e73c932f91658a0119af21a5408171c16cba58e19c768f87d5f5dcee8bc2b1
+# image_id: image:sha256:b8b339123af8bb09ee1743a3a17ad0dffe3c5fd6d74cb4f23dd4eaf09a989e1b
+# image_offset: 96152 size: 1488
+# disassembler_tool_sha256: 405996857db7f99d56634789d1ab4f8ea91de248a7b429da7ff91dcd058fb785
+# disassembly_format_version: mips-objdump-v2
+8025d798 <.data>:
+    8025d798:	27bdffd8 	addiu	sp,sp,-40
+    8025d79c:	afbf001c 	sw	ra,28(sp)
+    8025d7a0:	afa40028 	sw	a0,40(sp)
+    8025d7a4:	afb00018 	sw	s0,24(sp)
+    8025d7a8:	0c0975c3 	jal	0x8025d70c
+    8025d7ac:	8fa40028 	lw	a0,40(sp)
+    8025d7b0:	10400003 	beqz	v0,0x8025d7c0
+    8025d7b4:	00000000 	nop
+    8025d7b8:	10000166 	b	0x8025dd54
+    8025d7bc:	24020001 	li	v0,1
+    8025d7c0:	8fae0028 	lw	t6,40(sp)
+    8025d7c4:	3c010002 	lui	at,0x2
+    8025d7c8:	3421033d 	ori	at,at,0x33d
+    8025d7cc:	8dd0000c 	lw	s0,12(t6)
+    8025d7d0:	0201082b 	sltu	at,s0,at
+    8025d7d4:	14200027 	bnez	at,0x8025d874
+    8025d7d8:	00000000 	nop
+    8025d7dc:	3c010400 	lui	at,0x400
+    8025d7e0:	34211302 	ori	at,at,0x1302
+    8025d7e4:	0201082b 	sltu	at,s0,at
+    8025d7e8:	1420000b 	bnez	at,0x8025d818
+    8025d7ec:	00000000 	nop
+    8025d7f0:	3c012000 	lui	at,0x2000
+    8025d7f4:	34211305 	ori	at,at,0x1305
+    8025d7f8:	1201006a 	beq	s0,at,0x8025d9a4
+    8025d7fc:	00000000 	nop
+    8025d800:	3c012000 	lui	at,0x2000
+    8025d804:	34211306 	ori	at,at,0x1306
+    8025d808:	1201006b 	beq	s0,at,0x8025d9b8
+    8025d80c:	00000000 	nop
+    8025d810:	10000140 	b	0x8025dd14
+    8025d814:	00000000 	nop
+    8025d818:	3c010002 	lui	at,0x2
+    8025d81c:	34211318 	ori	at,at,0x1318
+    8025d820:	0201082b 	sltu	at,s0,at
+    8025d824:	14200007 	bnez	at,0x8025d844
+    8025d828:	00000000 	nop
+    8025d82c:	3c010400 	lui	at,0x400
+    8025d830:	34211301 	ori	at,at,0x1301
+    8025d834:	12010042 	beq	s0,at,0x8025d940
+    8025d838:	00000000 	nop
+    8025d83c:	10000135 	b	0x8025dd14
+    8025d840:	00000000 	nop
+    8025d844:	3c01fffd 	lui	at,0xfffd
+    8025d848:	3421ecef 	ori	at,at,0xecef
+    8025d84c:	02017821 	addu	t7,s0,at
+    8025d850:	2de10007 	sltiu	at,t7,7
+    8025d854:	1020012f 	beqz	at,0x8025dd14
+    8025d858:	00000000 	nop
+    8025d85c:	000f7880 	sll	t7,t7,0x2
+    8025d860:	3c018033 	lui	at,0x8033
+    8025d864:	002f0821 	addu	at,at,t7
+    8025d868:	8c2f6754 	lw	t7,26452(at)
+    8025d86c:	01e00008 	jr	t7
+    8025d870:	00000000 	nop
+    8025d874:	2e011536 	sltiu	at,s0,5430
+    8025d878:	1420001a 	bnez	at,0x8025d8e4
+    8025d87c:	00000000 	nop
+    8025d880:	2e011935 	sltiu	at,s0,6453
+    8025d884:	1420000d 	bnez	at,0x8025d8bc
+    8025d888:	00000000 	nop
+    8025d88c:	3c01fffd 	lui	at,0xfffd
+    8025d890:	3421fcc8 	ori	at,at,0xfcc8
+    8025d894:	0201c021 	addu	t8,s0,at
+    8025d898:	2f010005 	sltiu	at,t8,5
+    8025d89c:	1020011d 	beqz	at,0x8025dd14
+    8025d8a0:	00000000 	nop
+    8025d8a4:	0018c080 	sll	t8,t8,0x2
+    8025d8a8:	3c018033 	lui	at,0x8033
+    8025d8ac:	00380821 	addu	at,at,t8
+    8025d8b0:	8c386770 	lw	t8,26480(at)
+    8025d8b4:	03000008 	jr	t8
+    8025d8b8:	00000000 	nop
+    8025d8bc:	2619e6fc 	addiu	t9,s0,-6404
+    8025d8c0:	2f210031 	sltiu	at,t9,49
+    8025d8c4:	10200113 	beqz	at,0x8025dd14
+    8025d8c8:	00000000 	nop
+    8025d8cc:	0019c880 	sll	t9,t9,0x2
+    8025d8d0:	3c018033 	lui	at,0x8033
+    8025d8d4:	00390821 	addu	at,at,t9
+    8025d8d8:	8c396784 	lw	t9,26500(at)
+    8025d8dc:	03200008 	jr	t9
+    8025d8e0:	00000000 	nop
+    8025d8e4:	2e01133e 	sltiu	at,s0,4926
+    8025d8e8:	14200006 	bnez	at,0x8025d904
+    8025d8ec:	00000000 	nop
+    8025d8f0:	24011535 	li	at,5429
+    8025d8f4:	120100da 	beq	s0,at,0x8025dc60
+    8025d8f8:	00000000 	nop
+    8025d8fc:	10000105 	b	0x8025dd14
+    8025d900:	00000000 	nop
+    8025d904:	2608ed00 	addiu	t0,s0,-4864
+    8025d908:	2d01003e 	sltiu	at,t0,62
+    8025d90c:	10200101 	beqz	at,0x8025dd14
+    8025d910:	00000000 	nop
+    8025d914:	00084080 	sll	t0,t0,0x2
+    8025d918:	3c018033 	lui	at,0x8033
+    8025d91c:	00280821 	addu	at,at,t0
+    8025d920:	8c286848 	lw	t0,26696(at)
+    8025d924:	01000008 	jr	t0
+    8025d928:	00000000 	nop
+    8025d92c:	0c095e83 	jal	0x80257a0c
+    8025d930:	8fa40028 	lw	a0,40(sp)
+    8025d934:	afa20024 	sw	v0,36(sp)
+    8025d938:	100000f6 	b	0x8025dd14
+    8025d93c:	00000000 	nop
+    8025d940:	0c096d63 	jal	0x8025b58c
+    8025d944:	8fa40028 	lw	a0,40(sp)
+    8025d948:	afa20024 	sw	v0,36(sp)
+    8025d94c:	100000f1 	b	0x8025dd14
+    8025d950:	00000000 	nop
+    8025d954:	0c096108 	jal	0x80258420
+    8025d958:	8fa40028 	lw	a0,40(sp)
+    8025d95c:	afa20024 	sw	v0,36(sp)
+    8025d960:	100000ec 	b	0x8025dd14
+    8025d964:	00000000 	nop
+    8025d968:	0c096108 	jal	0x80258420
+    8025d96c:	8fa40028 	lw	a0,40(sp)
+    8025d970:	afa20024 	sw	v0,36(sp)
+    8025d974:	100000e7 	b	0x8025dd14
+    8025d978:	00000000 	nop
+    8025d97c:	0c096137 	jal	0x802584dc
+    8025d980:	8fa40028 	lw	a0,40(sp)
+    8025d984:	afa20024 	sw	v0,36(sp)
+    8025d988:	100000e2 	b	0x8025dd14
+    8025d98c:	00000000 	nop
+    8025d990:	0c096170 	jal	0x802585c0
+    8025d994:	8fa40028 	lw	a0,40(sp)
+    8025d998:	afa20024 	sw	v0,36(sp)
+    8025d99c:	100000dd 	b	0x8025dd14
+    8025d9a0:	00000000 	nop
+    8025d9a4:	0c095eac 	jal	0x80257ab0
+    8025d9a8:	8fa40028 	lw	a0,40(sp)
+    8025d9ac:	afa20024 	sw	v0,36(sp)
+    8025d9b0:	100000d8 	b	0x8025dd14
+    8025d9b4:	00000000 	nop
+    8025d9b8:	0c095dd2 	jal	0x80257748
+    8025d9bc:	8fa40028 	lw	a0,40(sp)
+    8025d9c0:	afa20024 	sw	v0,36(sp)
+    8025d9c4:	100000d3 	b	0x8025dd14
+    8025d9c8:	00000000 	nop
+    8025d9cc:	0c095fab 	jal	0x80257eac
+    8025d9d0:	8fa40028 	lw	a0,40(sp)
+    8025d9d4:	afa20024 	sw	v0,36(sp)
+    8025d9d8:	100000ce 	b	0x8025dd14
+    8025d9dc:	00000000 	nop
+    8025d9e0:	0c095f39 	jal	0x80257ce4
+    8025d9e4:	8fa40028 	lw	a0,40(sp)
+    8025d9e8:	afa20024 	sw	v0,36(sp)
+    8025d9ec:	100000c9 	b	0x8025dd14
+    8025d9f0:	00000000 	nop
+    8025d9f4:	0c096efb 	jal	0x8025bbec
+    8025d9f8:	8fa40028 	lw	a0,40(sp)
+    8025d9fc:	afa20024 	sw	v0,36(sp)
+    8025da00:	100000c4 	b	0x8025dd14
+    8025da04:	00000000 	nop
+    8025da08:	0c095e60 	jal	0x80257980
+    8025da0c:	8fa40028 	lw	a0,40(sp)
+    8025da10:	afa20024 	sw	v0,36(sp)
+    8025da14:	100000bf 	b	0x8025dd14
+    8025da18:	00000000 	nop
+    8025da1c:	0c0961d1 	jal	0x80258744
+    8025da20:	8fa40028 	lw	a0,40(sp)
+    8025da24:	afa20024 	sw	v0,36(sp)
+    8025da28:	100000ba 	b	0x8025dd14
+    8025da2c:	00000000 	nop
+    8025da30:	0c096259 	jal	0x80258964
+    8025da34:	8fa40028 	lw	a0,40(sp)
+    8025da38:	afa20024 	sw	v0,36(sp)
+    8025da3c:	100000b5 	b	0x8025dd14
+    8025da40:	00000000 	nop
+    8025da44:	0c0961fb 	jal	0x802587ec
+    8025da48:	8fa40028 	lw	a0,40(sp)
+    8025da4c:	afa20024 	sw	v0,36(sp)
+    8025da50:	100000b0 	b	0x8025dd14
+    8025da54:	00000000 	nop
+    8025da58:	0c09620f 	jal	0x8025883c
+    8025da5c:	8fa40028 	lw	a0,40(sp)
+    8025da60:	afa20024 	sw	v0,36(sp)
+    8025da64:	100000ab 	b	0x8025dd14
+    8025da68:	00000000 	nop
+    8025da6c:	0c09623e 	jal	0x802588f8
+    8025da70:	8fa40028 	lw	a0,40(sp)
+    8025da74:	afa20024 	sw	v0,36(sp)
+    8025da78:	100000a6 	b	0x8025dd14
+    8025da7c:	00000000 	nop
+    8025da80:	0c096223 	jal	0x8025888c
+    8025da84:	8fa40028 	lw	a0,40(sp)
+    8025da88:	afa20024 	sw	v0,36(sp)
+    8025da8c:	100000a1 	b	0x8025dd14
+    8025da90:	00000000 	nop
+    8025da94:	0c09629f 	jal	0x80258a7c
+    8025da98:	8fa40028 	lw	a0,40(sp)
+    8025da9c:	afa20024 	sw	v0,36(sp)
+    8025daa0:	1000009c 	b	0x8025dd14
+    8025daa4:	00000000 	nop
+    8025daa8:	0c097410 	jal	0x8025d040
+    8025daac:	8fa40028 	lw	a0,40(sp)
+    8025dab0:	afa20024 	sw	v0,36(sp)
+    8025dab4:	10000097 	b	0x8025dd14
+    8025dab8:	00000000 	nop
+    8025dabc:	0c097475 	jal	0x8025d1d4
+    8025dac0:	8fa40028 	lw	a0,40(sp)
+    8025dac4:	afa20024 	sw	v0,36(sp)
+    8025dac8:	10000092 	b	0x8025dd14
+    8025dacc:	00000000 	nop
+    8025dad0:	0c09753c 	jal	0x8025d4f0
+    8025dad4:	8fa40028 	lw	a0,40(sp)
+    8025dad8:	afa20024 	sw	v0,36(sp)
+    8025dadc:	1000008d 	b	0x8025dd14
+    8025dae0:	00000000 	nop
+    8025dae4:	0c096499 	jal	0x80259264
+    8025dae8:	8fa40028 	lw	a0,40(sp)
+    8025daec:	afa20024 	sw	v0,36(sp)
+    8025daf0:	10000088 	b	0x8025dd14
+    8025daf4:	00000000 	nop
+    8025daf8:	0c0964f3 	jal	0x802593cc
+    8025dafc:	8fa40028 	lw	a0,40(sp)
+    8025db00:	afa20024 	sw	v0,36(sp)
+    8025db04:	10000083 	b	0x8025dd14
+    8025db08:	00000000 	nop
+    8025db0c:	0c096535 	jal	0x802594d4
+    8025db10:	8fa40028 	lw	a0,40(sp)
+    8025db14:	afa20024 	sw	v0,36(sp)
+    8025db18:	1000007e 	b	0x8025dd14
+    8025db1c:	00000000 	nop
+    8025db20:	0c096582 	jal	0x80259608
+    8025db24:	8fa40028 	lw	a0,40(sp)
+    8025db28:	afa20024 	sw	v0,36(sp)
+    8025db2c:	10000079 	b	0x8025dd14
+    8025db30:	00000000 	nop
+    8025db34:	0c0965d0 	jal	0x80259740
+    8025db38:	8fa40028 	lw	a0,40(sp)
+    8025db3c:	afa20024 	sw	v0,36(sp)
+    8025db40:	10000074 	b	0x8025dd14
+    8025db44:	00000000 	nop
+    8025db48:	0c0965eb 	jal	0x802597ac
+    8025db4c:	8fa40028 	lw	a0,40(sp)
+    8025db50:	afa20024 	sw	v0,36(sp)
+    8025db54:	1000006f 	b	0x8025dd14
+    8025db58:	00000000 	nop
+    8025db5c:	0c096634 	jal	0x802598d0
+    8025db60:	8fa40028 	lw	a0,40(sp)
+    8025db64:	afa20024 	sw	v0,36(sp)
+    8025db68:	1000006a 	b	0x8025dd14
+    8025db6c:	00000000 	nop
+    8025db70:	0c09670c 	jal	0x80259c30
+    8025db74:	8fa40028 	lw	a0,40(sp)
+    8025db78:	afa20024 	sw	v0,36(sp)
+    8025db7c:	10000065 	b	0x8025dd14
+    8025db80:	00000000 	nop
+    8025db84:	0c09673a 	jal	0x80259ce8
+    8025db88:	8fa40028 	lw	a0,40(sp)
+    8025db8c:	afa20024 	sw	v0,36(sp)
+    8025db90:	10000060 	b	0x8025dd14
+    8025db94:	00000000 	nop
+    8025db98:	0c09675d 	jal	0x80259d74
+    8025db9c:	8fa40028 	lw	a0,40(sp)
+    8025dba0:	afa20024 	sw	v0,36(sp)
+    8025dba4:	1000005b 	b	0x8025dd14
+    8025dba8:	00000000 	nop
+    8025dbac:	0c096780 	jal	0x80259e00
+    8025dbb0:	8fa40028 	lw	a0,40(sp)
+    8025dbb4:	afa20024 	sw	v0,36(sp)
+    8025dbb8:	10000056 	b	0x8025dd14
+    8025dbbc:	00000000 	nop
+    8025dbc0:	0c0967be 	jal	0x80259ef8
+    8025dbc4:	8fa40028 	lw	a0,40(sp)
+    8025dbc8:	afa20024 	sw	v0,36(sp)
+    8025dbcc:	10000051 	b	0x8025dd14
+    8025dbd0:	00000000 	nop
+    8025dbd4:	0c096615 	jal	0x80259854
+    8025dbd8:	8fa40028 	lw	a0,40(sp)
+    8025dbdc:	afa20024 	sw	v0,36(sp)
+    8025dbe0:	1000004c 	b	0x8025dd14
+    8025dbe4:	00000000 	nop
+    8025dbe8:	0c0962ea 	jal	0x80258ba8
+    8025dbec:	8fa40028 	lw	a0,40(sp)
+    8025dbf0:	afa20024 	sw	v0,36(sp)
+    8025dbf4:	10000047 	b	0x8025dd14
+    8025dbf8:	00000000 	nop
+    8025dbfc:	0c09636b 	jal	0x80258dac
+    8025dc00:	8fa40028 	lw	a0,40(sp)
+    8025dc04:	afa20024 	sw	v0,36(sp)
+    8025dc08:	10000042 	b	0x8025dd14
+    8025dc0c:	00000000 	nop
+    8025dc10:	0c0963e5 	jal	0x80258f94
+    8025dc14:	8fa40028 	lw	a0,40(sp)
+    8025dc18:	afa20024 	sw	v0,36(sp)
+    8025dc1c:	1000003d 	b	0x8025dd14
+    8025dc20:	00000000 	nop
+    8025dc24:	0c0967f3 	jal	0x80259fcc
+    8025dc28:	8fa40028 	lw	a0,40(sp)
+    8025dc2c:	afa20024 	sw	v0,36(sp)
+    8025dc30:	10000038 	b	0x8025dd14
+    8025dc34:	00000000 	nop
+    8025dc38:	0c096810 	jal	0x8025a040
+    8025dc3c:	8fa40028 	lw	a0,40(sp)
+    8025dc40:	afa20024 	sw	v0,36(sp)
+    8025dc44:	10000033 	b	0x8025dd14
+    8025dc48:	00000000 	nop
+    8025dc4c:	0c096925 	jal	0x8025a494
+    8025dc50:	8fa40028 	lw	a0,40(sp)
+    8025dc54:	afa20024 	sw	v0,36(sp)
+    8025dc58:	1000002e 	b	0x8025dd14
+    8025dc5c:	00000000 	nop
+    8025dc60:	0c09682f 	jal	0x8025a0bc
+    8025dc64:	8fa40028 	lw	a0,40(sp)
+    8025dc68:	afa20024 	sw	v0,36(sp)
+    8025dc6c:	10000029 	b	0x8025dd14
+    8025dc70:	00000000 	nop
+    8025dc74:	0c096984 	jal	0x8025a610
+    8025dc78:	8fa40028 	lw	a0,40(sp)
+    8025dc7c:	afa20024 	sw	v0,36(sp)
+    8025dc80:	10000024 	b	0x8025dd14
+    8025dc84:	00000000 	nop
+    8025dc88:	0c0969bf 	jal	0x8025a6fc
+    8025dc8c:	8fa40028 	lw	a0,40(sp)
+    8025dc90:	afa20024 	sw	v0,36(sp)
+    8025dc94:	1000001f 	b	0x8025dd14
+    8025dc98:	00000000 	nop
+    8025dc9c:	0c096a16 	jal	0x8025a858
+    8025dca0:	8fa40028 	lw	a0,40(sp)
+    8025dca4:	afa20024 	sw	v0,36(sp)
+    8025dca8:	1000001a 	b	0x8025dd14
+    8025dcac:	00000000 	nop
+    8025dcb0:	0c096a6b 	jal	0x8025a9ac
+    8025dcb4:	8fa40028 	lw	a0,40(sp)
+    8025dcb8:	afa20024 	sw	v0,36(sp)
+    8025dcbc:	10000015 	b	0x8025dd14
+    8025dcc0:	00000000 	nop
+    8025dcc4:	0c096bff 	jal	0x8025affc
+    8025dcc8:	8fa40028 	lw	a0,40(sp)
+    8025dccc:	afa20024 	sw	v0,36(sp)
+    8025dcd0:	10000010 	b	0x8025dd14
+    8025dcd4:	00000000 	nop
+    8025dcd8:	0c096c14 	jal	0x8025b050
+    8025dcdc:	8fa40028 	lw	a0,40(sp)
+    8025dce0:	afa20024 	sw	v0,36(sp)
+    8025dce4:	1000000b 	b	0x8025dd14
+    8025dce8:	00000000 	nop
+    8025dcec:	0c096c29 	jal	0x8025b0a4
+    8025dcf0:	8fa40028 	lw	a0,40(sp)
+    8025dcf4:	afa20024 	sw	v0,36(sp)
+    8025dcf8:	10000006 	b	0x8025dd14
+    8025dcfc:	00000000 	nop
+    8025dd00:	0c096b83 	jal	0x8025ae0c
+    8025dd04:	8fa40028 	lw	a0,40(sp)
+    8025dd08:	afa20024 	sw	v0,36(sp)
+    8025dd0c:	10000001 	b	0x8025dd14
+    8025dd10:	00000000 	nop
+    8025dd14:	8fa90024 	lw	t1,36(sp)
+    8025dd18:	1520000a 	bnez	t1,0x8025dd44
+    8025dd1c:	00000000 	nop
+    8025dd20:	8faa0028 	lw	t2,40(sp)
+    8025dd24:	954b0002 	lhu	t3,2(t2)
+    8025dd28:	316c0200 	andi	t4,t3,0x200
+    8025dd2c:	11800005 	beqz	t4,0x8025dd44
+    8025dd30:	00000000 	nop
+    8025dd34:	8fad0028 	lw	t5,40(sp)
+    8025dd38:	8dae0008 	lw	t6,8(t5)
+    8025dd3c:	35cf0080 	ori	t7,t6,0x80
+    8025dd40:	adaf0008 	sw	t7,8(t5)
+    8025dd44:	10000003 	b	0x8025dd54
+    8025dd48:	8fa20024 	lw	v0,36(sp)
+    8025dd4c:	10000001 	b	0x8025dd54
+    8025dd50:	00000000 	nop
+    8025dd54:	8fbf001c 	lw	ra,28(sp)
+    8025dd58:	8fb00018 	lw	s0,24(sp)
+    8025dd5c:	27bd0028 	addiu	sp,sp,40
+    8025dd60:	03e00008 	jr	ra
+    8025dd64:	00000000 	nop

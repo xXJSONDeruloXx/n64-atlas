@@ -1,0 +1,54 @@
+# Atlas generated matching-oriented MIPS assembly.
+# unit_id: unit:sha256:ef022f900eaf308429c7628698db53f4fa0823c8de138cb355a9c5d12bc606aa
+# target_byte_sha256: 141efa3f9c3975baf4b315d861479ad0cc215e97bb22e132b73754b98a79d311
+# image_id: image:sha256:b8b339123af8bb09ee1743a3a17ad0dffe3c5fd6d74cb4f23dd4eaf09a989e1b
+# image_offset: 144776 size: 184
+# disassembler_tool_sha256: 405996857db7f99d56634789d1ab4f8ea91de248a7b429da7ff91dcd058fb785
+# disassembly_format_version: mips-objdump-v2
+80269588 <.data>:
+    80269588:	27bdffe8 	addiu	sp,sp,-24
+    8026958c:	afbf0014 	sw	ra,20(sp)
+    80269590:	afa40018 	sw	a0,24(sp)
+    80269594:	8fae0018 	lw	t6,24(sp)
+    80269598:	95cf0002 	lhu	t7,2(t6)
+    8026959c:	31f84000 	andi	t8,t7,0x4000
+    802695a0:	17000006 	bnez	t8,0x802695bc
+    802695a4:	00000000 	nop
+    802695a8:	8fb90018 	lw	t9,24(sp)
+    802695ac:	2401fffd 	li	at,-3
+    802695b0:	97280002 	lhu	t0,2(t9)
+    802695b4:	01014824 	and	t1,t0,at
+    802695b8:	a7290002 	sh	t1,2(t9)
+    802695bc:	3c058033 	lui	a1,0x8033
+    802695c0:	3c068025 	lui	a2,0x8025
+    802695c4:	24c630a0 	addiu	a2,a2,12448
+    802695c8:	24a5dd10 	addiu	a1,a1,-8944
+    802695cc:	0c09a3de 	jal	0x80268f78
+    802695d0:	8fa40018 	lw	a0,24(sp)
+    802695d4:	10400003 	beqz	v0,0x802695e4
+    802695d8:	00000000 	nop
+    802695dc:	10000014 	b	0x80269630
+    802695e0:	24020001 	li	v0,1
+    802695e4:	8faa0018 	lw	t2,24(sp)
+    802695e8:	954b0002 	lhu	t3,2(t2)
+    802695ec:	316c0001 	andi	t4,t3,0x1
+    802695f0:	15800006 	bnez	t4,0x8026960c
+    802695f4:	00000000 	nop
+    802695f8:	3c052411 	lui	a1,0x2411
+    802695fc:	34a58081 	ori	a1,a1,0x8081
+    80269600:	8fa40018 	lw	a0,24(sp)
+    80269604:	0c094448 	jal	0x80251120
+    80269608:	3c060002 	lui	a2,0x2
+    8026960c:	3c060100 	lui	a2,0x100
+    80269610:	34c6088c 	ori	a2,a2,0x88c
+    80269614:	8fa40018 	lw	a0,24(sp)
+    80269618:	0c09a373 	jal	0x80268dcc
+    8026961c:	240500c0 	li	a1,192
+    80269620:	10000003 	b	0x80269630
+    80269624:	00001025 	move	v0,zero
+    80269628:	10000001 	b	0x80269630
+    8026962c:	00000000 	nop
+    80269630:	8fbf0014 	lw	ra,20(sp)
+    80269634:	27bd0018 	addiu	sp,sp,24
+    80269638:	03e00008 	jr	ra
+    8026963c:	00000000 	nop

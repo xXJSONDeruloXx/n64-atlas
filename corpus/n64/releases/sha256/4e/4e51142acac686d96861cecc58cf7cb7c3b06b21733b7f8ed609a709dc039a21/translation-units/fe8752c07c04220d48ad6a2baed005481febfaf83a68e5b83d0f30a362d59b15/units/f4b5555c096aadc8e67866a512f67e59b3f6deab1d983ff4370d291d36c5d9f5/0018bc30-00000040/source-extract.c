@@ -1,0 +1,18 @@
+/* Derived Atlas source extract; not independently proven outside its
+ * translation-unit context.
+ * translation_unit_id: translation-unit:sha256:fe8752c07c04220d48ad6a2baed005481febfaf83a68e5b83d0f30a362d59b15
+ * unit_id: unit:sha256:0dbd492d4dababa73524fc93aec3288de0c0530d0d410f76d83f253be22194dd
+ * primary_source_artifact_sha256: 81632492da376dbdf55dc2101cceb7924ff94dc37a9df8d0e139c914f955bc61
+ * extraction_method: balanced-brace-v1; source bytes are preserved without rewriting.
+ * definition_source_path: src/game/mplayer/mplayer.c
+ * source_byte_range: offset=78812 length=178
+ */
+char *mp_get_body_name(u8 mpbodynum)
+{
+	// @bug: This should be >=
+	if (mpbodynum > ARRAYCOUNT(g_MpBodies)) {
+		mpbodynum = 0;
+	}
+
+	return lang_get(g_MpBodies[mpbodynum].name);
+}

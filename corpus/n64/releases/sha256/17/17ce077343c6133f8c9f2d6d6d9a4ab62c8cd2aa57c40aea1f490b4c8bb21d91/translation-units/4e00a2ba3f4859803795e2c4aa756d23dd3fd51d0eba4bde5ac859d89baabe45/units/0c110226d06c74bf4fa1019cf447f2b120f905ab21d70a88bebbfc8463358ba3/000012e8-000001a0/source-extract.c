@@ -1,0 +1,23 @@
+/* Derived Atlas source extract; not independently proven outside its
+ * translation-unit context.
+ * translation_unit_id: translation-unit:sha256:4e00a2ba3f4859803795e2c4aa756d23dd3fd51d0eba4bde5ac859d89baabe45
+ * unit_id: unit:sha256:334d87535eb0dd1348f6b7e1437b888f0e6f01703d9600f7f26b85e579976c56
+ * primary_source_artifact_sha256: 2380b7d18e7e00ea68374dc82d3757e509a66eb3369348503317929bc654f3a3
+ * extraction_method: balanced-brace-v1; source bytes are preserved without rewriting.
+ * definition_source_path: src/menu/file_select.c
+ * source_byte_range: offset=10814 length=440
+ */
+s32 check_clicked_button(s16 x, s16 y, f32 depth) {
+    f32 a = 52.4213;
+    f32 newX = ((f32) x * 160.0) / (a * depth);
+    f32 newY = ((f32) y * 120.0) / (a * 3 / 4 * depth);
+    s16 maxX = newX + 25.0f;
+    s16 minX = newX - 25.0f;
+    s16 maxY = newY + 21.0f;
+    s16 minY = newY - 21.0f;
+
+    if (sClickPos[0] < maxX && minX < sClickPos[0] && sClickPos[1] < maxY && minY < sClickPos[1]) {
+        return TRUE;
+    }
+    return FALSE;
+}

@@ -1,0 +1,34 @@
+/* Derived Atlas source extract; not independently proven outside its
+ * translation-unit context.
+ * translation_unit_id: translation-unit:sha256:31a43b97d63fac12938d1d7d24eead62c834da7a87ba775314f9aef6d64a8a23
+ * unit_id: unit:sha256:df1a33402483eedbe5f2b8ccd69d72b384127ac3423283068394393e158cc396
+ * primary_source_artifact_sha256: c15d47564b774453d83f1f9a7d5c215179cf894353d82ee0b00c7dcccc1985ca
+ * extraction_method: balanced-brace-v1; source bytes are preserved without rewriting.
+ * definition_source_path: src/game/mainmenu.c
+ * source_byte_range: offset=13721 length=627
+ */
+MenuItemHandlerResult menuhandler_show_zoom_range(s32 operation, struct menuitem *item, union handlerdata *data)
+{
+	u32 mpchrnum;
+
+	if (g_Vars.coopplayernum >= 0 || g_Vars.antiplayernum >= 0) {
+		mpchrnum = g_Vars.currentplayerstats->mpindex;
+	} else {
+		mpchrnum = item->param3;
+	}
+
+	switch (operation) {
+	case MENUOP_IS_DISABLED:
+		if (options_get_sight_on_screen(mpchrnum) == 0) {
+			return true;
+		}
+		break;
+	case MENUOP_IS_CHECKED:
+		return options_get_show_zoom_range(mpchrnum);
+	case MENUOP_CONFIRM:
+		options_set_show_zoom_range(mpchrnum, data->checkbox.value);
+		g_Vars.modifiedfiles |= MODFILE_GAME;
+	}
+
+	return 0;
+}

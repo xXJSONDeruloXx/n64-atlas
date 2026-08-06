@@ -117,10 +117,11 @@ def expected_record_id(record: dict[str, Any]) -> str | None:
         return hashed_id(
             "translation-unit",
             {
-                key: record[key]
+                key: record.get(key)
                 for key in (
                     "release_id",
                     "image_id",
+                    "link_status",
                     "primary_source_artifact_id",
                     "dependency_artifact_ids",
                     "dependency_closure_digest",
@@ -135,9 +136,10 @@ def expected_record_id(record: dict[str, Any]) -> str | None:
         return hashed_id(
             "relocation",
             {
-                key: record[key]
+                key: record.get(key)
                 for key in (
                     "image_id",
+                    "object_digest",
                     "location",
                     "relocation_type",
                     "referenced_symbol",

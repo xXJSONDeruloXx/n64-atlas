@@ -1,0 +1,58 @@
+# Atlas generated matching-oriented MIPS assembly.
+# unit_id: unit:sha256:f77858901ac92cc850cabcdd7fa67797c0a5cfbc46fbb69c7dc8f3118d311375
+# target_byte_sha256: 16ac514fbd430c04d164dfd66dd517f28b329d7f806b14307a79998073a1d211
+# image_id: image:sha256:f4b5555c096aadc8e67866a512f67e59b3f6deab1d983ff4370d291d36c5d9f5
+# image_offset: 1536768 size: 200
+# disassembler_tool_sha256: 405996857db7f99d56634789d1ab4f8ea91de248a7b429da7ff91dcd058fb785
+# disassembly_format_version: mips-objdump-v2
+7f177300 <.data>:
+    7f177300:	c4840000 	lwc1	$f4,0(a0)
+    7f177304:	c4a60000 	lwc1	$f6,0(a1)
+    7f177308:	44807000 	mtc1	zero,$f14
+    7f17730c:	3c018008 	lui	at,0x8008
+    7f177310:	46062001 	sub.s	$f0,$f4,$f6
+    7f177314:	00001025 	move	v0,zero
+    7f177318:	4600703c 	c.lt.s	$f14,$f0
+    7f17731c:	00000000 	nop
+    7f177320:	45020004 	bc1fl	0x7f177334
+    7f177324:	46000087 	neg.s	$f2,$f0
+    7f177328:	10000002 	b	0x7f177334
+    7f17732c:	46000086 	mov.s	$f2,$f0
+    7f177330:	46000087 	neg.s	$f2,$f0
+    7f177334:	c42c45d4 	lwc1	$f12,17876(at)
+    7f177338:	460c103c 	c.lt.s	$f2,$f12
+    7f17733c:	00000000 	nop
+    7f177340:	4500001f 	bc1f	0x7f1773c0
+    7f177344:	00000000 	nop
+    7f177348:	c4880004 	lwc1	$f8,4(a0)
+    7f17734c:	c4aa0004 	lwc1	$f10,4(a1)
+    7f177350:	460a4001 	sub.s	$f0,$f8,$f10
+    7f177354:	4600703c 	c.lt.s	$f14,$f0
+    7f177358:	00000000 	nop
+    7f17735c:	45020004 	bc1fl	0x7f177370
+    7f177360:	46000087 	neg.s	$f2,$f0
+    7f177364:	10000002 	b	0x7f177370
+    7f177368:	46000086 	mov.s	$f2,$f0
+    7f17736c:	46000087 	neg.s	$f2,$f0
+    7f177370:	460c103c 	c.lt.s	$f2,$f12
+    7f177374:	00000000 	nop
+    7f177378:	45000011 	bc1f	0x7f1773c0
+    7f17737c:	00000000 	nop
+    7f177380:	c4900008 	lwc1	$f16,8(a0)
+    7f177384:	c4b20008 	lwc1	$f18,8(a1)
+    7f177388:	46128001 	sub.s	$f0,$f16,$f18
+    7f17738c:	4600703c 	c.lt.s	$f14,$f0
+    7f177390:	00000000 	nop
+    7f177394:	45020004 	bc1fl	0x7f1773a8
+    7f177398:	46000087 	neg.s	$f2,$f0
+    7f17739c:	10000002 	b	0x7f1773a8
+    7f1773a0:	46000086 	mov.s	$f2,$f0
+    7f1773a4:	46000087 	neg.s	$f2,$f0
+    7f1773a8:	460c103c 	c.lt.s	$f2,$f12
+    7f1773ac:	00000000 	nop
+    7f1773b0:	45000003 	bc1f	0x7f1773c0
+    7f1773b4:	00000000 	nop
+    7f1773b8:	03e00008 	jr	ra
+    7f1773bc:	24020001 	li	v0,1
+    7f1773c0:	03e00008 	jr	ra
+    7f1773c4:	00000000 	nop

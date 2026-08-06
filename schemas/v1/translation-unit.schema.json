@@ -45,6 +45,15 @@
           "pattern": "^image:sha256:[0-9a-f]{64}$",
           "type": "string"
         },
+        "link_status": {
+          "description": "Whether the resulting object is linked into the captured executable image.",
+          "enum": [
+            "linked",
+            "partially_linked",
+            "not_linked"
+          ],
+          "type": "string"
+        },
         "kind": {
           "const": "translation_unit",
           "description": "Record kind."
@@ -119,7 +128,7 @@
       "required": [
         "kind",
         "release_id",
-        "image_id",
+        "link_status",
         "primary_source_artifact_id",
         "dependency_artifact_ids",
         "dependency_closure_digest",
@@ -127,12 +136,51 @@
         "source_order",
         "object_sections",
         "object_digest",
-        "relocation_table_ref",
         "contained_unit_ids",
         "build_proof_refs",
         "upstream_path_aliases"
       ],
       "type": "object"
+    },
+    {
+      "if": {
+        "properties": {
+          "link_status": {
+            "enum": [
+              "linked",
+              "partially_linked"
+            ]
+          }
+        },
+        "required": [
+          "link_status"
+        ]
+      },
+      "then": {
+        "required": [
+          "image_id",
+          "relocation_table_ref"
+        ]
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "link_status": {
+            "const": "not_linked"
+          }
+        },
+        "required": [
+          "link_status"
+        ]
+      },
+      "then": {
+        "not": {
+          "required": [
+            "image_id"
+          ]
+        }
+      }
     }
   ],
   "description": "The authoritative source compilation unit and resulting object ranges.",

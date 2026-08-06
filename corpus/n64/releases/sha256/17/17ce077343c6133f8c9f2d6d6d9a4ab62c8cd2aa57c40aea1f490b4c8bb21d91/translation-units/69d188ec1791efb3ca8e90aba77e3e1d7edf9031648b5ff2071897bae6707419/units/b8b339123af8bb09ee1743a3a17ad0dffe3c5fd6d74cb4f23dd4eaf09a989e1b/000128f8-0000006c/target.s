@@ -1,0 +1,35 @@
+# Atlas generated matching-oriented MIPS assembly.
+# unit_id: unit:sha256:763643abe87b5d84cbe574beae7bd12199638c72101ebb0eccb1f9f712038956
+# target_byte_sha256: 3a8eaeb51697291b370e9a223a01f5f036f5aadee2944ceeb968c13d2e3339f3
+# image_id: image:sha256:b8b339123af8bb09ee1743a3a17ad0dffe3c5fd6d74cb4f23dd4eaf09a989e1b
+# image_offset: 76024 size: 108
+# disassembler_tool_sha256: 405996857db7f99d56634789d1ab4f8ea91de248a7b429da7ff91dcd058fb785
+# disassembly_format_version: mips-objdump-v2
+802588f8 <.data>:
+    802588f8:	27bdffe8 	addiu	sp,sp,-24
+    802588fc:	afbf0014 	sw	ra,20(sp)
+    80258900:	afa40018 	sw	a0,24(sp)
+    80258904:	3c052415 	lui	a1,0x2415
+    80258908:	34a5ff81 	ori	a1,a1,0xff81
+    8025890c:	8fa40018 	lw	a0,24(sp)
+    80258910:	0c094448 	jal	0x80251120
+    80258914:	3c060001 	lui	a2,0x1
+    80258918:	8fa40018 	lw	a0,24(sp)
+    8025891c:	2405002e 	li	a1,46
+    80258920:	0c0961b3 	jal	0x802586cc
+    80258924:	24060025 	li	a2,37
+    80258928:	24010025 	li	at,37
+    8025892c:	14410005 	bne	v0,at,0x80258944
+    80258930:	00000000 	nop
+    80258934:	3c050418 	lui	a1,0x418
+    80258938:	34a58081 	ori	a1,a1,0x8081
+    8025893c:	0c09455d 	jal	0x80251574
+    80258940:	8fa40018 	lw	a0,24(sp)
+    80258944:	10000003 	b	0x80258954
+    80258948:	00001025 	move	v0,zero
+    8025894c:	10000001 	b	0x80258954
+    80258950:	00000000 	nop
+    80258954:	8fbf0014 	lw	ra,20(sp)
+    80258958:	27bd0018 	addiu	sp,sp,24
+    8025895c:	03e00008 	jr	ra
+    80258960:	00000000 	nop

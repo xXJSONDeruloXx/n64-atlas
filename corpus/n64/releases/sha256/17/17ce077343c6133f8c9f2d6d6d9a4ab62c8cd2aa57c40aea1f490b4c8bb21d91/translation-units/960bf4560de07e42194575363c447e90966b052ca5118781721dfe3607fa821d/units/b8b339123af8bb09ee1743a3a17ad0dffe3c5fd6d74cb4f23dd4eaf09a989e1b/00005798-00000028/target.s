@@ -1,0 +1,18 @@
+# Atlas generated matching-oriented MIPS assembly.
+# unit_id: unit:sha256:a395646293d35483b8a06fdd6334f9e18c3e7b82f958beb40a6c9c00be25ce33
+# target_byte_sha256: a153c1c2aa806f805561f95b271dec0aade11970dec2bc0efca63c5435a85d98
+# image_id: image:sha256:b8b339123af8bb09ee1743a3a17ad0dffe3c5fd6d74cb4f23dd4eaf09a989e1b
+# image_offset: 22424 size: 40
+# disassembler_tool_sha256: 405996857db7f99d56634789d1ab4f8ea91de248a7b429da7ff91dcd058fb785
+# disassembly_format_version: mips-objdump-v2
+8024b798 <.data>:
+    8024b798:	00042400 	sll	a0,a0,0x10
+    8024b79c:	00042403 	sra	a0,a0,0x10
+    8024b7a0:	3c018034 	lui	at,0x8034
+    8024b7a4:	a424b23c 	sh	a0,-19908(at)
+    8024b7a8:	3c018034 	lui	at,0x8034
+    8024b7ac:	ac25b240 	sw	a1,-19904(at)
+    8024b7b0:	03e00008 	jr	ra
+    8024b7b4:	00000000 	nop
+    8024b7b8:	03e00008 	jr	ra
+    8024b7bc:	00000000 	nop

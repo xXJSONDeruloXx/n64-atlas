@@ -1,0 +1,58 @@
+# Atlas generated matching-oriented MIPS assembly.
+# unit_id: unit:sha256:2eb8abc387a70a16c7d7d7b0cfd3c69b97953c71f4b54690cadcd0abab6aba02
+# target_byte_sha256: 6272181e206951201bd1eed1502558a975d5e6fb54496f33c73470ebe4841d24
+# image_id: image:sha256:b8b339123af8bb09ee1743a3a17ad0dffe3c5fd6d74cb4f23dd4eaf09a989e1b
+# image_offset: 443000 size: 200
+# disassembler_tool_sha256: 405996857db7f99d56634789d1ab4f8ea91de248a7b429da7ff91dcd058fb785
+# disassembly_format_version: mips-objdump-v2
+802b2278 <.data>:
+    802b2278:	27bdffd8 	addiu	sp,sp,-40
+    802b227c:	afbf001c 	sw	ra,28(sp)
+    802b2280:	afb00018 	sw	s0,24(sp)
+    802b2284:	3c014000 	lui	at,0x4000
+    802b2288:	44816000 	mtc1	at,$f12
+    802b228c:	0c0a7d0c 	jal	0x8029f430
+    802b2290:	00000000 	nop
+    802b2294:	3c0e8036 	lui	t6,0x8036
+    802b2298:	8dce1160 	lw	t6,4448(t6)
+    802b229c:	8dd00124 	lw	s0,292(t6)
+    802b22a0:	1200000c 	beqz	s0,0x802b22d4
+    802b22a4:	00000000 	nop
+    802b22a8:	24010001 	li	at,1
+    802b22ac:	1201000d 	beq	s0,at,0x802b22e4
+    802b22b0:	00000000 	nop
+    802b22b4:	24010002 	li	at,2
+    802b22b8:	1201000f 	beq	s0,at,0x802b22f8
+    802b22bc:	00000000 	nop
+    802b22c0:	24010003 	li	at,3
+    802b22c4:	12010010 	beq	s0,at,0x802b2308
+    802b22c8:	00000000 	nop
+    802b22cc:	10000012 	b	0x802b2318
+    802b22d0:	00000000 	nop
+    802b22d4:	0c0ac855 	jal	0x802b2154
+    802b22d8:	00000000 	nop
+    802b22dc:	1000000e 	b	0x802b2318
+    802b22e0:	00000000 	nop
+    802b22e4:	00002025 	move	a0,zero
+    802b22e8:	0c0a8076 	jal	0x802a01d8
+    802b22ec:	00002825 	move	a1,zero
+    802b22f0:	10000009 	b	0x802b2318
+    802b22f4:	00000000 	nop
+    802b22f8:	0c0a811d 	jal	0x802a0474
+    802b22fc:	00000000 	nop
+    802b2300:	10000005 	b	0x802b2318
+    802b2304:	00000000 	nop
+    802b2308:	0c0a811d 	jal	0x802a0474
+    802b230c:	00000000 	nop
+    802b2310:	10000001 	b	0x802b2318
+    802b2314:	00000000 	nop
+    802b2318:	3c0f8036 	lui	t7,0x8036
+    802b231c:	8def1160 	lw	t7,4448(t7)
+    802b2320:	ade00134 	sw	zero,308(t7)
+    802b2324:	10000001 	b	0x802b232c
+    802b2328:	00000000 	nop
+    802b232c:	8fbf001c 	lw	ra,28(sp)
+    802b2330:	8fb00018 	lw	s0,24(sp)
+    802b2334:	27bd0028 	addiu	sp,sp,40
+    802b2338:	03e00008 	jr	ra
+    802b233c:	00000000 	nop

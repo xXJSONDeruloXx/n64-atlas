@@ -1,0 +1,59 @@
+# Atlas generated matching-oriented MIPS assembly.
+# unit_id: unit:sha256:1938ce9a19bb5ece3ae432b43d378bd08151faf1b5efcb6d2c19375d10a4aeae
+# target_byte_sha256: c1921341b100bce7fb29bd92600969d02cdd463fde505b1355d8eb8bb8bd705f
+# image_id: image:sha256:3476c3796bfda53aa8497981806c0d75740dd6765f0b2999a76c25df43cc2664
+# image_offset: 87432 size: 204
+# disassembler_tool_sha256: 405996857db7f99d56634789d1ab4f8ea91de248a7b429da7ff91dcd058fb785
+# disassembly_format_version: mips-objdump-v2
+700165d8 <.data>:
+    700165d8:	27bdffd8 	addiu	sp,sp,-40
+    700165dc:	afbf001c 	sw	ra,28(sp)
+    700165e0:	afb10018 	sw	s1,24(sp)
+    700165e4:	afb00014 	sw	s0,20(sp)
+    700165e8:	c4800018 	lwc1	$f0,24(a0)
+    700165ec:	c4820028 	lwc1	$f2,40(a0)
+    700165f0:	00808025 	move	s0,a0
+    700165f4:	46000102 	mul.s	$f4,$f0,$f0
+    700165f8:	00a08825 	move	s1,a1
+    700165fc:	46021182 	mul.s	$f6,$f2,$f2
+    70016600:	0c012974 	jal	0x7004a5d0
+    70016604:	46062300 	add.s	$f12,$f4,$f6
+    70016608:	3c013600 	lui	at,0x3600
+    7001660c:	44814000 	mtc1	at,$f8
+    70016610:	e7a00024 	swc1	$f0,36(sp)
+    70016614:	4600403c 	c.lt.s	$f8,$f0
+    70016618:	00000000 	nop
+    7001661c:	45020010 	bc1fl	0x70016660
+    70016620:	44805000 	mtc1	zero,$f10
+    70016624:	c60c0018 	lwc1	$f12,24(s0)
+    70016628:	0fc259d4 	jal	0x7f096750
+    7001662c:	c60e0028 	lwc1	$f14,40(s0)
+    70016630:	e6200000 	swc1	$f0,0(s1)
+    70016634:	c60c0008 	lwc1	$f12,8(s0)
+    70016638:	c7ae0024 	lwc1	$f14,36(sp)
+    7001663c:	0fc259d4 	jal	0x7f096750
+    70016640:	46006307 	neg.s	$f12,$f12
+    70016644:	e6200004 	swc1	$f0,4(s1)
+    70016648:	c60e0000 	lwc1	$f14,0(s0)
+    7001664c:	0fc259d4 	jal	0x7f096750
+    70016650:	c60c0004 	lwc1	$f12,4(s0)
+    70016654:	1000000e 	b	0x70016690
+    70016658:	e6200008 	swc1	$f0,8(s1)
+    7001665c:	44805000 	mtc1	zero,$f10
+    70016660:	00000000 	nop
+    70016664:	e62a0000 	swc1	$f10,0(s1)
+    70016668:	c60c0008 	lwc1	$f12,8(s0)
+    7001666c:	c7ae0024 	lwc1	$f14,36(sp)
+    70016670:	0fc259d4 	jal	0x7f096750
+    70016674:	46006307 	neg.s	$f12,$f12
+    70016678:	e6200004 	swc1	$f0,4(s1)
+    7001667c:	c60c0010 	lwc1	$f12,16(s0)
+    70016680:	c60e0014 	lwc1	$f14,20(s0)
+    70016684:	0fc259d4 	jal	0x7f096750
+    70016688:	46006307 	neg.s	$f12,$f12
+    7001668c:	e6200008 	swc1	$f0,8(s1)
+    70016690:	8fbf001c 	lw	ra,28(sp)
+    70016694:	8fb00014 	lw	s0,20(sp)
+    70016698:	8fb10018 	lw	s1,24(sp)
+    7001669c:	03e00008 	jr	ra
+    700166a0:	27bd0028 	addiu	sp,sp,40

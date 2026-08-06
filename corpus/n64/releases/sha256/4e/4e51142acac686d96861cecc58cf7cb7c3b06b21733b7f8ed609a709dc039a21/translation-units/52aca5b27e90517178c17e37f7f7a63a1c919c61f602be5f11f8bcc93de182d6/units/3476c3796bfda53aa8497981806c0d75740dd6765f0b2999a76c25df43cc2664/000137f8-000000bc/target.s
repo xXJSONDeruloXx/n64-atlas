@@ -1,0 +1,55 @@
+# Atlas generated matching-oriented MIPS assembly.
+# unit_id: unit:sha256:a9cb68cce2fa4a97b755c078165bed80464a18bfc3a3b7a1c8a8533dde6321e8
+# target_byte_sha256: f83a2a5ac47c3dd55ca965c51698932f09bcf04bedbf49d5da1207e7b7f5e473
+# image_id: image:sha256:3476c3796bfda53aa8497981806c0d75740dd6765f0b2999a76c25df43cc2664
+# image_offset: 79864 size: 188
+# disassembler_tool_sha256: 405996857db7f99d56634789d1ab4f8ea91de248a7b429da7ff91dcd058fb785
+# disassembly_format_version: mips-objdump-v2
+70014848 <.data>:
+    70014848:	3c038006 	lui	v1,0x8006
+    7001484c:	8c63ee60 	lw	v1,-4512(v1)
+    70014850:	afa50004 	sw	a1,4(sp)
+    70014854:	00057600 	sll	t6,a1,0x18
+    70014858:	8c780200 	lw	t8,512(v1)
+    7001485c:	000e7e03 	sra	t7,t6,0x18
+    70014860:	01e02825 	move	a1,t7
+    70014864:	0701000e 	bgez	t8,0x700148a0
+    70014868:	3c198006 	lui	t9,0x8006
+    7001486c:	9339eeac 	lbu	t9,-4436(t9)
+    70014870:	3c0b8006 	lui	t3,0x8006
+    70014874:	256bee6c 	addiu	t3,t3,-4500
+    70014878:	01f94007 	srav	t0,t9,t7
+    7001487c:	31090001 	andi	t1,t0,0x1
+    70014880:	15200007 	bnez	t1,0x700148a0
+    70014884:	000f5080 	sll	t2,t7,0x2
+    70014888:	014b1821 	addu	v1,t2,t3
+    7001488c:	8c6c0000 	lw	t4,0(v1)
+    70014890:	00001025 	move	v0,zero
+    70014894:	258d0001 	addiu	t5,t4,1
+    70014898:	03e00008 	jr	ra
+    7001489c:	ac6d0000 	sw	t5,0(v1)
+    700148a0:	00057080 	sll	t6,a1,0x2
+    700148a4:	3c0f800a 	lui	t7,0x800a
+    700148a8:	01ee7821 	addu	t7,t7,t6
+    700148ac:	8def9e68 	lw	t7,-24984(t7)
+    700148b0:	59e00004 	blezl	t7,0x700148c4
+    700148b4:	8c7801e4 	lw	t8,484(v1)
+    700148b8:	03e00008 	jr	ra
+    700148bc:	00001025 	move	v0,zero
+    700148c0:	8c7801e4 	lw	t8,484(v1)
+    700148c4:	24010014 	li	at,20
+    700148c8:	00056080 	sll	t4,a1,0x2
+    700148cc:	0304c821 	addu	t9,t8,a0
+    700148d0:	27280001 	addiu	t0,t9,1
+    700148d4:	0101001a 	div	zero,t0,at
+    700148d8:	00004810 	mfhi	t1
+    700148dc:	00095080 	sll	t2,t1,0x2
+    700148e0:	01495023 	subu	t2,t2,t1
+    700148e4:	000a50c0 	sll	t2,t2,0x3
+    700148e8:	01856023 	subu	t4,t4,a1
+    700148ec:	000c6040 	sll	t4,t4,0x1
+    700148f0:	006a5821 	addu	t3,v1,t2
+    700148f4:	016c6821 	addu	t5,t3,t4
+    700148f8:	81a20002 	lb	v0,2(t5)
+    700148fc:	03e00008 	jr	ra
+    70014900:	00000000 	nop

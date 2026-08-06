@@ -1,0 +1,62 @@
+# Atlas generated matching-oriented MIPS assembly.
+# unit_id: unit:sha256:0d94afb16acbd3646edd36fa6dc9c2dcdc0a2642b449da322252f2dbc62e13b7
+# target_byte_sha256: feb465b4a4ce6f46ac19fc7d5a18a43311767c3c6cf1c12d63d5a786d6340f32
+# image_id: image:sha256:f4b5555c096aadc8e67866a512f67e59b3f6deab1d983ff4370d291d36c5d9f5
+# image_offset: 607164 size: 216
+# disassembler_tool_sha256: 405996857db7f99d56634789d1ab4f8ea91de248a7b429da7ff91dcd058fb785
+# disassembly_format_version: mips-objdump-v2
+7f0943bc <.data>:
+    7f0943bc:	04800011 	bltz	a0,0x7f094404
+    7f0943c0:	28810008 	slti	at,a0,8
+    7f0943c4:	1020000f 	beqz	at,0x7f094404
+    7f0943c8:	3c0e8007 	lui	t6,0x8007
+    7f0943cc:	8dceae10 	lw	t6,-20976(t6)
+    7f0943d0:	00047900 	sll	t7,a0,0x4
+    7f0943d4:	01e47823 	subu	t7,t7,a0
+    7f0943d8:	000f78c0 	sll	t7,t7,0x3
+    7f0943dc:	01cfc021 	addu	t8,t6,t7
+    7f0943e0:	97190030 	lhu	t9,48(t8)
+    7f0943e4:	00001825 	move	v1,zero
+    7f0943e8:	33280001 	andi	t0,t9,0x1
+    7f0943ec:	11000003 	beqz	t0,0x7f0943fc
+    7f0943f0:	00000000 	nop
+    7f0943f4:	03e00008 	jr	ra
+    7f0943f8:	24020001 	li	v0,1
+    7f0943fc:	03e00008 	jr	ra
+    7f094400:	00601025 	move	v0,v1
+    7f094404:	2401000a 	li	at,10
+    7f094408:	1481001f 	bne	a0,at,0x7f094488
+    7f09440c:	3c048009 	lui	a0,0x8009
+    7f094410:	90840af0 	lbu	a0,2800(a0)
+    7f094414:	24060001 	li	a2,1
+    7f094418:	24020008 	li	v0,8
+    7f09441c:	14c40003 	bne	a2,a0,0x7f09442c
+    7f094420:	24030028 	li	v1,40
+    7f094424:	10000001 	b	0x7f09442c
+    7f094428:	2403001e 	li	v1,30
+    7f09442c:	28610009 	slti	at,v1,9
+    7f094430:	14200015 	bnez	at,0x7f094488
+    7f094434:	3c098007 	lui	t1,0x8007
+    7f094438:	8d29ae10 	lw	t1,-20976(t1)
+    7f09443c:	00025100 	sll	t2,v0,0x4
+    7f094440:	01425023 	subu	t2,t2,v0
+    7f094444:	000a50c0 	sll	t2,t2,0x3
+    7f094448:	012a2821 	addu	a1,t1,t2
+    7f09444c:	94ab0030 	lhu	t3,48(a1)
+    7f094450:	24420001 	addiu	v0,v0,1
+    7f094454:	24030028 	li	v1,40
+    7f094458:	316c0080 	andi	t4,t3,0x80
+    7f09445c:	11800003 	beqz	t4,0x7f09446c
+    7f094460:	00000000 	nop
+    7f094464:	03e00008 	jr	ra
+    7f094468:	00001025 	move	v0,zero
+    7f09446c:	14c40003 	bne	a2,a0,0x7f09447c
+    7f094470:	24a50078 	addiu	a1,a1,120
+    7f094474:	10000001 	b	0x7f09447c
+    7f094478:	2403001e 	li	v1,30
+    7f09447c:	0043082a 	slt	at,v0,v1
+    7f094480:	5420fff3 	bnezl	at,0x7f094450
+    7f094484:	94ab0030 	lhu	t3,48(a1)
+    7f094488:	24020001 	li	v0,1
+    7f09448c:	03e00008 	jr	ra
+    7f094490:	00000000 	nop

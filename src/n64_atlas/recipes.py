@@ -647,6 +647,10 @@ def baseline_ingest(context: RecipeContext, run_id: str) -> dict[str, Any]:
             "recipe has no explicit evidence-backed ingestion plan; refusing to infer "
             "corpus records"
         )
+    if context.record["ingest"].get("scope") == "full_discoverable":
+        from n64_atlas.full_ingest import ingest_full_baseline
+
+        return ingest_full_baseline(context.root, context.record, manifest, run_id)
     from n64_atlas.ingest import ingest_baseline
 
     return ingest_baseline(context.root, context.record, manifest, run_id)
