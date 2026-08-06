@@ -22,6 +22,10 @@ recompiler, or general-purpose adapter for upstream repositories.
 - Never claim verification from a textual assembly comparison alone.
 - Never auto-accept a record with unresolved relocations when its verification
   profile requires relocation verification.
+- Treat inventory as metadata coverage, never as exact matching evidence. Do
+  not materialize generated assembly, source extracts, or proof envelopes for
+  every discoverable unit unless a bounded evidence or gold selection requires
+  them.
 - Prefer an explicit failure over a guessed value.
 - Keep changes narrowly scoped and run the full validation suite before handoff.
 

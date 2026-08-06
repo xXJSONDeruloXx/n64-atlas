@@ -1,0 +1,100 @@
+{
+  "$id": "urn:n64-atlas:schema:v1:record-bundle",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "A compact deterministic container for independently validated Atlas records.",
+  "properties": {
+    "bundle_kind": {
+      "const": "inventory",
+      "description": "The compact population represented by this bundle.",
+      "type": "string"
+    },
+    "id": {
+      "description": "Content-addressed identity of the ordered record bundle.",
+      "pattern": "^record-bundle:sha256:[0-9a-f]{64}$",
+      "type": "string"
+    },
+    "kind": {
+      "const": "record_bundle",
+      "description": "Record container kind.",
+      "type": "string"
+    },
+    "provenance": {
+      "$ref": "urn:n64-atlas:schema:v1:common#/$defs/provenance",
+      "description": "Evidence for the bundle population and packing operation."
+    },
+    "record_hash": {
+      "$ref": "urn:n64-atlas:schema:v1:common#/$defs/digest",
+      "description": "Self-hash excluding this property."
+    },
+    "records": {
+      "description": "Independently schema-validated records in deterministic ID order.",
+      "items": {
+        "type": "object",
+        "required": ["kind"],
+        "properties": {
+          "kind": {
+            "description": "Declared Atlas record kind used for schema dispatch.",
+            "enum": [
+              "title",
+              "release",
+              "transform",
+              "image",
+              "tool",
+              "toolchain_profile",
+              "source_artifact",
+              "translation_unit",
+              "unit",
+              "relocation",
+              "relocation_table",
+              "relation",
+              "proof",
+              "compile_manifest"
+            ],
+            "type": "string"
+          }
+        },
+        "allOf": [
+          {"if": {"properties": {"kind": {"const": "title"}}, "required": ["kind"]}, "then": {"$ref": "urn:n64-atlas:schema:v1:title"}},
+          {"if": {"properties": {"kind": {"const": "release"}}, "required": ["kind"]}, "then": {"$ref": "urn:n64-atlas:schema:v1:release"}},
+          {"if": {"properties": {"kind": {"const": "transform"}}, "required": ["kind"]}, "then": {"$ref": "urn:n64-atlas:schema:v1:transform"}},
+          {"if": {"properties": {"kind": {"const": "image"}}, "required": ["kind"]}, "then": {"$ref": "urn:n64-atlas:schema:v1:image"}},
+          {"if": {"properties": {"kind": {"const": "tool"}}, "required": ["kind"]}, "then": {"$ref": "urn:n64-atlas:schema:v1:tool"}},
+          {"if": {"properties": {"kind": {"const": "toolchain_profile"}}, "required": ["kind"]}, "then": {"$ref": "urn:n64-atlas:schema:v1:toolchain-profile"}},
+          {"if": {"properties": {"kind": {"const": "source_artifact"}}, "required": ["kind"]}, "then": {"$ref": "urn:n64-atlas:schema:v1:source-artifact"}},
+          {"if": {"properties": {"kind": {"const": "translation_unit"}}, "required": ["kind"]}, "then": {"$ref": "urn:n64-atlas:schema:v1:translation-unit"}},
+          {"if": {"properties": {"kind": {"const": "unit"}}, "required": ["kind"]}, "then": {"$ref": "urn:n64-atlas:schema:v1:unit"}},
+          {"if": {"properties": {"kind": {"const": "relocation"}}, "required": ["kind"]}, "then": {"$ref": "urn:n64-atlas:schema:v1:relocation"}},
+          {"if": {"properties": {"kind": {"const": "relocation_table"}}, "required": ["kind"]}, "then": {"$ref": "urn:n64-atlas:schema:v1:relocation-table"}},
+          {"if": {"properties": {"kind": {"const": "relation"}}, "required": ["kind"]}, "then": {"$ref": "urn:n64-atlas:schema:v1:relation"}},
+          {"if": {"properties": {"kind": {"const": "proof"}}, "required": ["kind"]}, "then": {"$ref": "urn:n64-atlas:schema:v1:proof"}},
+          {"if": {"properties": {"kind": {"const": "compile_manifest"}}, "required": ["kind"]}, "then": {"$ref": "urn:n64-atlas:schema:v1:compile"}}
+        ]
+      },
+      "minItems": 1,
+      "type": "array"
+    },
+    "release_id": {
+      "description": "Release whose inventory is packed.",
+      "pattern": "^release:sha256:[0-9a-f]{64}$",
+      "type": "string"
+    },
+    "schema_version": {
+      "const": "1.0",
+      "description": "Schema contract version.",
+      "type": "string"
+    }
+  },
+  "required": [
+    "schema_version",
+    "kind",
+    "id",
+    "record_hash",
+    "provenance",
+    "bundle_kind",
+    "release_id",
+    "records"
+  ],
+  "title": "Atlas compact record bundle",
+  "type": "object"
+}

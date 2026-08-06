@@ -14,6 +14,8 @@ uv run ruff check .
 uv run mypy
 uv run pytest
 uv run n64-atlas validate .
+# Before release, also run the exhaustive nested-record gate:
+uv run n64-atlas validate --full .
 ```
 
 Do not add ROMs, proprietary extracted assets, historical compiler binaries,

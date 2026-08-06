@@ -18,4 +18,12 @@ ROMs, object files, ELF files, compiler binaries, executable images, and logs
 are ignored local state, not corpus content. Captured source dependency records
 are content-addressed under `corpus/n64/source-artifacts` and are referenced by
 translation units; a dependency manifest records complete or partial closure
-status and unresolved includes explicitly.
+status and unresolved includes explicitly. Generated `target.s`,
+`source-extract.c`, and verbose per-run proof envelopes are local derived views;
+they are not required in every unit directory. Inventory records may omit all
+source contents and retain only source-artifact digests, aliases, and
+redistribution policy.
+
+The rebuildable SQLite index is stored under `.atlas/cache` and is not part of
+the authoritative layout. It provides relational joins over these records for
+release-to-profile and profile-to-release research.

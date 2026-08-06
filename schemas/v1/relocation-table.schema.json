@@ -36,6 +36,37 @@
             "type": "string"
           },
           "type": "array"
+        },
+        "summary": {
+          "additionalProperties": false,
+          "description": "Compact inventory summary when detailed relocation records are deferred.",
+          "properties": {
+            "by_type": {
+              "additionalProperties": {
+                "minimum": 0,
+                "type": "integer"
+              },
+              "description": "Relocation count by object-file relocation kind.",
+              "type": "object"
+            },
+            "total": {
+              "description": "Total relocation records observed.",
+              "minimum": 0,
+              "type": "integer"
+            },
+            "unresolved": {
+              "description": "Relocation records without a mechanically resolved destination.",
+              "minimum": 0,
+              "type": "integer"
+            },
+            "verified": {
+              "description": "Relocation records with a mechanically resolved destination.",
+              "minimum": 0,
+              "type": "integer"
+            }
+          },
+          "required": ["total", "verified", "unresolved", "by_type"],
+          "type": "object"
         }
       },
       "required": [

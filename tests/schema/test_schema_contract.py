@@ -1,6 +1,7 @@
 from pathlib import Path
 
-from n64_atlas.canonical_json import load_json
+from n64_atlas.canonical_json import load_json, seal_record
+from n64_atlas.ids import expected_record_id
 from n64_atlas.schemas import load_schema_set, validate_instance
 
 
@@ -28,6 +29,38 @@ def test_recipe_accepts_explicit_source_to_object_mapping() -> None:
         "source": "src/lib/ultra/libc/string.c",
         "object": "build/ntsc-final/lib/ultra/libc/string.o",
     }
+
+
+def test_recipe_accepts_bounded_inventory_scope() -> None:
+    schema_set = load_schema_set(Path.cwd())
+    recipe = load_json(Path("research/baselines/perfect-dark-ntsc-final/recipe.json"))
+    assert isinstance(recipe, dict)
+    ingest = recipe["ingest"]
+    assert isinstance(ingest, dict)
+    recipe["ingest"] = {**ingest, "scope": "inventory"}
+    assert validate_instance(schema_set, "baseline_recipe", recipe) == []
+
+
+def test_record_bundle_validates_nested_records() -> None:
+    schema_set = load_schema_set(Path.cwd())
+    release = load_json(
+        Path(
+            "corpus/n64/releases/sha256/4e/"
+            "4e51142acac686d96861cecc58cf7cb7c3b06b21733b7f8ed609a709dc039a21/release.json"
+        )
+    )
+    assert isinstance(release, dict)
+    bundle = {
+        "schema_version": "1.0",
+        "kind": "record_bundle",
+        "bundle_kind": "inventory",
+        "release_id": release["id"],
+        "records": [release],
+        "provenance": [{"kind": "synthetic", "source": "fixture", "confidence": "high"}],
+    }
+    bundle["id"] = expected_record_id(bundle)
+    sealed = seal_record(bundle)
+    assert validate_instance(schema_set, "record_bundle", sealed) == []
 
 
 def test_unit_can_be_target_bound_without_source_binding() -> None:
@@ -98,3 +131,25 @@ def test_relocation_resolution_and_destination_must_agree() -> None:
     assert validate_instance(schema_set, "relocation", unresolved) == []
     inconsistent = {**unresolved, "resolved_target": relocation["resolved_target"]}
     assert validate_instance(schema_set, "relocation", inconsistent)
+
+
+def test_relocation_table_accepts_compact_inventory_summary() -> None:
+    schema_set = load_schema_set(Path.cwd())
+    table = {
+        "schema_version": "1.0",
+        "id": "relocation-table:sha256:" + "0" * 64,
+        "record_hash": {"algorithm": "sha256", "value": "1" * 64},
+        "provenance": [{"kind": "synthetic", "source": "fixture", "confidence": "high"}],
+        "kind": "relocation_table",
+        "image_id": "image:sha256:" + "2" * 64,
+        "object_digest": {"algorithm": "sha256", "value": "3" * 64},
+        "relocation_refs": [],
+        "evidence_source": ["synthetic-object"],
+        "summary": {
+            "total": 3,
+            "verified": 2,
+            "unresolved": 1,
+            "by_type": {"R_MIPS_26": 3},
+        },
+    }
+    assert validate_instance(schema_set, "relocation_table", table) == []

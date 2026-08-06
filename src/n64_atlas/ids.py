@@ -150,9 +150,12 @@ def expected_record_id(record: dict[str, Any]) -> str | None:
             | {"resolved_target": record.get("resolved_target")},
         )
     if kind == "relocation_table":
+        identity = {key: record[key] for key in ("image_id", "relocation_refs", "object_digest")}
+        if "summary" in record:
+            identity["summary"] = record["summary"]
         return hashed_id(
             "relocation-table",
-            {key: record[key] for key in ("image_id", "relocation_refs", "object_digest")},
+            identity,
         )
     if kind == "transform":
         return hashed_id(
@@ -215,6 +218,27 @@ def expected_record_id(record: dict[str, Any]) -> str | None:
                     "object_digest",
                     "object_sections",
                 )
+            },
+        )
+    if kind == "record_bundle":
+        records = record.get("records")
+        if not isinstance(records, list):
+            raise RecordValidationError("record bundle records must be an array")
+        return hashed_id(
+            "record-bundle",
+            {
+                "bundle_kind": record["bundle_kind"],
+                "release_id": record["release_id"],
+                "records": [
+                    {
+                        "id": item["id"],
+                        "record_hash": item["record_hash"],
+                    }
+                    for item in records
+                    if isinstance(item, dict)
+                    and isinstance(item.get("id"), str)
+                    and isinstance(item.get("record_hash"), dict)
+                ],
             },
         )
     return None

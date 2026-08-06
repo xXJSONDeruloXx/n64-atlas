@@ -20,7 +20,12 @@ with no network and a deterministic environment, including
 not vary between fresh checkouts. Tool digests are captured after location or
 build and can be promoted to an immutable `pinned_and_capture` list.
 
-An evidence-backed ingest plan names its selected source paths explicitly. When
+An evidence-backed ingest plan names its selected source paths explicitly. A
+recipe may select `inventory` scope to record all mechanically discoverable
+boundaries and compilation metadata without materializing per-unit assembly,
+source extracts, or exact proof envelopes. `evidence` and `gold` selections are
+bounded follow-up populations; they are the only places where detailed proof
+artifacts should be materialized. When
 an upstream object layout does not mirror its source path, the recipe records
 explicit `sample_object_paths` source-to-object mappings and, when needed, an
 `object_source_mappings` path transform. Atlas never guesses that relationship

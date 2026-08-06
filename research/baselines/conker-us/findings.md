@@ -247,6 +247,13 @@ handling. They are not yet imported as gold units because the generic Atlas
 ingestor does not yet have evidence-backed Conker image transforms, profile
 resolution, dependency closure, or target-only/assembly binding semantics.
 
+The recipe now declares the bounded `inventory` ingest scope. Once the
+recipe-specific image mappings are implemented, that scope will publish only
+release/image/TU/unit-boundary/profile/relocation metadata and target hashes.
+Generated assembly, source extracts, and per-unit proof envelopes remain local
+evidence until an explicitly selected unit is promoted to the `evidence` or
+`gold` tier.
+
 ## Objective evidence versus organization
 
 Objective evidence available in this snapshot includes:

@@ -1,4 +1,4 @@
-"""Deterministic full discoverable-baseline ingestion.
+"""Deterministic artifact-backed baseline ingestion.
 
 This module intentionally consumes only the artifacts named by a locked
 recipe and a successful local run manifest.  It does not inspect the current
@@ -18,6 +18,7 @@ from pathlib import Path
 from typing import Any
 
 from n64_atlas.canonical_json import load_json, seal_record, write_canonical
+from n64_atlas.compact import pack_inventory_release
 from n64_atlas.elf import ElfFile, Section, Symbol, function_symbols, read_elf
 from n64_atlas.errors import RecipeError
 from n64_atlas.hashing import digest, hash_file, sha256_bytes
@@ -599,11 +600,74 @@ def _target_only_unit(
     return unit, proof
 
 
+def _inventory_target_only_unit(
+    root: Path,
+    recipe: dict[str, Any],
+    release_id: str,
+    linked_symbol: Symbol,
+    linked_section: Section,
+    image: ImageInfo,
+    linked_target: bytes,
+) -> dict[str, Any]:
+    """Write only objective target metadata for an inventory-only symbol."""
+
+    image_offset = image.section_offset + linked_symbol.value - linked_section.address
+    unit = _record(
+        "unit",
+        {
+            "unit_kind": "assembly_function",
+            "release_id": release_id,
+            "image_id": image.record["id"],
+            "image_offset": image_offset,
+            "byte_length": linked_symbol.size,
+            "target_byte_sha256": sha256_bytes(linked_target),
+            "vram_range": {
+                "start": linked_symbol.value,
+                "end": linked_symbol.value + linked_symbol.size,
+            },
+            "boundary_evidence": [
+                {
+                    "kind": "elf_symbol",
+                    "reference": f"linked-ELF:{linked_section.name}#{linked_symbol.name}",
+                    "confidence": "high",
+                }
+            ],
+            "isa": "mips-r4300",
+            "endianness": "big",
+            "aliases": [
+                {
+                    "value": linked_symbol.name,
+                    "kind": "symbol",
+                    "source": "linked-ELF",
+                    "confidence": "high",
+                }
+            ],
+            "relocation_refs": [],
+            "proof_refs": [],
+            "relation_refs": [],
+            "source_quality": "not_assessed",
+        },
+        _provenance(recipe, "linked-ELF", "Target-only linked symbol in inventory scope."),
+    )
+    locator = f"{image_offset:08x}-{linked_symbol.size:08x}"
+    unit_path = (
+        f"corpus/n64/releases/sha256/{recipe['release']['expected_normalized_sha256'][:2]}"
+        f"/{recipe['release']['expected_normalized_sha256']}/units/{image.record['id'].split(':')[-1]}"
+        f"/{locator}/unit.json"
+    )
+    _write(root, unit_path, unit)
+    return unit
+
+
 def ingest_full_baseline(
     root: Path, recipe: dict[str, Any], manifest: dict[str, Any], run_id: str
 ) -> dict[str, Any]:
     if manifest.get("status") != "success":
         raise RecipeError("baseline ingest requires a successful run")
+    scope = recipe.get("ingest", {}).get("scope")
+    if scope not in {"full_discoverable", "inventory"}:
+        raise RecipeError(f"unsupported full-ingest scope: {scope}")
+    inventory_scope = scope == "inventory"
     artifacts = _artifacts(root, recipe, manifest)
     if not artifacts.normalized_rom.is_file():
         raise RecipeError("normalized ROM cache is unavailable for ingestion")
@@ -795,7 +859,20 @@ def ingest_full_baseline(
                     object_digest,
                 )
                 relocation_records.append(relocation_record)
-        relocation_refs = [record["id"] for record in relocation_records]
+        detailed_relocation_refs = [record["id"] for record in relocation_records]
+        relocation_refs = [] if inventory_scope else detailed_relocation_refs
+        relocation_summary = {
+            "total": len(relocation_records),
+            "verified": sum(
+                record["verification_status"] == "verified" for record in relocation_records
+            ),
+            "unresolved": sum(
+                record["verification_status"] != "verified" for record in relocation_records
+            ),
+            "by_type": dict(
+                sorted(Counter(record["relocation_type"] for record in relocation_records).items())
+            ),
+        }
         table: dict[str, Any] | None = None
         if image is not None:
             table = _record(
@@ -804,6 +881,7 @@ def ingest_full_baseline(
                     "image_id": image.record["id"],
                     "relocation_refs": relocation_refs,
                     "object_digest": object_digest,
+                    "summary": relocation_summary,
                     "evidence_source": [
                         f"upstream-object:{object_path}",
                         f"upstream-artifact:{recipe['artifacts'][1]['path']}",
@@ -854,13 +932,15 @@ def ingest_full_baseline(
             f"corpus/n64/releases/sha256/{release_sha[:2]}/{release_sha}/translation-units/"
             f"{translation_unit['id'].split(':')[-1]}"
         )
-        _write_source_manifest(root, tu_rel, source_artifact, closure, source_file)
-        for relocation_record in relocation_records:
-            _write(
-                root,
-                f"{tu_rel}/relocations/{relocation_record['id'].split(':')[-1]}.json",
-                relocation_record,
-            )
+        if not inventory_scope:
+            _write_source_manifest(root, tu_rel, source_artifact, closure, source_file)
+        if not inventory_scope:
+            for relocation_record in relocation_records:
+                _write(
+                    root,
+                    f"{tu_rel}/relocations/{relocation_record['id'].split(':')[-1]}.json",
+                    relocation_record,
+                )
         if table is not None:
             _write(root, f"{tu_rel}/relocation-tables/{table['id'].split(':')[-1]}.json", table)
         compile_record = _record(
@@ -908,7 +988,7 @@ def ingest_full_baseline(
             }
         )
 
-    bodies = _disassembly_bodies(recipe, image_cache)
+    bodies = {} if inventory_scope else _disassembly_bodies(recipe, image_cache)
     proof_status: Counter[str] = Counter()
     source_extraction_failures = 0
     unit_records: dict[tuple[int, int, int], tuple[dict[str, Any], dict[str, Any]]] = {}
@@ -917,6 +997,9 @@ def ingest_full_baseline(
         translation_unit = evidence["translation_unit"]
         image = evidence["image"]
         if image is None:
+            if inventory_scope:
+                _write(root, f"{evidence['tu_rel']}/translation-unit.json", translation_unit)
+                continue
             checks = {
                 "target_bytes": _check("not_run", "No linked target range exists for this object."),
                 "object_text": _check("not_run", "Object is not linked into the captured image."),
@@ -985,8 +1068,13 @@ def ingest_full_baseline(
             if range_key in unit_records:
                 continue
             function_rel = (
-                f"{evidence['tu_rel']}/units/{function_image.record['id'].split(':')[-1]}/"
-                f"{image_offset:08x}-{function.size:08x}"
+                f"corpus/n64/releases/sha256/{release_sha[:2]}/{release_sha}/units/"
+                f"{function_image.record['id'].split(':')[-1]}/{image_offset:08x}-{function.size:08x}"
+                if inventory_scope
+                else (
+                    f"{evidence['tu_rel']}/units/{function_image.record['id'].split(':')[-1]}/"
+                    f"{image_offset:08x}-{function.size:08x}"
+                )
             )
             intersecting = tuple(
                 record
@@ -994,12 +1082,16 @@ def ingest_full_baseline(
                 if record["location"]["section"] == (function.section_name or ".text")
                 and object_offset <= record["location"]["offset"] < object_offset + function.size
             )
-            definition = _source_definition(
-                function.name,
-                evidence["source_path"],
-                evidence["closure"],
-                source_cache,
-                source_range_cache,
+            definition = (
+                None
+                if inventory_scope
+                else _source_definition(
+                    function.name,
+                    evidence["source_path"],
+                    evidence["closure"],
+                    source_cache,
+                    source_range_cache,
+                )
             )
             unit_fields: dict[str, Any] = {
                 "unit_kind": "function",
@@ -1046,10 +1138,18 @@ def ingest_full_baseline(
                         if (symbol.section_index, symbol.value, symbol.size) == range_key
                     )
                 ],
-                "relocation_refs": [record["id"] for record in intersecting],
+                "relocation_refs": (
+                    [] if inventory_scope else [record["id"] for record in intersecting]
+                ),
                 "proof_refs": [],
                 "relation_refs": [],
-                "source_quality": "observations_only" if definition is None else "maintainable",
+                "source_quality": (
+                    "not_assessed"
+                    if inventory_scope
+                    else "observations_only"
+                    if definition is None
+                    else "maintainable"
+                ),
             }
             source_extract = ""
             if definition is not None:
@@ -1066,6 +1166,10 @@ def ingest_full_baseline(
                     f"Object and linked ELF boundary for {function.name}.",
                 ),
             )
+            if inventory_scope:
+                _write(root, f"{function_rel}/unit.json", unit)
+                contained_ids.append(unit["id"])
+                continue
             if definition is not None:
                 source_extract, _ = _render_source_extract(
                     unit["id"],
@@ -1202,6 +1306,9 @@ def ingest_full_baseline(
             contained_ids.append(unit["id"])
             unit_records[range_key] = (unit, proof)
         translation_unit["contained_unit_ids"] = sorted(contained_ids)
+        if inventory_scope:
+            _write(root, f"{evidence['tu_rel']}/translation-unit.json", translation_unit)
+            continue
         exact_units = [
             unit_records[(item[1].section_index, item[1].value, item[1].size)]
             for item in evidence["exact"]
@@ -1321,19 +1428,30 @@ def ingest_full_baseline(
             linked_symbol.value - linked_section.address,
             linked_symbol.size,
         )
-        unit, proof = _target_only_unit(
-            root,
-            recipe,
-            manifest,
-            release_id,
-            release_sha,
-            linked_symbol,
-            linked_section,
-            image,
-            linked_target,
-            bodies,
-        )
-        proof_status[proof["status"]] += 1
+        if inventory_scope:
+            _inventory_target_only_unit(
+                root,
+                recipe,
+                release_id,
+                linked_symbol,
+                linked_section,
+                image,
+                linked_target,
+            )
+        else:
+            unit, proof = _target_only_unit(
+                root,
+                recipe,
+                manifest,
+                release_id,
+                release_sha,
+                linked_symbol,
+                linked_section,
+                image,
+                linked_target,
+                bodies,
+            )
+            proof_status[proof["status"]] += 1
         target_only_count += 1
 
     release_proof = _proof(
@@ -1380,11 +1498,20 @@ def ingest_full_baseline(
             f"corpus/n64/releases/sha256/{release_sha[:2]}/{release_sha}/images/{image.record['id'].split(':')[-1]}/image.json",
             {key: value for key, value in image.record.items() if not key.startswith("_atlas_")},
         )
+    packed_inventory: dict[str, Any] | None = None
+    if inventory_scope:
+        packed_inventory = pack_inventory_release(
+            root,
+            release_root,
+            release_id,
+            f"recipe:{recipe['id']}:inventory",
+        )
     stats = {
         "status": "success",
         "run_id": run_id,
         "release_id": release_id,
-        "scope": "full_discoverable",
+        "scope": scope,
+        "packed_inventory": packed_inventory,
         "translation_units_discoverable": translation_units_discoverable,
         "translation_units_ingested": len(evidence_by_object),
         # The inventory includes both object-backed function symbols and
@@ -1408,6 +1535,15 @@ def ingest_full_baseline(
         "source_closure": dict(source_closure),
         "proof_status": dict(proof_status),
         "obstacles": [
+            *(
+                [
+                    "Inventory scope records objective boundaries and hashes only; "
+                    "object, relocation, source-policy, and linked-image proof checks "
+                    "are intentionally deferred to selected evidence units."
+                ]
+                if inventory_scope
+                else []
+            ),
             (
                 f"{object_function_unlinked} object function symbols are not represented "
                 "in linked output and remain inventory-only."

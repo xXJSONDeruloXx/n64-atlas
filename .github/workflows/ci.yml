@@ -3,12 +3,15 @@ name: ci
 on:
   push:
   pull_request:
+  schedule:
+    - cron: "17 3 * * *"
+  workflow_dispatch:
 
 permissions:
   contents: read
 
 jobs:
-  checks:
+  fast-checks:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -34,7 +37,22 @@ jobs:
       - name: Schema meta-validation
         run: |
           uv run python -c "from pathlib import Path; from n64_atlas.schemas import load_schema_set; load_schema_set(Path('.')); print('schema meta-validation: passed')"
-      - name: Schema and corpus validation
-        run: uv run n64-atlas validate .
       - name: Forbidden-file and secret scan
         run: uv run python scripts/check_hygiene.py
+
+  full-corpus-validation:
+    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch' || github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install locked uv
+        run: python -m pip install uv==0.10.9
+      - name: Sync locked dependencies
+        run: uv sync --locked --extra dev
+      - name: Full schema and corpus validation
+        run: uv run n64-atlas validate --full .
+      - name: Rebuild relational index
+        run: uv run n64-atlas index build

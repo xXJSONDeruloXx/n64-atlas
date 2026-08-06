@@ -153,6 +153,42 @@
           "$ref": "urn:n64-atlas:schema:v1:common#/$defs/sha256",
           "description": "SHA-256 of exact target bytes."
         },
+        "verification_summary": {
+          "additionalProperties": false,
+          "description": "Compact derived proof-state vector when the full proof envelope is local-only.",
+          "properties": {
+            "checks": {
+              "additionalProperties": {
+                "additionalProperties": false,
+                "properties": {
+                  "status": {
+                    "enum": ["pass", "fail", "not_run", "not_applicable"],
+                    "type": "string"
+                  }
+                },
+                "required": ["status"],
+                "type": "object"
+              },
+              "description": "Independent check states copied from a proof attestation.",
+              "type": "object"
+            },
+            "proof_record_hash": {
+              "$ref": "urn:n64-atlas:schema:v1:common#/$defs/digest",
+              "description": "Hash of the detailed local-only proof envelope."
+            },
+            "required_checks": {
+              "description": "Checks required by the proof profile.",
+              "items": {"type": "string"},
+              "type": "array"
+            },
+            "status": {
+              "enum": ["verified_exact", "failed", "incomplete"],
+              "type": "string"
+            }
+          },
+          "required": ["status", "required_checks", "checks"],
+          "type": "object"
+        },
         "translation_unit_id": {
           "description": "Containing translation unit when source-bound.",
           "pattern": "^translation-unit:sha256:[0-9a-f]{64}$",

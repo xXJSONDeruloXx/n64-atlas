@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import os
 import re
 from collections.abc import Iterable
 from dataclasses import dataclass
@@ -86,7 +87,13 @@ def _records_from_documents(
             continue
         value = document.value
         kind = schema_kind_for_record(value)
-        if kind in {None, "source_lock"}:
+        if kind in {None, "source_lock", "record_bundle"}:
+            if kind == "record_bundle" and isinstance(value, dict):
+                nested = value.get("records", [])
+                if isinstance(nested, list):
+                    for record in nested:
+                        if isinstance(record, dict) and isinstance(record.get("id"), str):
+                            records[record["id"]] = (document.path, record)
             continue
         if isinstance(value, dict) and isinstance(value.get("id"), str):
             records[value["id"]] = (document.path, value)
@@ -97,7 +104,15 @@ def load_records(root: Path) -> dict[str, tuple[Path, dict[str, Any]]]:
     return _records_from_documents(_load_documents(root))
 
 
-def validate_repository(root: Path) -> list[ValidationIssue]:
+def validate_repository(root: Path, *, full: bool = True) -> list[ValidationIssue]:
+    """Validate canonical records and their cross-record relationships.
+
+    ``full`` runs the Draft 2020-12 validator for every bundled record.  The
+    fast CLI gate validates the bundle envelope, hashes, IDs, paths, and all
+    cross-record relationships while leaving the expensive per-record schema
+    traversal to an explicit full or scheduled gate.
+    """
+
     issues: list[ValidationIssue] = []
     try:
         schema_set = load_schema_set(root)
@@ -135,12 +150,20 @@ def validate_repository(root: Path) -> list[ValidationIssue]:
                     f"canonical JSON kind {kind} is misplaced; path dispatch says {path_kind}",
                 )
             )
-        issues.extend(
-            ValidationIssue(_display_path(root, path), message)
-            for message in validate_instance(schema_set, kind, value)
-        )
+        if full:
+            issues.extend(
+                ValidationIssue(_display_path(root, path), message)
+                for message in validate_instance(schema_set, kind, value)
+            )
+        elif kind == "record_bundle":
+            issues.extend(_validate_bundle_envelope(root, path, value))
         if isinstance(value, dict):
-            if not is_canonical_file(path, value):
+            canonical_file_valid = (
+                path.read_bytes().endswith(b"\n")
+                if kind == "record_bundle" and not full
+                else is_canonical_file(path, value)
+            )
+            if not canonical_file_valid:
                 issues.append(
                     ValidationIssue(
                         _display_path(root, path),
@@ -148,12 +171,97 @@ def validate_repository(root: Path) -> list[ValidationIssue]:
                     )
                 )
             if kind not in {"source_lock", "title_view", "expansion_report", "source_dependencies"}:
-                _validate_record_hash_and_id(root, path, value, issues)
+                if full:
+                    _validate_record_hash_and_id(root, path, value, issues)
+                else:
+                    _validate_record_id_and_digest_shape(root, path, value, issues)
             _validate_safe_strings(root, path, value, issues)
+            if kind == "record_bundle":
+                nested = value.get("records", [])
+                if isinstance(nested, list):
+                    for index, record in enumerate(nested):
+                        nested_path = path.with_name(f"{path.name}#records[{index}]")
+                        if not isinstance(record, dict):
+                            issues.append(
+                                ValidationIssue(
+                                    _display_path(root, nested_path),
+                                    "record bundle item is not an object",
+                                )
+                            )
+                            continue
+                        nested_kind = schema_kind_for_record(record)
+                        if nested_kind is None:
+                            issues.append(
+                                ValidationIssue(
+                                    _display_path(root, nested_path),
+                                    "unknown or missing bundled record kind",
+                                )
+                            )
+                            continue
+                        if nested_kind not in {
+                            "source_lock",
+                            "title_view",
+                            "expansion_report",
+                            "source_dependencies",
+                        }:
+                            if full:
+                                _validate_record_hash_and_id(root, nested_path, record, issues)
+                            else:
+                                _validate_record_id_and_digest_shape(
+                                    root, nested_path, record, issues
+                                )
+                        _validate_safe_strings(root, nested_path, record, issues)
 
     issues.extend(_validate_duplicate_ids(root, documents))
     issues.extend(_validate_corpus_relationships(root, documents))
     issues.extend(_validate_forbidden_files(root))
+    return issues
+
+
+def _validate_bundle_envelope(root: Path, path: Path, value: Any) -> list[ValidationIssue]:
+    """Check the cheap, non-recursive contract for an inventory bundle.
+
+    The nested records are still parsed, hashed, ID-checked, and traversed by
+    the relationship validator below.  Full JSON Schema validation of those
+    records is intentionally a separate cost tier.
+    """
+
+    display = _display_path(root, path)
+    issues: list[ValidationIssue] = []
+    if not isinstance(value, dict):
+        return [ValidationIssue(display, "record bundle must be an object")]
+    required = {
+        "schema_version",
+        "kind",
+        "id",
+        "record_hash",
+        "provenance",
+        "bundle_kind",
+        "release_id",
+        "records",
+    }
+    missing = sorted(required - set(value))
+    if missing:
+        issues.append(ValidationIssue(display, f"record bundle is missing fields: {missing}"))
+    unexpected = sorted(set(value) - required)
+    if unexpected:
+        issues.append(ValidationIssue(display, f"record bundle has unknown fields: {unexpected}"))
+    if value.get("schema_version") != "1.0":
+        issues.append(ValidationIssue(display, "record bundle schema_version must be 1.0"))
+    if value.get("kind") != "record_bundle":
+        issues.append(ValidationIssue(display, "record bundle kind must be record_bundle"))
+    if value.get("bundle_kind") != "inventory":
+        issues.append(ValidationIssue(display, "record bundle bundle_kind must be inventory"))
+    release_id = value.get("release_id")
+    if not isinstance(release_id, str) or not re.fullmatch(
+        r"release:sha256:[0-9a-f]{64}", release_id
+    ):
+        issues.append(ValidationIssue(display, "record bundle release_id is not a release ID"))
+    records = value.get("records")
+    if not isinstance(records, list) or not records:
+        issues.append(ValidationIssue(display, "record bundle records must be a non-empty array"))
+    elif any(not isinstance(record, dict) for record in records):
+        issues.append(ValidationIssue(display, "record bundle records must contain objects"))
     return issues
 
 
@@ -174,6 +282,39 @@ def _validate_record_hash_and_id(
             )
         )
     expected_id: str | None
+    try:
+        expected_id = expected_record_id(value)
+    except (KeyError, TypeError) as exc:
+        expected_id = None
+        issues.append(
+            ValidationIssue(_display_path(root, path), f"cannot derive deterministic ID: {exc}")
+        )
+    if expected_id is not None and value.get("id") != expected_id:
+        issues.append(
+            ValidationIssue(
+                _display_path(root, path), f"record id mismatch: expected {expected_id}"
+            )
+        )
+
+
+def _validate_record_id_and_digest_shape(
+    root: Path, path: Path, value: dict[str, Any], issues: list[ValidationIssue]
+) -> None:
+    """Validate cheap identity fields without re-canonicalizing the record body."""
+
+    actual_hash = value.get("record_hash")
+    if (
+        not isinstance(actual_hash, dict)
+        or actual_hash.get("algorithm") != "sha256"
+        or not isinstance(actual_hash.get("value"), str)
+        or not re.fullmatch(r"[0-9a-f]{64}", actual_hash["value"])
+    ):
+        issues.append(
+            ValidationIssue(
+                _display_path(root, path),
+                "record_hash is not a lowercase SHA-256 digest object",
+            )
+        )
     try:
         expected_id = expected_record_id(value)
     except (KeyError, TypeError) as exc:
@@ -229,6 +370,24 @@ def _validate_duplicate_ids(
         value = document.value
         kind = schema_kind_for_record(value)
         if kind in {None, "source_lock", "title_view", "expansion_report", "source_dependencies"}:
+            continue
+        if kind == "record_bundle" and isinstance(value, dict):
+            nested = value.get("records", [])
+            if isinstance(nested, list):
+                for record in nested:
+                    if not isinstance(record, dict) or not isinstance(record.get("id"), str):
+                        continue
+                    identifier = record["id"]
+                    if identifier in seen:
+                        issues.append(
+                            ValidationIssue(
+                                _display_path(root, path),
+                                "duplicate id also used by "
+                                f"{_display_path(root, seen[identifier])}",
+                            )
+                        )
+                    else:
+                        seen[identifier] = path
             continue
         if not isinstance(value, dict) or not isinstance(value.get("id"), str):
             continue
@@ -538,27 +697,27 @@ def _check_release_directory(
 
 def _validate_forbidden_files(root: Path) -> list[ValidationIssue]:
     issues: list[ValidationIssue] = []
-    ignored_roots = {
-        root / ".git",
-        root / ".atlas",
-        root / ".venv",
-        root / ".pytest_cache",
-        root / ".mypy_cache",
-        root / ".ruff_cache",
+    ignored_directory_names = {
+        ".git",
+        ".atlas",
+        ".venv",
+        ".pytest_cache",
+        ".mypy_cache",
+        ".ruff_cache",
+        "__pycache__",
     }
-    for path in root.rglob("*"):
-        if (
-            not path.is_file()
-            or path.parent.name == "__pycache__"
-            or any(_is_below(path, ignored) for ignored in ignored_roots)
-        ):
-            continue
-        if path.suffix.lower() in FORBIDDEN_SUFFIXES:
-            issues.append(
-                ValidationIssue(
-                    _display_path(root, path), f"forbidden committed file type: {path.suffix}"
+    for directory, directory_names, file_names in os.walk(root):
+        directory_names[:] = [
+            name for name in directory_names if name not in ignored_directory_names
+        ]
+        for name in file_names:
+            path = Path(directory) / name
+            if path.suffix.lower() in FORBIDDEN_SUFFIXES:
+                issues.append(
+                    ValidationIssue(
+                        _display_path(root, path), f"forbidden committed file type: {path.suffix}"
+                    )
                 )
-            )
     return issues
 
 

@@ -9,8 +9,17 @@ from collections.abc import Sequence
 from pathlib import Path
 from typing import Any
 
+from n64_atlas.compact import pack_inventory_release
 from n64_atlas.corpus import find_unit, load_records, unit_locator, validate_repository
 from n64_atlas.errors import AtlasError
+from n64_atlas.index import IndexError as CorpusIndexError
+from n64_atlas.index import (
+    build_index,
+    query_profiles,
+    query_relocation_tables,
+    query_translation_units,
+    query_units,
+)
 from n64_atlas.proofs import verify_proof_file
 from n64_atlas.recipes import baseline_build, baseline_ingest, baseline_lock, recipe_context
 from n64_atlas.rom import inspect_rom
@@ -25,6 +34,17 @@ def _parser() -> argparse.ArgumentParser:
     validate = subcommands.add_parser("validate", help="validate schemas and canonical records")
     validate.add_argument(
         "path", nargs="?", type=Path, help="explicit Atlas repository root (defaults to cwd)"
+    )
+    validation_mode = validate.add_mutually_exclusive_group()
+    validation_mode.add_argument(
+        "--full",
+        action="store_true",
+        help="run Draft 2020-12 validation for every record (release/nightly gate)",
+    )
+    validation_mode.add_argument(
+        "--fast",
+        action="store_true",
+        help="run the structural and relationship gate without recursive bundle schemas",
     )
 
     rom = subcommands.add_parser("rom", help="inspect a local ROM without altering it")
@@ -59,6 +79,63 @@ def _parser() -> argparse.ArgumentParser:
     )
     show.add_argument("unit_id")
 
+    index = subcommands.add_parser("index", help="build a local relational research index")
+    index_sub = index.add_subparsers(dest="index_command", required=True)
+    index_build = index_sub.add_parser("build", help="build the ignored SQLite index")
+    index_build.add_argument(
+        "--output", type=Path, default=Path(".atlas/cache/index.sqlite"), dest="index_path"
+    )
+
+    query = subcommands.add_parser("query", help="query the local relational research index")
+    query_sub = query.add_subparsers(dest="query_command", required=True)
+    query_units_parser = query_sub.add_parser("units", help="find units by evidence dimensions")
+    query_units_parser.add_argument(
+        "--database", type=Path, default=Path(".atlas/cache/index.sqlite")
+    )
+    query_units_parser.add_argument("--release", dest="release_id")
+    query_units_parser.add_argument("--image", dest="image_id")
+    query_units_parser.add_argument("--compiler-profile", dest="compiler_profile_id")
+    query_units_parser.add_argument("--status", choices=("verified_exact", "failed", "incomplete"))
+    query_units_parser.add_argument("--target-sha256")
+    query_units_parser.add_argument("--limit", type=int, default=100)
+    query_profiles_parser = query_sub.add_parser("profiles", help="summarize compiler profiles")
+    query_profiles_parser.add_argument(
+        "--database", type=Path, default=Path(".atlas/cache/index.sqlite")
+    )
+    query_profiles_parser.add_argument("--limit", type=int, default=100)
+    query_tu_parser = query_sub.add_parser(
+        "translation-units", help="find source/object compilation units"
+    )
+    query_tu_parser.add_argument("--database", type=Path, default=Path(".atlas/cache/index.sqlite"))
+    query_tu_parser.add_argument("--release", dest="release_id")
+    query_tu_parser.add_argument("--image", dest="image_id")
+    query_tu_parser.add_argument("--compiler-profile", dest="compiler_profile_id")
+    query_tu_parser.add_argument(
+        "--link-status", choices=("linked", "partially_linked", "not_linked")
+    )
+    query_tu_parser.add_argument("--limit", type=int, default=100)
+    query_relocation_parser = query_sub.add_parser(
+        "relocation-tables", help="find object-level relocation summaries"
+    )
+    query_relocation_parser.add_argument(
+        "--database", type=Path, default=Path(".atlas/cache/index.sqlite")
+    )
+    query_relocation_parser.add_argument("--image", dest="image_id")
+    query_relocation_parser.add_argument("--unresolved-only", action="store_true")
+    query_relocation_parser.add_argument("--limit", type=int, default=100)
+
+    corpus = subcommands.add_parser("corpus", help="maintain compact canonical corpus storage")
+    corpus_sub = corpus.add_subparsers(dest="corpus_command", required=True)
+    compact = corpus_sub.add_parser(
+        "compact", help="pack one release's generated inventory records into inventory.json"
+    )
+    compact.add_argument("release_id")
+    compact.add_argument(
+        "--drop-standalone-units",
+        action="store_true",
+        help="remove standalone unit directories; use only when no gold evidence is there",
+    )
+
     return parser
 
 
@@ -66,13 +143,14 @@ def _print_json(value: Any) -> None:
     print(json.dumps(value, ensure_ascii=False, indent=2, sort_keys=True))
 
 
-def _command_validate(root: Path) -> int:
-    issues = validate_repository(root)
+def _command_validate(root: Path, *, full: bool) -> int:
+    issues = validate_repository(root, full=full)
     if issues:
         for issue in issues:
             print(f"{issue.path}: {issue.message}", file=sys.stderr)
         return 1
-    print("n64-atlas validate: zero errors")
+    mode = "full" if full else "fast"
+    print(f"n64-atlas validate ({mode}): zero errors")
     return 0
 
 
@@ -144,6 +222,80 @@ def _command_unit_show(root: Path, identifier: str) -> int:
     return 0
 
 
+def _local_path(root: Path, path: Path) -> Path:
+    return path if path.is_absolute() else root / path
+
+
+def _command_index_build(root: Path, output: Path) -> int:
+    _print_json(build_index(root, _local_path(root, output)))
+    return 0
+
+
+def _command_query_units(root: Path, args: argparse.Namespace) -> int:
+    _print_json(
+        query_units(
+            _local_path(root, args.database),
+            release_id=args.release_id,
+            image_id=args.image_id,
+            compiler_profile_id=args.compiler_profile_id,
+            status=args.status,
+            target_sha256=args.target_sha256,
+            limit=args.limit,
+        )
+    )
+    return 0
+
+
+def _command_query_profiles(root: Path, args: argparse.Namespace) -> int:
+    _print_json(query_profiles(_local_path(root, args.database), args.limit))
+    return 0
+
+
+def _command_query_translation_units(root: Path, args: argparse.Namespace) -> int:
+    _print_json(
+        query_translation_units(
+            _local_path(root, args.database),
+            release_id=args.release_id,
+            image_id=args.image_id,
+            compiler_profile_id=args.compiler_profile_id,
+            link_status=args.link_status,
+            limit=args.limit,
+        )
+    )
+    return 0
+
+
+def _command_query_relocation_tables(root: Path, args: argparse.Namespace) -> int:
+    _print_json(
+        query_relocation_tables(
+            _local_path(root, args.database),
+            image_id=args.image_id,
+            unresolved_only=args.unresolved_only,
+            limit=args.limit,
+        )
+    )
+    return 0
+
+
+def _command_corpus_compact(root: Path, release_identifier: str, drop_standalone: bool) -> int:
+    prefix = "release:sha256:"
+    if not release_identifier.startswith(prefix) or len(release_identifier) != len(prefix) + 64:
+        raise CorpusIndexError("compact requires a full release:sha256:<64 lowercase hex> ID")
+    release_sha = release_identifier[len(prefix) :]
+    if any(character not in "0123456789abcdef" for character in release_sha):
+        raise CorpusIndexError("compact requires a lowercase release SHA-256")
+    release_root = root / "corpus" / "n64" / "releases" / "sha256" / release_sha[:2] / release_sha
+    return_value = pack_inventory_release(
+        root,
+        release_root,
+        release_identifier,
+        "n64-atlas corpus compact command",
+        preserve_gold_units=not drop_standalone,
+    )
+    _print_json(return_value)
+    return 0
+
+
 def _record_value(
     records: dict[str, tuple[Path, dict[str, Any]]], identifier: Any
 ) -> dict[str, Any]:
@@ -158,7 +310,10 @@ def main(argv: Sequence[str] | None = None) -> int:
     root = Path.cwd()
     try:
         if args.command == "validate":
-            return _command_validate(args.path.resolve() if args.path else root)
+            return _command_validate(
+                args.path.resolve() if args.path else root,
+                full=args.full,
+            )
         if args.command == "rom" and args.rom_command == "inspect":
             return _command_rom_inspect(root, args.rom_path.resolve(), args.as_json)
         if args.command == "baseline":
@@ -185,7 +340,19 @@ def main(argv: Sequence[str] | None = None) -> int:
             return 0 if result["status"] in {"pass", "not_available"} else 1
         if args.command == "unit" and args.unit_command == "show":
             return _command_unit_show(root, args.unit_id)
-    except (AtlasError, KeyError, OSError, ValueError) as exc:
+        if args.command == "index" and args.index_command == "build":
+            return _command_index_build(root, args.index_path)
+        if args.command == "query" and args.query_command == "units":
+            return _command_query_units(root, args)
+        if args.command == "query" and args.query_command == "profiles":
+            return _command_query_profiles(root, args)
+        if args.command == "query" and args.query_command == "translation-units":
+            return _command_query_translation_units(root, args)
+        if args.command == "query" and args.query_command == "relocation-tables":
+            return _command_query_relocation_tables(root, args)
+        if args.command == "corpus" and args.corpus_command == "compact":
+            return _command_corpus_compact(root, args.release_id, args.drop_standalone_units)
+    except (AtlasError, CorpusIndexError, KeyError, OSError, ValueError) as exc:
         print(f"n64-atlas: {exc}", file=sys.stderr)
         return 2
     return 2
