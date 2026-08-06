@@ -15,8 +15,12 @@ records independent states for:
 
 Each state is `pass`, `fail`, `not_run`, or `not_applicable`. A profile declares
 which checks are required; only all-required-pass can produce
-`verified_exact`. A candidate with matching instruction bytes but a different
-relocation target fails relocation verification.
+`verified_exact`. A `failed` proof preserves at least one executed failed
+required check and a failure detail. An `incomplete` proof preserves missing or
+unavailable required evidence without claiming an exactness failure. A
+`not_applicable` state is valid only when the declared profile permits it. A
+candidate with matching instruction bytes but a different relocation target
+fails relocation verification.
 
 The source policy rejects inline assembly, raw target-code inclusion, direct
 instruction-byte injection, candidate-specific post-build patching, and

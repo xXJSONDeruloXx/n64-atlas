@@ -42,6 +42,7 @@ def recipe_context(root: Path, recipe_path: str | Path) -> RecipeContext:
     if errors:
         raise RecipeError("invalid recipe: " + "; ".join(errors))
     _verify_sealed_recipe(value)
+    _validate_tool_contract(value)
     return RecipeContext(root, path, value)
 
 
@@ -88,6 +89,34 @@ def _resolve_declared_ref(recipe: dict[str, Any]) -> str:
         )
     assert resolved is not None
     return resolved
+
+
+def _validate_tool_contract(recipe: dict[str, Any]) -> None:
+    command_names = {
+        command["executable"]
+        for phase in ("setup", "extraction", "build", "verify")
+        for command in recipe["commands"][phase]
+    }
+    requirements = set(recipe["tool_requirements"])
+    missing = sorted(command_names - requirements)
+    if missing:
+        raise RecipeError(
+            "recipe commands invoke tools missing from tool_requirements: " + ", ".join(missing)
+        )
+    if recipe["tool_digest_policy"] == "pinned_and_capture" and not recipe["tool_digests"]:
+        raise RecipeError("pinned_and_capture recipes must declare tool_digests")
+    if recipe["tool_digest_policy"] == "pinned_and_capture":
+        pinned = {
+            entry["label"]
+            for entry in recipe["tool_digests"]
+            if isinstance(entry, dict) and isinstance(entry.get("label"), str)
+        }
+        missing_pins = sorted(requirements - pinned)
+        if missing_pins:
+            raise RecipeError(
+                "pinned_and_capture recipe lacks digests for required tools: "
+                + ", ".join(missing_pins)
+            )
 
 
 def _checkout(recipe: dict[str, Any]) -> Path:
@@ -353,6 +382,7 @@ def _locate_tools(recipe: dict[str, Any]) -> list[dict[str, Any]]:
 
 def _capture_checkout_tools(recipe: dict[str, Any], checkout: Path) -> list[dict[str, Any]]:
     captured: list[dict[str, Any]] = []
+    seen: set[str] = set()
     for value in recipe.get("tool_capture_paths", []):
         root = checkout / repository_relative(value)
         if not root.exists():
@@ -365,6 +395,9 @@ def _capture_checkout_tools(recipe: dict[str, Any], checkout: Path) -> list[dict
             if not mode & (stat.S_IXUSR | stat.S_IXGRP | stat.S_IXOTH):
                 continue
             relative = path.relative_to(checkout).as_posix()
+            if relative in seen:
+                continue
+            seen.add(relative)
             captured.append(
                 {
                     "name": f"checkout:{relative}",
@@ -372,18 +405,29 @@ def _capture_checkout_tools(recipe: dict[str, Any], checkout: Path) -> list[dict
                     "digest": digest("sha256", hash_file(path)),
                 }
             )
-    return captured
+    return sorted(captured, key=lambda item: item["name"])
 
 
 def _assert_pinned_tool_digests(recipe: dict[str, Any], tools: list[dict[str, Any]]) -> None:
-    expected = {
-        entry["label"]: entry["digest"]
-        for entry in recipe.get("tool_digests", [])
-        if isinstance(entry, dict) and isinstance(entry.get("label"), str)
-    }
+    expected: dict[str, Any] = {}
+    for entry in recipe.get("tool_digests", []):
+        if not isinstance(entry, dict) or not isinstance(entry.get("label"), str):
+            continue
+        label = entry["label"]
+        value = entry["digest"]
+        if label in expected and expected[label] != value:
+            raise RecipeError(f"recipe has conflicting pinned tool digests for {label}")
+        expected[label] = value
+    if recipe.get("tool_digest_policy") == "pinned_and_capture" and not expected:
+        raise RecipeError("pinned_and_capture recipes must declare tool_digests")
     if not expected:
         return
     actual = {entry["name"]: entry["digest"] for entry in tools}
+    missing_required = sorted(set(recipe.get("tool_requirements", [])) - actual.keys())
+    if missing_required:
+        raise RecipeError(
+            "captured tool manifest is missing required tools: " + ", ".join(missing_required)
+        )
     for label, digest_value in expected.items():
         if actual.get(label) != digest_value:
             raise RecipeError(f"pinned tool digest mismatch for {label}")
@@ -487,7 +531,6 @@ def baseline_build(context: RecipeContext, rom_path: Path) -> dict[str, Any]:
     }
     checkout: Path | None = None
     try:
-        _resolve_declared_ref(context.record)
         checkout = _checkout(context.record)
         expected_lock = load_json(_source_lock_path(context))
         actual_lock = build_source_lock(context.record, checkout)
@@ -501,12 +544,17 @@ def baseline_build(context: RecipeContext, rom_path: Path) -> dict[str, Any]:
         manifest["tools"] = _locate_tools(context.record)
         normalized_cache = (context.root / normalized_cache_path).resolve()
         upstream_name = context.record["rom_input"]["upstream_filename"]
-        rom_link = checkout / upstream_name
+        rom_link = checkout / repository_relative(upstream_name)
         rom_link.parent.mkdir(parents=True, exist_ok=True)
+        if rom_link.exists() or rom_link.is_symlink():
+            rom_link.unlink()
         if _is_container_recipe(context.record):
             rom_link.symlink_to(Path("/atlas-input") / upstream_name)
+            host_rom_digest: str | None = None
         else:
-            rom_link.symlink_to(normalized_cache)
+            shutil.copyfile(normalized_cache, rom_link)
+            rom_link.chmod(stat.S_IRUSR | stat.S_IRGRP | stat.S_IROTH)
+            host_rom_digest = hash_file(rom_link)
         environment = _deterministic_environment()
         command_index = 0
         for phase in ("setup", "extraction", "build", "verify"):
@@ -534,6 +582,10 @@ def baseline_build(context: RecipeContext, rom_path: Path) -> dict[str, Any]:
                     raise RecipeError(
                         f"recipe command failed in phase {phase}: {_command_text(command)}"
                     )
+                if host_rom_digest is not None and hash_file(rom_link) != host_rom_digest:
+                    raise RecipeError("upstream build modified its private read-only ROM input")
+        if hash_file(rom_path) != info.raw_sha256:
+            raise RecipeError("baseline build modified the original ROM input")
         manifest["tools"].extend(_capture_checkout_tools(context.record, checkout))
         _assert_pinned_tool_digests(context.record, manifest["tools"])
         artifact_cache_root = atlas_cache(context.root) / "runs" / run_id / "artifacts"

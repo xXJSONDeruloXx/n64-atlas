@@ -95,6 +95,9 @@ aliases or provenance only.
   method and evidence are available.
 - This is a four-translation-unit vertical slice, not complete SM64 coverage.
   The remaining objects and boundaries have not been canonically ingested.
+- The selected translation units now have complete dependency-closure records;
+  the closure digest, ordered dependency artifact IDs, forced includes, and
+  generated headers are included in their translation-unit identities.
 - Source-quality observations remain separate from mechanical matching and must
   not rewrite historically matching source.
 
@@ -104,8 +107,10 @@ Atlas ran the immutable snapshot in a fresh disposable checkout inside Docker
 image `n64-atlas-matching-linux:20260806` with image ID
 `sha256:ed6303c20a4478193b8857d6f8c63841ec48493f0c21b41b47586eb4cfb9327a`,
 platform `linux/amd64`, no network, and `SOURCE_DATE_EPOCH=0`. The final pinned
-recipe is `recipe:sha256:aca15e9af36ce3bc34b7c28f526a26115c1165fffa65e89ae7979070829baf23`.
-Run `run-17ce077343c6-73d14eb55a63` completed setup, extraction, matching build,
+recipe is `recipe:sha256:1c8e839ee6865dd3b54b5db076acd8233908c06c2466aaf8151e38cc52de9d07`,
+with record hash
+`52625b483f946ba5be0a9398a0fa832860317bed4cc95ab62db3a998cf310e9c`.
+Run `run-17ce077343c6-881004948862` completed setup, extraction, matching build,
 and upstream verification. Its rebuilt ROM is SHA-256
 `17ce077343c6133f8c9f2d6d6d9a4ab62c8cd2aa57c40aea1f490b4c8bb21d91` and matches
 the supplied normalized bytes byte-for-byte; the upstream SHA-1 is
@@ -126,17 +131,17 @@ linked ELF symbols. The sample covers ordinary game code, SDK/library code, a
 non-default profile, and external relocations:
 
 - `src/game/mario.c` / `set_mario_animation`: image
-  `image:sha256:e004bb24eda4dffd33ad3069f80ecfa9776579e4a53c1f4c57729f2ae270eeaa`,
+  `image:sha256:dd01352945e1e0ff2eb62018c7cc2db11eafa1eee82a4ff93412028d46a4b4`,
   image offset `43448`, profile
   `toolchain-profile:sha256:5201f49137e776f40d327ca246fb3712ce0683deaee910277a4da5244c66aa0d`,
   one relocation.
 - `src/engine/math_util.c` / `vec3f_normalize`: image
-  `image:sha256:d11e2248e9df5eb3a6a39dd050fe72b8641fe362103884417cb7d6cf565ea495`,
+  `image:sha256:60b119409574c2affc7a95f3dab8d1f58711bac08f175a75ec00a10207d20899`,
   image offset `1472`, profile
   `toolchain-profile:sha256:5201f49137e776f40d327ca246fb3712ce0683deaee910277a4da5244c66aa0d`,
   one relocation.
-- `lib/src/osCreateThread.c` / `osCreateThread`: the library image above at
-  image `image:sha256:e004bb24eda4dffd33ad3069f80ecfa9776579e4a53c1f4c57729f2ae270eeaa`,
+- `lib/src/osCreateThread.c` / `osCreateThread`: image
+  `image:sha256:dd01352945e1e0ff2eb62018c7cc2db11eafa1eee82a4ff93412028d46a4b4`,
   image offset `902832`, profile
   `toolchain-profile:sha256:400623b3270b857715d68eda643988afc46efa4b3896094355a757dfe5963d58`,
   eight relocations.
@@ -153,17 +158,17 @@ and source-policy checks passing in its proof; object data is explicitly
 The current generated unit and proof IDs are:
 
 - `set_mario_animation`: unit
-  `unit:sha256:f7622140f75da0727ac6f7d7dc51aa51a63a2d09de8831170ed35dfc7eb2be29`,
-  proof `proof:sha256:3fbfdac03804a3cbd8785ec0959c8207294b8ecb1a6dfe613c026ba4b09f2eb5`;
+  `unit:sha256:5d2b7913200d73d6428a7e12950bb4d64aa6c1ad846dadca8dc20a938701873a`,
+  proof `proof:sha256:ca1b8f26d748eb86113ce0282854a4647f7aead7c498d546c3725c48c616229a`;
 - `vec3f_normalize`: unit
-  `unit:sha256:e96f4803b8d4709f1cd3b692f64957e56d7aa3b1140ebad286a11412d007730f`,
-  proof `proof:sha256:7104bb7934c2895255c80e50d27020cbc589ccfa792f6327eee59caea1414d92`;
+  `unit:sha256:3b3864b0f5f745443c3dede9afbe295c9550794df8871b5ee26b3043d8c68571`,
+  proof `proof:sha256:a5664ac0e681eee3643a7b24b4ed2c936bc29586941ec4808f1e2af41ddf9629`;
 - `osCreateThread`: unit
-  `unit:sha256:a1f2a80ce1ad5bf05d3d4f3763d6c7799faf54a847ff9b0546e04676f2f12162`,
-  proof `proof:sha256:9408deda7f9457289303af096d1daf8d8bfd3212622c7e3019cba168c28bc1d4`;
+  `unit:sha256:d2020c3445412248d94dfae20b36ad987e384688c3c3027a7dc4c37532cd2ac3`,
+  proof `proof:sha256:5f7c6f3c24c3b124e1d398e8b69a98db3ec29d26a306cfae9f61a7e59e69443b`;
 - `cosf`: unit
-  `unit:sha256:3a41df1aaa2d740733fbb033773a862df584d75c66c2d5188178cedc45c57fdc`,
-  proof `proof:sha256:4ba9347bdf234189a5cbafa343a2285b1a74f0c5ec632b82e5c28e681db8124a`.
+  `unit:sha256:af1fa8359063820df2764929219b52fd6e53572a94be8ed64dd09759f4fef012`,
+  proof `proof:sha256:8dcbddcbbcbc2f0d9b5ecd810634250b292f0b2142c241b91530047763355d46`.
 
 ## Local execution evidence
 

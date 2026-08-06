@@ -28,3 +28,31 @@ def test_recipe_accepts_explicit_source_to_object_mapping() -> None:
         "source": "src/lib/ultra/libc/string.c",
         "object": "build/ntsc-final/lib/ultra/libc/string.o",
     }
+
+
+def test_unit_can_be_target_bound_without_source_binding() -> None:
+    schema_set = load_schema_set(Path.cwd())
+    unit = {
+        "schema_version": "1.0",
+        "id": "unit:sha256:" + "0" * 64,
+        "record_hash": {"algorithm": "sha256", "value": "1" * 64},
+        "provenance": [{"kind": "synthetic", "source": "fixture", "confidence": "high"}],
+        "kind": "unit",
+        "unit_kind": "assembly_function",
+        "release_id": "release:sha256:" + "2" * 64,
+        "image_id": "image:sha256:" + "3" * 64,
+        "image_offset": 0,
+        "byte_length": 4,
+        "target_byte_sha256": "4" * 64,
+        "boundary_evidence": [
+            {"kind": "section_range", "reference": "synthetic-section", "confidence": "high"}
+        ],
+        "isa": "mips-r4300",
+        "endianness": "big",
+        "aliases": [],
+        "relocation_refs": [],
+        "proof_refs": [],
+        "relation_refs": [],
+        "source_quality": "not_assessed",
+    }
+    assert validate_instance(schema_set, "unit", unit) == []

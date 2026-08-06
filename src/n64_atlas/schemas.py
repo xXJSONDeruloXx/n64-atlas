@@ -38,6 +38,28 @@ SCHEMA_FILENAMES = {
     "source_dependencies": "source-dependencies.schema.json",
 }
 
+RECORD_KIND_TO_SCHEMA_KIND = {
+    "title": "title",
+    "release": "release",
+    "transform": "transform",
+    "image": "image",
+    "tool": "tool",
+    "toolchain_profile": "toolchain_profile",
+    "source_artifact": "source_artifact",
+    "translation_unit": "translation_unit",
+    "unit": "unit",
+    "relocation": "relocation",
+    "relocation_table": "relocation_table",
+    "relation": "relation",
+    "baseline_recipe": "baseline_recipe",
+    "proof": "proof",
+    "compile_manifest": "compile_manifest",
+    "source_lock": "source_lock",
+    "title_view": "title_view",
+    "expansion_report": "expansion_report",
+    "source_dependencies": "source_dependencies",
+}
+
 
 @dataclass(frozen=True)
 class SchemaSet:
@@ -123,6 +145,17 @@ def schema_kind_for_path(path: Path) -> str | None:
     if name.endswith(".json") and ({"proof", "proofs"} & set(path.parts)):
         return "proof"
     return None
+
+
+def schema_kind_for_record(value: Any) -> str | None:
+    """Resolve a document's validator from its declared kind, not its path."""
+
+    if not isinstance(value, dict):
+        return None
+    kind = value.get("kind")
+    if not isinstance(kind, str):
+        return None
+    return RECORD_KIND_TO_SCHEMA_KIND.get(kind)
 
 
 def validate_instance(schema_set: SchemaSet, kind: str, value: JsonValue) -> list[str]:

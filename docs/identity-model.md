@@ -13,6 +13,18 @@ hashes release, image, image offset, byte length, unit kind, and exact target
 byte digest. VRAM addresses, ROM offsets, symbols, paths, names, and region
 labels are useful metadata but never replace those objective identities.
 
+Translation-unit identity also includes the ordered dependency-artifact IDs,
+the dependency-closure digest, compiler profile, source order, object section
+ranges, and exact object digest. This prevents the same primary source and
+profile from hiding a materially different header or generated-input context.
+Proof identity includes its execution-defining recipe hash, commands,
+deterministic environment, inputs, outputs, checks, and declared status.
+
+Raw input observations such as the supplied file's byte order and raw digest
+belong to the ignored local run manifest. They do not belong in `release.json`,
+because the same normalized release must have one canonical record regardless
+of whether it was supplied as Z64, V64, or N64 input.
+
 Numbers are JSON integers, hashes are lower-case hexadecimal digest objects,
 and paths are repository-relative POSIX paths. Canonical records omit unknown
 optional values rather than encoding guesses as `null` or empty strings.

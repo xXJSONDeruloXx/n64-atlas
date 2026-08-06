@@ -122,9 +122,12 @@ def expected_record_id(record: dict[str, Any]) -> str | None:
                     "release_id",
                     "image_id",
                     "primary_source_artifact_id",
+                    "dependency_artifact_ids",
+                    "dependency_closure_digest",
                     "compiler_profile_id",
                     "source_order",
                     "object_sections",
+                    "object_digest",
                 )
             },
         )
@@ -171,24 +174,30 @@ def expected_record_id(record: dict[str, Any]) -> str | None:
             "relation", {key: record[key] for key in ("subject_id", "predicate", "object_id")}
         )
     if kind == "proof":
+        identity = {
+            key: record.get(key)
+            for key in (
+                "subject_id",
+                "subject_kind",
+                "verification_profile_id",
+                "required_checks",
+                "allowed_not_applicable_checks",
+                "input_hashes",
+                "source_artifact_hashes",
+                "tool_hashes",
+                "recipe_id",
+                "recipe_record_hash",
+                "commands",
+                "environment",
+                "output_hashes",
+                "checks",
+                "status",
+                "failure_detail",
+            )
+        }
         return hashed_id(
             "proof",
-            {
-                key: record[key]
-                for key in (
-                    "subject_id",
-                    "subject_kind",
-                    "verification_profile_id",
-                    "required_checks",
-                    "input_hashes",
-                    "source_artifact_hashes",
-                    "tool_hashes",
-                    "recipe_id",
-                    "output_hashes",
-                    "checks",
-                    "status",
-                )
-            },
+            identity,
         )
     if kind == "compile_manifest":
         return hashed_id(
@@ -198,6 +207,7 @@ def expected_record_id(record: dict[str, Any]) -> str | None:
                 for key in (
                     "translation_unit_id",
                     "source_artifact_hashes",
+                    "dependency_closure_digest",
                     "compiler_profile_id",
                     "object_digest",
                     "object_sections",

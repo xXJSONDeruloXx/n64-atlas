@@ -51,6 +51,23 @@
           ],
           "type": "object"
         },
+        "allowed_not_applicable_checks": {
+          "description": "Checks that this verification profile explicitly permits to be not applicable.",
+          "items": {
+            "enum": [
+              "target_bytes",
+              "object_text",
+              "object_data",
+              "relocations",
+              "linked_image",
+              "rom",
+              "source_policy"
+            ],
+            "type": "string"
+          },
+          "type": "array",
+          "uniqueItems": true
+        },
         "commands": {
           "description": "Commands producing evidence.",
           "items": {
@@ -165,6 +182,7 @@
         "subject_kind",
         "verification_profile_id",
         "required_checks",
+        "allowed_not_applicable_checks",
         "input_hashes",
         "source_artifact_hashes",
         "tool_hashes",
@@ -177,6 +195,23 @@
         "status"
       ],
       "type": "object"
+    },
+    {
+      "if": {
+        "properties": {
+          "status": {
+            "const": "failed"
+          }
+        },
+        "required": [
+          "status"
+        ]
+      },
+      "then": {
+        "required": [
+          "failure_detail"
+        ]
+      }
     }
   ],
   "description": "A multidimensional verification result for a unit, translation unit, image, or release.",

@@ -22,35 +22,6 @@
           ],
           "type": "string"
         },
-        "byte_order_normalization": {
-          "additionalProperties": false,
-          "description": "How the canonical byte stream was obtained.",
-          "properties": {
-            "input_order": {
-              "description": "Detected input byte order.",
-              "enum": [
-                "big-endian",
-                "byte-swapped",
-                "little-endian"
-              ],
-              "type": "string"
-            },
-            "method": {
-              "description": "Deterministic normalization operation.",
-              "enum": [
-                "identity",
-                "swap-pairs",
-                "reverse-words"
-              ],
-              "type": "string"
-            }
-          },
-          "required": [
-            "input_order",
-            "method"
-          ],
-          "type": "object"
-        },
         "cic": {
           "additionalProperties": false,
           "description": "Optional mechanically established CIC information.",
@@ -185,11 +156,6 @@
           },
           "type": "array"
         },
-        "raw_size": {
-          "description": "Supplied raw input size.",
-          "minimum": 64,
-          "type": "integer"
-        },
         "region": {
           "description": "Descriptive release region.",
           "minLength": 1,
@@ -209,10 +175,8 @@
       "required": [
         "kind",
         "normalized_rom_sha256",
-        "raw_size",
         "normalized_size",
         "header",
-        "byte_order_normalization",
         "legacy_upstream_digest",
         "title_id",
         "region",

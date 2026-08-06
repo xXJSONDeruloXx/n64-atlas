@@ -9,7 +9,7 @@ from collections.abc import Sequence
 from pathlib import Path
 from typing import Any
 
-from n64_atlas.corpus import find_unit, load_records, validate_repository
+from n64_atlas.corpus import find_unit, load_records, unit_locator, validate_repository
 from n64_atlas.errors import AtlasError
 from n64_atlas.proofs import verify_proof_file
 from n64_atlas.recipes import baseline_build, baseline_ingest, baseline_lock, recipe_context
@@ -54,7 +54,9 @@ def _parser() -> argparse.ArgumentParser:
 
     unit = subcommands.add_parser("unit", help="inspect a canonical code unit")
     unit_sub = unit.add_subparsers(dest="unit_command", required=True)
-    show = unit_sub.add_parser("show", help="show a unit by ID or deterministic locator")
+    show = unit_sub.add_parser(
+        "show", help="show a unit by ID, release/image-scoped locator, or legacy short locator"
+    )
     show.add_argument("unit_id")
 
     return parser
@@ -128,6 +130,7 @@ def _command_unit_show(root: Path, identifier: str) -> int:
     _print_json(
         {
             "record_path": path.relative_to(root).as_posix(),
+            "locator": unit_locator(unit),
             "unit": unit,
             "release": release,
             "image": image,

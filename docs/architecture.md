@@ -39,3 +39,7 @@ immutable recipe -> fresh checkout -> exact build/verify -> local run manifest
 The ingest boundary is deliberate: no record is inferred from a filename,
 symbol, Make target, or guessed upstream convention. A missing artifact is an
 ingestion failure or an explicitly unresolved assertion.
+
+Canonical JSON is dispatched by its declared `kind` first. Repository paths
+then constrain where that kind may be stored; a JSON file with an unknown kind
+or an invalid placement is a validation error rather than an ignored file.

@@ -20,6 +20,7 @@ CHECK_NAMES = (
     "rom",
     "source_policy",
 )
+CHECK_STATUSES = {"pass", "fail", "not_run", "not_applicable"}
 FORBIDDEN_PATTERNS = (
     re.compile(r"\b(?:__asm__|asm)\b"),
     re.compile(r"\bGLOBAL_ASM\b"),
@@ -37,19 +38,59 @@ def validate_proof_semantics(proof: dict[str, Any]) -> list[str]:
     errors: list[str] = []
     required = proof.get("required_checks", [])
     checks = proof.get("checks", {})
+    if not isinstance(required, list):
+        return ["required_checks must be an array"]
+    if not isinstance(checks, dict):
+        return ["checks must be an object"]
+    allowed_value = proof.get("allowed_not_applicable_checks", [])
+    if not isinstance(allowed_value, list):
+        errors.append("allowed_not_applicable_checks must be an array")
+        allowed_value = []
+    allowed_not_applicable = {
+        value for value in allowed_value if isinstance(value, str) and value in CHECK_NAMES
+    }
+    for value in allowed_value:
+        if not isinstance(value, str) or value not in CHECK_NAMES:
+            errors.append(f"unknown allowed not_applicable check: {value}")
     for check in required:
-        if check not in CHECK_NAMES:
+        if not isinstance(check, str) or check not in CHECK_NAMES:
             errors.append(f"unknown required check: {check}")
-        elif checks.get(check, {}).get("status") != "pass":
-            errors.append(f"required check is not pass: {check}")
-    if proof.get("status") == "verified_exact" and errors:
-        errors.append("verified_exact requires every required check to pass")
-    if proof.get("status") == "verified_exact" and any(
-        checks.get(name, {}).get("status") not in {"pass", "not_applicable"}
-        for name in CHECK_NAMES
-        if name in required
-    ):
-        errors.append("verified_exact contains a non-passing required check")
+            continue
+        state = checks.get(check)
+        if not isinstance(state, dict) or state.get("status") not in CHECK_STATUSES:
+            errors.append(f"required check has no valid status: {check}")
+        elif state["status"] == "not_applicable" and check not in allowed_not_applicable:
+            errors.append(f"not_applicable is not permitted by the verification profile: {check}")
+
+    failed = [
+        check
+        for check in required
+        if isinstance(checks.get(check), dict) and checks[check].get("status") == "fail"
+    ]
+    not_run = [
+        check
+        for check in required
+        if isinstance(checks.get(check), dict) and checks[check].get("status") == "not_run"
+    ]
+    status = proof.get("status")
+    if status == "verified_exact":
+        if any(
+            not isinstance(checks.get(check), dict) or checks[check].get("status") != "pass"
+            for check in required
+        ):
+            errors.append("verified_exact requires every required check to pass")
+    elif status == "failed":
+        if not failed:
+            errors.append("failed proof requires at least one failed required check")
+        if not isinstance(proof.get("failure_detail"), str) or not proof["failure_detail"].strip():
+            errors.append("failed proof requires failure_detail")
+    elif status == "incomplete":
+        if failed:
+            errors.append("incomplete proof cannot contain a failed required check")
+        if not not_run:
+            errors.append("incomplete proof requires at least one not_run required check")
+    else:
+        errors.append(f"unknown proof status: {status}")
     return errors
 
 

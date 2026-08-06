@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import re
+import shlex
 import shutil
 import struct
 import subprocess
@@ -12,7 +13,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, cast
 
-from n64_atlas.canonical_json import load_json, seal_record, write_canonical
+from n64_atlas.canonical_json import canonical_bytes, load_json, seal_record, write_canonical
 from n64_atlas.elf import (
     ElfFile,
     Section,
@@ -116,7 +117,12 @@ def _artifacts(root: Path, recipe: dict[str, Any], manifest: dict[str, Any]) -> 
     source_entry = _artifact_entry(manifest, "source")
     source_roots = [_cache_path(root, source_entry)]
     for entry in manifest.get("artifacts", []):
-        if isinstance(entry, dict) and entry.get("kind") == "source_support":
+        if isinstance(entry, dict) and entry.get("kind") in {
+            "source_support",
+            "headers",
+            "generated_headers",
+            "toolchain_headers",
+        }:
             source_roots.append(_cache_path(root, entry))
     extracted_root: Path | None = None
     extracted_entry = next(
@@ -146,6 +152,186 @@ def _source_file(artifacts: ArtifactPaths, source_path: str) -> Path:
         if candidate.is_file():
             return candidate
     raise RecipeError(f"selected source artifact is absent from the run cache: {source_path}")
+
+
+def _artifact_file_map(artifacts: ArtifactPaths) -> dict[str, Path]:
+    mapping: dict[str, Path] = {}
+    for root in artifacts.source_roots:
+        if not root.is_dir():
+            continue
+        for path in sorted(item for item in root.rglob("*") if item.is_file()):
+            relative = path.relative_to(root.parent).as_posix()
+            mapping.setdefault(relative, path)
+    return mapping
+
+
+def _parse_dependency_manifest(path: Path) -> list[str]:
+    text = path.read_text(encoding="utf-8", errors="replace").replace("\\\n", " ")
+    if ":" not in text:
+        raise RecipeError(f"dependency manifest has no target separator: {path}")
+    try:
+        values = shlex.split(text.split(":", 1)[1])
+    except ValueError as exc:
+        raise RecipeError(f"dependency manifest cannot be parsed: {path}: {exc}") from exc
+    # Make dependency manifests begin with the target object.  The target is
+    # not a source input and is normally absent from the captured source roots.
+    # Keeping it would turn every otherwise complete closure into a false
+    # unresolved-input result.  GCC's ``-MP`` mode also emits one phony target
+    # per header; strip that terminal colon and deduplicate the ordered list.
+    result: list[str] = []
+    for value in values[1:]:
+        relative = repository_relative(value.removesuffix(":"))
+        if relative not in result:
+            result.append(relative)
+    return result
+
+
+def _include_directives(text: str) -> list[tuple[str, str]]:
+    pattern = re.compile(r'^\s*#\s*include\s*([<"])([^>"]+)[>"]')
+    return [
+        (match.group(1), match.group(2).strip())
+        for line in text.splitlines()
+        if (match := pattern.match(line)) is not None
+    ]
+
+
+def _dependency_closure(
+    artifacts: ArtifactPaths, source_path: str, source_file: Path, object_file: Path
+) -> dict[str, Any]:
+    file_map = _artifact_file_map(artifacts)
+    dependency_manifest = object_file.with_suffix(".d")
+    dependency_manifest_digest: dict[str, str] | None = None
+    unresolved: list[str] = []
+    dependency_paths: list[str]
+    if dependency_manifest.is_file():
+        dependency_manifest_digest = digest("sha256", hash_file(dependency_manifest))
+        dependency_paths = _parse_dependency_manifest(dependency_manifest)
+    else:
+        dependency_paths = []
+        queue: list[tuple[str, Path]] = [(source_path, source_file)]
+        visited: set[str] = set()
+        while queue:
+            current_name, current_file = queue.pop(0)
+            if current_name in visited:
+                continue
+            visited.add(current_name)
+            text = current_file.read_text(encoding="utf-8", errors="replace")
+            current_parent = Path(current_name).parent
+            for delimiter, include_name in _include_directives(text):
+                candidates: list[str] = []
+                if delimiter == '"':
+                    candidates.append((current_parent / include_name).as_posix())
+                candidates.extend(
+                    (Path(root.name) / include_name).as_posix() for root in artifacts.source_roots
+                )
+                resolved_name = next(
+                    (candidate for candidate in candidates if candidate in file_map), None
+                )
+                if resolved_name is None:
+                    unresolved.append(f"{current_name}:{include_name}")
+                    continue
+                if resolved_name not in dependency_paths and resolved_name != source_path:
+                    dependency_paths.append(resolved_name)
+                    queue.append((resolved_name, file_map[resolved_name]))
+    ordered_paths: list[str] = []
+    seen_paths: set[str] = set()
+    for dependency_path in dependency_paths:
+        if dependency_path == source_path or dependency_path in seen_paths:
+            continue
+        seen_paths.add(dependency_path)
+        if dependency_path not in file_map:
+            unresolved.append(dependency_path)
+            continue
+        ordered_paths.append(dependency_path)
+    dependencies: list[dict[str, Any]] = []
+    for dependency_path in ordered_paths:
+        kind = (
+            "generated_source"
+            if "/generated/" in f"/{dependency_path}/"
+            or dependency_path.endswith((".inc.c", ".inc"))
+            else "header"
+            if dependency_path.endswith((".h", ".hpp"))
+            else "other"
+        )
+        dependencies.append(
+            {
+                "path": dependency_path,
+                "digest": digest("sha256", hash_file(file_map[dependency_path])),
+                "kind": kind,
+            }
+        )
+    generated_headers = [
+        item["path"]
+        for item in dependencies
+        if item["kind"] == "header" and "/generated/" in item["path"]
+    ]
+    identity: dict[str, Any] = {
+        "dependencies": dependencies,
+        "forced_includes": [],
+        "generated_headers": generated_headers,
+        "unresolved_includes": sorted(set(unresolved)),
+    }
+    if dependency_manifest_digest is not None:
+        identity["dependency_manifest_digest"] = dependency_manifest_digest
+    closure_digest = digest("sha256", sha256_bytes(canonical_bytes(identity)))
+    return {
+        "dependencies": dependencies,
+        "dependency_manifest_digest": dependency_manifest_digest,
+        "forced_includes": [],
+        "generated_headers": generated_headers,
+        "unresolved_includes": sorted(set(unresolved)),
+        "dependency_closure_digest": closure_digest,
+        "status": "complete" if not unresolved else "partial",
+        "file_map": file_map,
+    }
+
+
+def _materialize_dependency_artifacts(
+    root: Path, recipe: dict[str, Any], closure: dict[str, Any]
+) -> list[dict[str, Any]]:
+    records: list[dict[str, Any]] = []
+    for entry in closure["dependencies"]:
+        artifact_kind = entry["kind"]
+        artifact = _record(
+            "source_artifact",
+            {
+                "artifact_kind": artifact_kind,
+                "path": "pending",
+                "digest": entry["digest"],
+                "size": closure["file_map"][entry["path"]].stat().st_size,
+                "source_scope": "upstream_snapshot",
+                "aliases": [
+                    {
+                        "value": f"sha256:{entry['digest']['value']}",
+                        "kind": "content_digest",
+                        "source": "source dependency closure",
+                        "confidence": "high",
+                    }
+                ],
+            },
+            _provenance(
+                recipe,
+                "source-dependency",
+                f"Exact captured dependency bytes for {entry['path']}.",
+            ),
+        )
+        extension = {"header": "h", "generated_source": "c", "other": "bin"}[artifact_kind]
+        artifact_root = f"corpus/n64/source-artifacts/{artifact['id'].split(':')[-1]}"
+        artifact_path = f"{artifact_root}/{artifact_kind}.{extension}"
+        artifact["path"] = artifact_path
+        artifact = seal_record(
+            {key: value for key, value in artifact.items() if key != "record_hash"}
+        )
+        _write(root, f"{artifact_root}/artifact.json", artifact)
+        destination = root / repository_relative(artifact_path)
+        destination.parent.mkdir(parents=True, exist_ok=True)
+        source = closure["file_map"][entry["path"]]
+        if destination.exists() and hash_file(destination) != hash_file(source):
+            raise RecipeError(f"dependency artifact collision at {artifact_path}")
+        if not destination.exists():
+            shutil.copyfile(source, destination)
+        records.append(artifact)
+    return records
 
 
 def _object_file(artifacts: ArtifactPaths, object_path: str) -> Path:
@@ -1058,14 +1244,22 @@ def _proof(
     output_hashes: list[dict[str, Any]],
     checks: dict[str, Any],
 ) -> dict[str, Any]:
+    allowed_not_applicable: list[str] = []
     status = (
         "verified_exact" if all(checks[name]["status"] == "pass" for name in required) else "failed"
     )
     fields: dict[str, Any] = {
         "subject_id": subject_id,
         "subject_kind": subject_kind,
-        "verification_profile_id": hashed_id("verification-profile", {"required_checks": required}),
+        "verification_profile_id": hashed_id(
+            "verification-profile",
+            {
+                "required_checks": required,
+                "allowed_not_applicable_checks": allowed_not_applicable,
+            },
+        ),
         "required_checks": required,
+        "allowed_not_applicable_checks": allowed_not_applicable,
         "input_hashes": input_hashes,
         "source_artifact_hashes": source_hashes,
         "tool_hashes": [
@@ -1126,6 +1320,11 @@ def ingest_baseline(
     release = load_json(release_root / "release.json")
     if not isinstance(release, dict):
         raise RecipeError("release record is not an object")
+    # Raw-input observations belong to the local baseline run manifest.  The
+    # canonical release is identified only by its normalized ROM bytes and
+    # must not vary when the same release is supplied in another byte order.
+    release.pop("raw_size", None)
+    release.pop("byte_order_normalization", None)
     generated: list[dict[str, Any]] = []
     selected: list[dict[str, Any]] = []
     for source_order, source_path in enumerate(sample_paths):
@@ -1194,6 +1393,12 @@ def ingest_baseline(
             )
             relocation_records.append(relocation_record)
         relocation_refs = [record["id"] for record in relocation_records]
+        source_bytes = source_file.read_bytes()
+        closure = _dependency_closure(artifacts, source_path, source_file, object_file)
+        dependency_artifacts = _materialize_dependency_artifacts(root, recipe, closure)
+        dependency_artifact_ids = list(
+            dict.fromkeys(artifact["id"] for artifact in dependency_artifacts)
+        )
         table = _record(
             "relocation_table",
             {
@@ -1211,10 +1416,12 @@ def ingest_baseline(
             "release_id": release_id,
             "image_id": image.record["id"],
             "primary_source_artifact_id": "",
-            "dependency_artifact_ids": [],
+            "dependency_artifact_ids": dependency_artifact_ids,
+            "dependency_closure_digest": closure["dependency_closure_digest"],
             "compiler_profile_id": profile["id"],
             "source_order": source_order,
             "object_sections": object_sections,
+            "object_digest": digest("sha256", hash_file(object_file)),
             "relocation_table_ref": table["id"],
             "contained_unit_ids": [],
             "build_proof_refs": [],
@@ -1227,7 +1434,6 @@ def ingest_baseline(
                 }
             ],
         }
-        source_bytes = source_file.read_bytes()
         source_artifact_fields = {
             "artifact_kind": "primary_source",
             "path": "pending/source/primary.c",
@@ -1270,14 +1476,31 @@ def ingest_baseline(
         source_destination = root / repository_relative(source_artifact["path"])
         source_destination.parent.mkdir(parents=True, exist_ok=True)
         shutil.copyfile(source_file, source_destination)
+        dependency_manifest_fields: dict[str, Any] = {
+            "schema_version": "1.0",
+            "kind": "source_dependencies",
+            "primary_source_artifact_id": source_artifact["id"],
+            "dependencies": [
+                {
+                    "path": entry["path"],
+                    "digest": entry["digest"],
+                    "kind": entry["kind"],
+                }
+                for entry in closure["dependencies"]
+            ],
+            "dependency_closure_digest": closure["dependency_closure_digest"],
+            "forced_includes": closure["forced_includes"],
+            "generated_headers": closure["generated_headers"],
+            "status": closure["status"],
+            "unresolved_includes": closure["unresolved_includes"],
+        }
+        if closure["dependency_manifest_digest"] is not None:
+            dependency_manifest_fields["dependency_manifest_digest"] = closure[
+                "dependency_manifest_digest"
+            ]
         write_canonical(
             root / repository_relative(f"{tu_rel}/source/dependencies.json"),
-            {
-                "schema_version": "1.0",
-                "kind": "source_dependencies",
-                "primary_source_artifact_id": source_artifact["id"],
-                "dependencies": [],
-            },
+            dependency_manifest_fields,
         )
         _write(root, f"{tu_rel}/relocation-tables/{table['id'].split(':')[-1]}.json", table)
         for relocation_record in relocation_records:
@@ -1306,9 +1529,15 @@ def ingest_baseline(
         compile_fields = {
             "translation_unit_id": translation_unit["id"],
             "source_artifact_hashes": [
-                {"label": source_artifact["id"], "digest": source_artifact["digest"]}
+                {"label": source_artifact["id"], "digest": source_artifact["digest"]},
+                *[
+                    {"label": artifact["id"], "digest": artifact["digest"]}
+                    for artifact in dependency_artifacts
+                    if artifact["id"] != source_artifact["id"]
+                ],
             ],
             "compiler_profile_id": profile["id"],
+            "dependency_closure_digest": closure["dependency_closure_digest"],
             "object_digest": digest("sha256", hash_file(object_file)),
             "object_sections": compile_section_records,
             "relocation_refs": relocation_refs,
@@ -1479,8 +1708,19 @@ def ingest_baseline(
                 {"label": "target_bytes", "digest": digest("sha256", sha256_bytes(target))},
                 {"label": "object_file", "digest": digest("sha256", hash_file(object_file))},
                 {"label": "image", "digest": image.record["output_digest"]},
+                {
+                    "label": "dependency_closure",
+                    "digest": closure["dependency_closure_digest"],
+                },
             ],
-            [{"label": source_artifact["id"], "digest": source_artifact["digest"]}],
+            [
+                {"label": source_artifact["id"], "digest": source_artifact["digest"]},
+                *[
+                    {"label": artifact["id"], "digest": artifact["digest"]}
+                    for artifact in dependency_artifacts
+                    if artifact["id"] != source_artifact["id"]
+                ],
+            ],
             [
                 {
                     "label": f"path:{function_rel}/target.s",

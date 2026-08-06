@@ -55,7 +55,7 @@ The explicit commands are:
 5. independently normalize and compare `build/ntsc-final/pd.z64` byte for
    byte with the normalized input.
 
-Run `run-4e51142acac6-58d432185724` completed all four phases and reproduced
+Run `run-4e51142acac6-32f19dcb8f9c` completed all four phases and reproduced
 the normalized ROM SHA-256 exactly. Its cached artifact evidence is:
 
 | artifact | size | SHA-256 |
@@ -154,14 +154,14 @@ The four selected translation units satisfy the initial Perfect Dark criteria:
 
 - `string.c` / `memcpy`, image offset `300432`, 44 bytes, IDO 5.3, no
   relocations, proof
-  `proof:sha256:fd30683022342b17bf632ca4d6294e7dcd77afc08e25973d36f1bf091b0b10ef`;
+  `proof:sha256:63cb41af42792f371eb5773748b71b3a7d589ab489b482dd6b270ce63138d94b`;
 - `heap.c` / `alHeapInit`, image offset `191136`, 36 bytes, IDO 7.1, proof
-  `proof:sha256:0a5135dd7ace27494528a091483aec0547bb52c406432ddc15cfb735f5c0f8ab`;
+  `proof:sha256:83af50ad86a16ca4bb9482eb6c7ab211fca8ea193f4aafdddbc7c801bc2ebc77`;
 - `align.c` / `guAlign`, image offset `322336`, 80 bytes, `-O3`, two
   externally resolved relocations, proof
-  `proof:sha256:761e9e8d827c93f9a1315eb26bcddcd4da45b99a937782c215a085225627b131`;
+  `proof:sha256:07ec3f828d1d53ca51fed2dc5c272e6b28872be92489ec398b582853dfb5b0ac`;
 - `ai.c` / `__osAiDeviceBusy`, image offset `331376`, 48 bytes, `-O1`, proof
-  `proof:sha256:3700fe7cf70c80723cec3770d8ea7312ad50a8083121a36c348ac290c34ad860`.
+  `proof:sha256:0d482b52ac1eb574d91eef89b1ef729c1701f2919a1680b38b744e021e1c3f95`.
 
 Every selected unit has independent target-byte, object-text, relocation,
 linked-image, normalized-ROM, and source-policy checks passing. Object data is
@@ -173,6 +173,12 @@ vertical slice, not complete Perfect Dark coverage.
 - CIC identification remains omitted until mechanically established.
 - Complete source-to-object provenance and all translation-unit records still
   require an importer for the upstream build manifests and assembly objects.
+- The selected dependency records are explicitly `partial`: the pinned build
+  artifacts do not expose several IDO/SDK headers, including `gu.h`, `mbi.h`,
+  `ultra64.h`, `os_internal.h`, `rcp.h`, `libaudio.h`, and `ultraerror.h`.
+  These unresolved include names are recorded as evidence rather than guessed
+  source artifacts. The selected object, relocation, linked-image, ROM, and
+  source-policy checks remain independently verified.
 - Full image-level reconciliation for compressed `.lib`, `.data`, and `.game`
   needs a relocation-aware segment record; the current gold proof is limited to
   selected exact linked ranges plus the full normalized-ROM match.

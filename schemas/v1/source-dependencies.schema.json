@@ -36,6 +36,28 @@
       },
       "type": "array"
     },
+    "dependency_closure_digest": {
+      "$ref": "urn:n64-atlas:schema:v1:common#/$defs/digest",
+      "description": "Digest of all dependency, forced-include, generated-header, and unresolved-input facts."
+    },
+    "dependency_manifest_digest": {
+      "$ref": "urn:n64-atlas:schema:v1:common#/$defs/digest",
+      "description": "Digest of the compiler-produced dependency manifest when available."
+    },
+    "forced_includes": {
+      "description": "Ordered forced-include paths used by the compilation context.",
+      "items": {
+        "$ref": "urn:n64-atlas:schema:v1:common#/$defs/path"
+      },
+      "type": "array"
+    },
+    "generated_headers": {
+      "description": "Generated headers present in the dependency closure.",
+      "items": {
+        "$ref": "urn:n64-atlas:schema:v1:common#/$defs/path"
+      },
+      "type": "array"
+    },
     "kind": {
       "const": "source_dependencies",
       "description": "Manifest kind."
@@ -44,6 +66,22 @@
       "description": "Primary source artifact.",
       "pattern": "^source-artifact:sha256:[0-9a-f]{64}$",
       "type": "string"
+    },
+    "status": {
+      "description": "Whether all discovered dependency inputs were mechanically resolved.",
+      "enum": [
+        "complete",
+        "partial"
+      ],
+      "type": "string"
+    },
+    "unresolved_includes": {
+      "description": "Include names or dependency paths that could not be resolved from captured artifacts.",
+      "items": {
+        "minLength": 1,
+        "type": "string"
+      },
+      "type": "array"
     },
     "schema_version": {
       "const": "1.0",
@@ -55,7 +93,12 @@
     "schema_version",
     "kind",
     "primary_source_artifact_id",
-    "dependencies"
+    "dependencies",
+    "dependency_closure_digest",
+    "forced_includes",
+    "generated_headers",
+    "status",
+    "unresolved_includes"
   ],
   "title": "Atlas source dependency manifest",
   "type": "object"

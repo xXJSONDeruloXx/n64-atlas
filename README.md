@@ -20,16 +20,16 @@ bytes. Names and paths are aliases with provenance, never canonical identity.
 
 ## Current MVP
 
-This initial scaffold contains the schema-first identity and proof model,
+This vertical-slice MVP contains the schema-first identity and proof model,
 strict canonical JSON handling, read-only ROM inspection and normalization,
-explicit baseline recipes, local-run manifests, synthetic fixtures, and a CLI.
-The two research records pin the inspected SM64 and Perfect Dark snapshots. In
-the configured local environment, both immutable recipes have completed fresh
-matching builds and full normalized-ROM comparisons. The committed gold corpus
-contains four verified translation units from each release, including
-relocation-aware proofs and a compressed Perfect Dark image. Coverage is
-deliberately partial; this is not autonomous decompilation or full-library
-ingestion.
+explicit immutable baseline recipes, local-run manifests, dependency-closure
+evidence, synthetic fixtures, and a CLI. The two research records pin the
+inspected SM64 and Perfect Dark snapshots. In the configured local environment,
+both recipes have completed fresh matching builds and full normalized-ROM
+comparisons. The committed gold corpus contains four verified translation units
+from each release, including relocation-aware proofs and a compressed Perfect
+Dark image. Coverage is deliberately partial; this is not autonomous
+decompilation or full-library ingestion.
 
 ## Commands
 
@@ -40,7 +40,7 @@ n64-atlas baseline lock RECIPE [--update-lock]
 n64-atlas baseline build RECIPE --rom ROM_PATH
 n64-atlas baseline ingest RECIPE --run RUN_ID
 n64-atlas proof verify PROOF_PATH
-n64-atlas unit show UNIT_ID
+n64-atlas unit show UNIT_ID_OR_RELEASE_IMAGE_LOCATOR
 ```
 
 The two local ROM paths are configured in the ignored `.env` file for this

@@ -12,10 +12,21 @@ from n64_atlas.canonical_json import is_canonical_file, load_json, record_hash
 from n64_atlas.errors import PathSafetyError
 from n64_atlas.ids import expected_record_id
 from n64_atlas.paths import repository_relative
-from n64_atlas.schemas import load_schema_set, schema_kind_for_path, validate_instance
+from n64_atlas.proofs import validate_proof_semantics
+from n64_atlas.schemas import (
+    load_schema_set,
+    schema_kind_for_path,
+    schema_kind_for_record,
+    validate_instance,
+)
 
 ID_RE = re.compile(r"^[a-z][a-z0-9_-]*:sha256:[0-9a-f]{64}$")
 LOCATOR_RE = re.compile(r"^(?P<offset>[0-9a-f]{8})-(?P<size>[0-9a-f]{8})$")
+STABLE_LOCATOR_RE = re.compile(
+    r"^(?P<release>release:sha256:[0-9a-f]{64})/"
+    r"(?P<image>image:sha256:[0-9a-f]{64})/"
+    r"(?P<offset>[0-9a-f]{8})-(?P<size>[0-9a-f]{8})$"
+)
 FORBIDDEN_SUFFIXES = {
     ".z64",
     ".v64",
@@ -52,10 +63,13 @@ def canonical_json_paths(root: Path) -> list[Path]:
 def load_records(root: Path) -> dict[str, tuple[Path, dict[str, Any]]]:
     records: dict[str, tuple[Path, dict[str, Any]]] = {}
     for path in canonical_json_paths(root):
-        kind = schema_kind_for_path(path)
+        try:
+            value = load_json(path)
+        except Exception:
+            continue
+        kind = schema_kind_for_record(value)
         if kind in {None, "source_lock"}:
             continue
-        value = load_json(path)
         if isinstance(value, dict) and isinstance(value.get("id"), str):
             records[value["id"]] = (path, value)
     return records
@@ -69,14 +83,35 @@ def validate_repository(root: Path) -> list[ValidationIssue]:
         return [ValidationIssue("schemas/v1", str(exc))]
 
     for path in canonical_json_paths(root):
-        kind = schema_kind_for_path(path)
-        if kind is None:
-            continue
         try:
             value = load_json(path)
         except Exception as exc:
             issues.append(ValidationIssue(_display_path(root, path), str(exc)))
             continue
+        kind = schema_kind_for_record(value)
+        path_kind = schema_kind_for_path(path)
+        if kind is None:
+            issues.append(
+                ValidationIssue(
+                    _display_path(root, path),
+                    "unknown or missing canonical JSON kind; refusing to skip the document",
+                )
+            )
+            continue
+        if path_kind is None:
+            issues.append(
+                ValidationIssue(
+                    _display_path(root, path),
+                    f"canonical JSON kind {kind} has no permitted repository path",
+                )
+            )
+        elif path_kind != kind:
+            issues.append(
+                ValidationIssue(
+                    _display_path(root, path),
+                    f"canonical JSON kind {kind} is misplaced; path dispatch says {path_kind}",
+                )
+            )
         issues.extend(
             ValidationIssue(_display_path(root, path), message)
             for message in validate_instance(schema_set, kind, value)
@@ -163,10 +198,13 @@ def _validate_duplicate_ids(root: Path) -> list[ValidationIssue]:
     seen: dict[str, Path] = {}
     issues: list[ValidationIssue] = []
     for path in canonical_json_paths(root):
-        kind = schema_kind_for_path(path)
+        try:
+            value = load_json(path)
+        except Exception:
+            continue
+        kind = schema_kind_for_record(value)
         if kind in {None, "source_lock", "title_view", "expansion_report", "source_dependencies"}:
             continue
-        value = load_json(path)
         if not isinstance(value, dict) or not isinstance(value.get("id"), str):
             continue
         identifier = value["id"]
@@ -186,10 +224,11 @@ def _validate_corpus_relationships(root: Path) -> list[ValidationIssue]:
     records = load_records(root)
     issues: list[ValidationIssue] = []
     for path in canonical_json_paths(root):
-        if schema_kind_for_path(path) != "title_view":
+        try:
+            value = load_json(path)
+        except Exception:
             continue
-        value = load_json(path)
-        if not isinstance(value, dict):
+        if schema_kind_for_record(value) != "title_view" or not isinstance(value, dict):
             continue
         for field in ("title_id", "release_id"):
             reference = value.get(field)
@@ -389,24 +428,8 @@ def _validate_corpus_relationships(root: Path) -> list[ValidationIssue]:
                         )
                     )
         elif kind == "proof":
-            required = set(record.get("required_checks", []))
-            checks = record.get("checks", {})
-            for check in required:
-                if checks.get(check, {}).get("status") != "pass":
-                    issues.append(
-                        ValidationIssue(
-                            _display_path(root, path), f"required proof check is not pass: {check}"
-                        )
-                    )
-            if record.get("status") == "verified_exact" and any(
-                checks.get(check, {}).get("status") != "pass" for check in required
-            ):
-                issues.append(
-                    ValidationIssue(
-                        _display_path(root, path),
-                        "verified_exact proof has a non-passing required check",
-                    )
-                )
+            for message in validate_proof_semantics(record):
+                issues.append(ValidationIssue(_display_path(root, path), message))
             subject_id = record.get("subject_id")
             subject = records.get(subject_id) if isinstance(subject_id, str) else None
             if subject and subject[1].get("kind") != record.get("subject_kind"):
@@ -526,10 +549,47 @@ def _display_path(root: Path, path: Path) -> str:
         return str(path)
 
 
+def unit_locator(unit: dict[str, Any]) -> str:
+    release_id = unit.get("release_id")
+    image_id = unit.get("image_id")
+    offset = unit.get("image_offset")
+    length = unit.get("byte_length")
+    if (
+        not isinstance(release_id, str)
+        or not isinstance(image_id, str)
+        or not isinstance(offset, int)
+        or not isinstance(length, int)
+        or offset < 0
+        or length < 1
+    ):
+        raise ValueError("unit does not contain a complete deterministic locator")
+    return f"{release_id}/{image_id}/{offset:08x}-{length:08x}"
+
+
 def find_unit(root: Path, identifier_or_locator: str) -> tuple[Path, dict[str, Any]]:
     records = load_records(root)
     if identifier_or_locator in records and records[identifier_or_locator][1].get("kind") == "unit":
         return records[identifier_or_locator]
+    stable_match = STABLE_LOCATOR_RE.fullmatch(identifier_or_locator)
+    if stable_match:
+        release_id = stable_match.group("release")
+        image_id = stable_match.group("image")
+        offset = int(stable_match.group("offset"), 16)
+        length = int(stable_match.group("size"), 16)
+        matches = [
+            (path, value)
+            for path, value in records.values()
+            if value.get("kind") == "unit"
+            and value.get("release_id") == release_id
+            and value.get("image_id") == image_id
+            and value.get("image_offset") == offset
+            and value.get("byte_length") == length
+        ]
+        if len(matches) == 1:
+            return matches[0]
+        if not matches:
+            raise KeyError(f"unit locator not found: {identifier_or_locator}")
+        raise KeyError(f"unit locator is ambiguous: {identifier_or_locator}")
     locator_match = LOCATOR_RE.fullmatch(identifier_or_locator)
     if locator_match:
         offset = int(locator_match.group("offset"), 16)

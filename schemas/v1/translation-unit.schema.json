@@ -20,6 +20,10 @@
           "pattern": "^toolchain-profile:sha256:[0-9a-f]{64}$",
           "type": "string"
         },
+        "dependency_closure_digest": {
+          "$ref": "urn:n64-atlas:schema:v1:common#/$defs/digest",
+          "description": "Digest of the ordered dependency closure and preprocessing inputs."
+        },
         "contained_unit_ids": {
           "description": "Contained function or assembly-unit IDs.",
           "items": {
@@ -80,6 +84,10 @@
           },
           "type": "array"
         },
+        "object_digest": {
+          "$ref": "urn:n64-atlas:schema:v1:common#/$defs/digest",
+          "description": "Exact resulting object-file digest."
+        },
         "primary_source_artifact_id": {
           "description": "Authoritative primary source artifact.",
           "pattern": "^source-artifact:sha256:[0-9a-f]{64}$",
@@ -114,9 +122,11 @@
         "image_id",
         "primary_source_artifact_id",
         "dependency_artifact_ids",
+        "dependency_closure_digest",
         "compiler_profile_id",
         "source_order",
         "object_sections",
+        "object_digest",
         "relocation_table_ref",
         "contained_unit_ids",
         "build_proof_refs",

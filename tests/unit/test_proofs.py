@@ -42,7 +42,60 @@ def test_non_required_not_applicable_check_is_allowed() -> None:
     checks["target_bytes"] = {"status": "pass"}
     assert (
         validate_proof_semantics(
-            {"status": "incomplete", "required_checks": ["target_bytes"], "checks": checks}
+            {"status": "verified_exact", "required_checks": ["target_bytes"], "checks": checks}
+        )
+        == []
+    )
+
+
+def test_failed_proof_can_preserve_a_truthful_failed_check() -> None:
+    checks = {
+        "target_bytes": {"status": "pass"},
+        "object_text": {"status": "fail", "detail": "relocation target differs"},
+    }
+    assert (
+        validate_proof_semantics(
+            {
+                "status": "failed",
+                "required_checks": ["target_bytes", "object_text"],
+                "checks": checks,
+                "failure_detail": "relocation target differs",
+            }
+        )
+        == []
+    )
+
+
+def test_incomplete_proof_can_preserve_unavailable_evidence() -> None:
+    checks = {
+        "target_bytes": {"status": "pass"},
+        "object_text": {"status": "not_run"},
+    }
+    assert (
+        validate_proof_semantics(
+            {
+                "status": "incomplete",
+                "required_checks": ["target_bytes", "object_text"],
+                "checks": checks,
+            }
+        )
+        == []
+    )
+
+
+def test_allowed_not_applicable_check_is_profile_scoped() -> None:
+    assert (
+        validate_proof_semantics(
+            {
+                "status": "failed",
+                "required_checks": ["target_bytes", "object_text"],
+                "allowed_not_applicable_checks": ["target_bytes"],
+                "checks": {
+                    "target_bytes": {"status": "not_applicable"},
+                    "object_text": {"status": "fail"},
+                },
+                "failure_detail": "object evidence failed",
+            }
         )
         == []
     )

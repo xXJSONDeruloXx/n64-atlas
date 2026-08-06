@@ -1,0 +1,880 @@
+{
+  "allowed_not_applicable_checks": [],
+  "checks": {
+    "linked_image": {
+      "detail": "Linked ELF bytes and image bytes are equal for the target range.",
+      "evidence": [
+        "image:sha256:dd01352945e1e0ff2eb62018c7cc2db11eafa1eee82a4ff93412028d46a4b4b4"
+      ],
+      "status": "pass"
+    },
+    "object_data": {
+      "detail": "Function unit has no independent data section.",
+      "status": "not_applicable"
+    },
+    "object_text": {
+      "detail": "Object text matches after independently masking recorded relocation words.",
+      "evidence": [
+        "upstream-object:build/us/lib/src/osCreateThread.o"
+      ],
+      "status": "pass"
+    },
+    "relocations": {
+      "detail": "Every relocation intersecting the unit resolves to an image offset.",
+      "evidence": [
+        "relocation:sha256:4ad90dbf2594daa36551abd39797e042dd15c661fabb1dbad561c6767542a7a6",
+        "relocation:sha256:cf8dbaf8ac6822b3790a7149271fad9ed5f06e96921354341b1d0e4aa505aacd",
+        "relocation:sha256:8561e8798cb33a3b1c26a9a653906d86062a3682f832ae086fecbb774fdf2c73",
+        "relocation:sha256:c195f51c5eb569b0eaf5d04f66b9faabbf96fe14c4d71f897fff341f2dbae921",
+        "relocation:sha256:04bb964e1f85aeb0e9c15e9e130cb1462da6516e0b86d7fa1378783b433e9cb5",
+        "relocation:sha256:18bbe4de9d6c9cab1095a9b6c20bf177bd210ae1e106c94666249bf18fc66182",
+        "relocation:sha256:f632d68aeab93f5d01a9b1f3f56696c0b9f03215c0e4ab831f75db8bb642cdef",
+        "relocation:sha256:4cb220d7438bb7c30e164fe4df040f31df58763836746dd9bf1ac93415141366"
+      ],
+      "status": "pass"
+    },
+    "rom": {
+      "detail": "The complete rebuilt normalized ROM matches the release identity.",
+      "status": "pass"
+    },
+    "source_policy": {
+      "detail": "Candidate source extract contains no forbidden target-code injection markers.",
+      "status": "pass"
+    },
+    "target_bytes": {
+      "detail": "Target bytes match the exact image range.",
+      "evidence": [
+        "corpus/n64/releases/sha256/17/17ce077343c6133f8c9f2d6d6d9a4ab62c8cd2aa57c40aea1f490b4c8bb21d91/translation-units/425a29bdbe68d401315924ad158f02177bc0394abb05ef27b8ed92e07b3ed533/units/dd01352945e1e0ff2eb62018c7cc2db11eafa1eee82a4ff93412028d46a4b4b4/000dc6b0-00000144/source-extract.c"
+      ],
+      "status": "pass"
+    }
+  },
+  "commands": [
+    {
+      "argv": [
+        "-p",
+        "build/us"
+      ],
+      "executable": "mkdir"
+    },
+    {
+      "argv": [
+        "extract_assets.py",
+        "us"
+      ],
+      "executable": "python3"
+    },
+    {
+      "argv": [
+        "VERSION=us",
+        "TARGET_N64=1",
+        "COMPILER=ido",
+        "USE_QEMU_IRIX=0",
+        "NON_MATCHING=0",
+        "COMPARE=1"
+      ],
+      "executable": "gmake"
+    },
+    {
+      "argv": [
+        "VERSION=us",
+        "TARGET_N64=1",
+        "COMPILER=ido",
+        "USE_QEMU_IRIX=0",
+        "NON_MATCHING=0",
+        "COMPARE=1",
+        "all"
+      ],
+      "executable": "gmake"
+    }
+  ],
+  "environment": {
+    "LANG": "C",
+    "LC_ALL": "C",
+    "PYTHONHASHSEED": "0",
+    "SOURCE_DATE_EPOCH": "0",
+    "TZ": "UTC"
+  },
+  "id": "proof:sha256:5f7c6f3c24c3b124e1d398e8b69a98db3ec29d26a306cfae9f61a7e59e69443b",
+  "input_hashes": [
+    {
+      "digest": {
+        "algorithm": "sha256",
+        "value": "5a5f14195987490214f0386e2274a2e30d54b9f08c2f25bac4cefe1e83c06bca"
+      },
+      "label": "target_bytes"
+    },
+    {
+      "digest": {
+        "algorithm": "sha256",
+        "value": "a06cfc8512edd98a0fdadd8bd01d08223e791e8f7910ec87f5fdacd5791c6c8b"
+      },
+      "label": "object_file"
+    },
+    {
+      "digest": {
+        "algorithm": "sha256",
+        "value": "354ef6c57c0d905abf3b596110e8d9370f30059d8dc199b13c766f04b602d185"
+      },
+      "label": "image"
+    },
+    {
+      "digest": {
+        "algorithm": "sha256",
+        "value": "c8360d251d91591bd71c49cb63f319a1a35f09f6a7553760a02a51bf425cd147"
+      },
+      "label": "dependency_closure"
+    }
+  ],
+  "kind": "proof",
+  "output_hashes": [
+    {
+      "digest": {
+        "algorithm": "sha256",
+        "value": "7171c166f97e53d027c823fb582c4bbf882f45f4827bfdf078bb999dcd06de68"
+      },
+      "label": "path:corpus/n64/releases/sha256/17/17ce077343c6133f8c9f2d6d6d9a4ab62c8cd2aa57c40aea1f490b4c8bb21d91/translation-units/425a29bdbe68d401315924ad158f02177bc0394abb05ef27b8ed92e07b3ed533/units/dd01352945e1e0ff2eb62018c7cc2db11eafa1eee82a4ff93412028d46a4b4b4/000dc6b0-00000144/target.s"
+    },
+    {
+      "digest": {
+        "algorithm": "sha256",
+        "value": "3573736cb08fea59e6e7946f2f1a6ffb9fb0cc1276f48353b99ec06312c4e2d7"
+      },
+      "label": "path:corpus/n64/releases/sha256/17/17ce077343c6133f8c9f2d6d6d9a4ab62c8cd2aa57c40aea1f490b4c8bb21d91/translation-units/425a29bdbe68d401315924ad158f02177bc0394abb05ef27b8ed92e07b3ed533/units/dd01352945e1e0ff2eb62018c7cc2db11eafa1eee82a4ff93412028d46a4b4b4/000dc6b0-00000144/source-extract.c"
+    }
+  ],
+  "provenance": [
+    {
+      "confidence": "high",
+      "detail": "Generated from a successful pinned baseline run.",
+      "kind": "baseline-run",
+      "source": "https://github.com/n64decomp/sm64.git@9921382a68bb0c865e5e45eb594d9c64db59b1af"
+    }
+  ],
+  "recipe_id": "recipe:sha256:1c8e839ee6865dd3b54b5db076acd8233908c06c2466aaf8151e38cc52de9d07",
+  "recipe_record_hash": {
+    "algorithm": "sha256",
+    "value": "52625b483f946ba5be0a9398a0fa832860317bed4cc95ab62db3a998cf310e9c"
+  },
+  "record_hash": {
+    "algorithm": "sha256",
+    "value": "c7889f525976baba0c4c720272de13a0e03fd945168bbc5ac5d5614c15fb918c"
+  },
+  "required_checks": [
+    "target_bytes",
+    "object_text",
+    "relocations",
+    "linked_image",
+    "rom",
+    "source_policy"
+  ],
+  "schema_version": "1.0",
+  "source_artifact_hashes": [
+    {
+      "digest": {
+        "algorithm": "sha256",
+        "value": "f9e6dae708140a6d3c689b2ee72a789ff5df60fd902c3c290cd5b1dbbf0e87c8"
+      },
+      "label": "source-artifact:sha256:370d8fade59abc27796d51c5a25a4fbd8a1e01d62ca95aa90b835c6e62b3a1e3"
+    },
+    {
+      "digest": {
+        "algorithm": "sha256",
+        "value": "102a11c2192e58685756ab196b67730a26f1d758c7544941136c88b9eb6d5517"
+      },
+      "label": "source-artifact:sha256:1154b35a1b972d383a3ee78b208f8fb6830d0ee95f2a017ea59592753472a63c"
+    },
+    {
+      "digest": {
+        "algorithm": "sha256",
+        "value": "6b9c684b1a2cbad18b1f38fc880144032713ec4990dec5b0252efee0edc1a2d9"
+      },
+      "label": "source-artifact:sha256:7058e8e49f57d59d81cf5456bd3b477e0044429c27cd55f6c980135be9010cb3"
+    },
+    {
+      "digest": {
+        "algorithm": "sha256",
+        "value": "e13f7c37cc5ea7cf75a93c4b45c6b96f321d67a70e8cdbfbba0edb7de0c3e226"
+      },
+      "label": "source-artifact:sha256:661e405785fa7e0453ee089befe1106924fb5ef40bc3fa857311706e9fa33a19"
+    },
+    {
+      "digest": {
+        "algorithm": "sha256",
+        "value": "8340d65bb41f531f1dff6e600a1a77d473ed65aa46e1b5d15093ec398c16aa4e"
+      },
+      "label": "source-artifact:sha256:a273a5016e54489cef785bf958d33efe9633c8ca66d6680ea963df891fc12ac1"
+    },
+    {
+      "digest": {
+        "algorithm": "sha256",
+        "value": "953bf8361f5e756010c45dc5f823c12183838bd723ec691a99a9fcf682e0698c"
+      },
+      "label": "source-artifact:sha256:01a8f4eada3c912f7a6134f26cc80115938ddf998055704f431468bd51eba071"
+    },
+    {
+      "digest": {
+        "algorithm": "sha256",
+        "value": "baacf26bb8763a47ca53efd0b8f6b4c7f97cde8700fafc8776160fa346fcdb9f"
+      },
+      "label": "source-artifact:sha256:29cfb4f9316bf560ee040691cbc63a194f8813c6b2d8c8dc6795a220d0f8f738"
+    },
+    {
+      "digest": {
+        "algorithm": "sha256",
+        "value": "a85b9def6f64bf25e6aeb064e1f2626f7b2d4d0ef0821d21844a9eefb19f6e21"
+      },
+      "label": "source-artifact:sha256:a7104854a36d42adf9010d70c69c2d7c49b062f7d5531d948a5d029f8fbef6e4"
+    },
+    {
+      "digest": {
+        "algorithm": "sha256",
+        "value": "a7d3aa34e7c06307aa9889b905d92b8ea4115179d61a9a6368cf3712e0d8b818"
+      },
+      "label": "source-artifact:sha256:3f967d70be0dd9e4b3d63ff34b0383e87ce9c56b6873f652dc6db6afcbacd2bc"
+    },
+    {
+      "digest": {
+        "algorithm": "sha256",
+        "value": "b6d709d8297c59f5585c20102e8ceb3ce703a2c5055daceea55965022754fb84"
+      },
+      "label": "source-artifact:sha256:dd382e1126fea8cb087c2011b6155c12db64208502b9d0fd904452f46be9659c"
+    },
+    {
+      "digest": {
+        "algorithm": "sha256",
+        "value": "7c0ee5cb3a63fd09360a7049c9c640e3504b92537cd9dab9372bf26c88cfc877"
+      },
+      "label": "source-artifact:sha256:433ac3838ae003c0527a9fca38593f1c763d6e1705e967f49d5bd2b59dcd3051"
+    },
+    {
+      "digest": {
+        "algorithm": "sha256",
+        "value": "a290e7914625fd938ef8a8e55958a1a6d8cf73d2be1bd165118a4227ce9629d6"
+      },
+      "label": "source-artifact:sha256:82facb4ec131c4167253da04eb3ad88fe2cf9e11a73ac130a9956b8b88ccabd5"
+    },
+    {
+      "digest": {
+        "algorithm": "sha256",
+        "value": "d4994b218047284e0977aa7d8c871f912df8e2b2b4c53ecc7c5612de66043f53"
+      },
+      "label": "source-artifact:sha256:8141eeb1cf07c0174958d4c4cea3b924337a5c87d03cb5ded395441169711b7a"
+    },
+    {
+      "digest": {
+        "algorithm": "sha256",
+        "value": "9bbb49127e7e2600f6dcceffe4a1d38f31d463327cfa384ce930ddfa63223893"
+      },
+      "label": "source-artifact:sha256:8fdcdbaa50fe9af358553f48f5db79a7d37bbd936e5f9f68dd0222d50ffcd591"
+    },
+    {
+      "digest": {
+        "algorithm": "sha256",
+        "value": "11a40e2ed5ac0867e0423b88d2c474099bfb24a68027ab7d776039c03a4b182d"
+      },
+      "label": "source-artifact:sha256:82979a94533723a08cf5e5fbc4001f4421a5ed693645aab02ae7ee96a194bc58"
+    },
+    {
+      "digest": {
+        "algorithm": "sha256",
+        "value": "32d46ab046d78a685974077e3b1a94b9ae60508399410040839b766418ea6363"
+      },
+      "label": "source-artifact:sha256:51d69d0a64ef969bf8756946f5cdaa1eb4e519e90c068c73328860bcceb928c6"
+    },
+    {
+      "digest": {
+        "algorithm": "sha256",
+        "value": "f219fda3a3b95b97b670b366db1c4081288e3ead5e266439d7bce539cca6741d"
+      },
+      "label": "source-artifact:sha256:a816bc8569715c3d52feed6b0a43262d0a530b4adaae31c8640c1edc7fd9c664"
+    },
+    {
+      "digest": {
+        "algorithm": "sha256",
+        "value": "a4ddc990acb5bf814d3891b80d1423ade933376e125e6f7c0e949e2f96e5e3d6"
+      },
+      "label": "source-artifact:sha256:1af02d63b10598a9ddd1187af1239343563d8c223ae81d0f42034f43797c0675"
+    },
+    {
+      "digest": {
+        "algorithm": "sha256",
+        "value": "d74574979c0a98678bed9fa394353aabc854fa25282e7ad053033554804163b1"
+      },
+      "label": "source-artifact:sha256:2ddf8af291c4345b84bbf30522aafb5c2a97c794422ac31ab388691e8cef71b6"
+    },
+    {
+      "digest": {
+        "algorithm": "sha256",
+        "value": "95b5f49a88f16c75d37c2077499df259d1609794aaa00bfcbe609da21f0d9b82"
+      },
+      "label": "source-artifact:sha256:218446997186974d564f0bb1e03cfd1a8d46afd139e7747533bb56b961db4575"
+    },
+    {
+      "digest": {
+        "algorithm": "sha256",
+        "value": "d688e0566b9d84da4d0e2f6579505e84a0bf8bdeb83ab4aac91edb9a53021a97"
+      },
+      "label": "source-artifact:sha256:07afc466928e853c5fe0bb8fedcd2d776ebddabfb01ca99660f52b5456e16c7e"
+    },
+    {
+      "digest": {
+        "algorithm": "sha256",
+        "value": "7ac0c62911336896e9e8b21267eab977bd70df6fb6430a4562ddfc274abbc975"
+      },
+      "label": "source-artifact:sha256:18354535424f72496c4360a1298144550f02d0461fc7bd587e5c6248762b9bb1"
+    },
+    {
+      "digest": {
+        "algorithm": "sha256",
+        "value": "ee1881885c22beadc6655e41a086413682bc1f78b4726a30937b1878427311d9"
+      },
+      "label": "source-artifact:sha256:675b8fad0f3821e4b3b577a11bc5ce410a046af4320970736d21f02392fea0ef"
+    },
+    {
+      "digest": {
+        "algorithm": "sha256",
+        "value": "46235a1daccb44df5006c23e228262a26dad36e6718f76b9f4683da028be2c02"
+      },
+      "label": "source-artifact:sha256:39298b3c28786169c8ffc4c739b2dcf2f2eec2c4877bca5814f8fc3f1ca3d427"
+    },
+    {
+      "digest": {
+        "algorithm": "sha256",
+        "value": "f1f0f50895c4505c3420674504b7868ff85fe08df42433389deeb407e68c5163"
+      },
+      "label": "source-artifact:sha256:c6d1a64b0ae51cd2b95cc5b73aa077ece3e60704a27edc270e4b0814358eba5b"
+    },
+    {
+      "digest": {
+        "algorithm": "sha256",
+        "value": "005a267a4bae47cf02ee42389fbd272cf1fe06f1bbfd8df848001d181d12ce83"
+      },
+      "label": "source-artifact:sha256:d91f7be1abf2c588b80af5ae9401e334c32b073055ce6d2cdc09a4f43b372481"
+    },
+    {
+      "digest": {
+        "algorithm": "sha256",
+        "value": "a6f95cf4d8e9b3a60fe3b72b49edaab8b08b8c791565a304aef4481b351265e8"
+      },
+      "label": "source-artifact:sha256:2e83cfd2df58737ae3595dac211665adbba321cd0fa6006b71b3f5d5766ae6fc"
+    },
+    {
+      "digest": {
+        "algorithm": "sha256",
+        "value": "933e7fe35c87702a2137b9c575022e18bd72e6ce11d8a44035a7ffbddf71aeb6"
+      },
+      "label": "source-artifact:sha256:86d0b0641f7012c78a2fa6903c72ce7583e197d5f0542560d24ef50ff7c1dd82"
+    },
+    {
+      "digest": {
+        "algorithm": "sha256",
+        "value": "419e0b66c42778b517135901b473047f4baeffca3d81384681a1b82ac3c78caa"
+      },
+      "label": "source-artifact:sha256:1abee0989247abb9234977cfef1adfa95b1c973658b7f9f8ddacd4ef61470862"
+    },
+    {
+      "digest": {
+        "algorithm": "sha256",
+        "value": "7bfac76671dbd91433a0d44e4e00cb6208690eeb98929d88b49717098d522cfc"
+      },
+      "label": "source-artifact:sha256:208eae99bf33218b4ca1471803d6054d9179a21a28ed2636f8e165bab3eda9d0"
+    },
+    {
+      "digest": {
+        "algorithm": "sha256",
+        "value": "e0448f680de4ede4ce11feaf46600da1f9a5b4e52084ff8eecc82972f311a805"
+      },
+      "label": "source-artifact:sha256:711aee1a9fc3b4aa52a98239fa647672f301b94a590f3fd1706915ad59b96833"
+    },
+    {
+      "digest": {
+        "algorithm": "sha256",
+        "value": "dc58bcad48a5a07b4dbdb17f01ab09a8700b510edadb780540e3f6c89f6882d4"
+      },
+      "label": "source-artifact:sha256:0c9e1e2dbcdce70dd2612980772ef1a62e9c950bfc1c81f2ec2de40e461dc165"
+    }
+  ],
+  "status": "verified_exact",
+  "subject_id": "unit:sha256:d2020c3445412248d94dfae20b36ad987e384688c3c3027a7dc4c37532cd2ac3",
+  "subject_kind": "unit",
+  "tool_hashes": [
+    {
+      "digest": {
+        "algorithm": "sha256",
+        "value": "3edd1d7cb90624b62895b2f0b2c185045b92556a35bda3376e30dd95ac0ace46"
+      },
+      "label": "checkout:tools/aifc_decode"
+    },
+    {
+      "digest": {
+        "algorithm": "sha256",
+        "value": "2d79ddbd87a68775819b78eb2727e012093514dabba2c07e0d12454cde9b1899"
+      },
+      "label": "checkout:tools/aiff_extract_codebook"
+    },
+    {
+      "digest": {
+        "algorithm": "sha256",
+        "value": "89bc460c6c89e1a02da5319ee3d6b1142882b59c38b6d6b86dc448ed6fb94308"
+      },
+      "label": "checkout:tools/apply_patch.sh"
+    },
+    {
+      "digest": {
+        "algorithm": "sha256",
+        "value": "b04fe89ff2a3ba8b89d76271d662b0a6ddc066c99908f9da1c1de93b1726df3a"
+      },
+      "label": "checkout:tools/armips"
+    },
+    {
+      "digest": {
+        "algorithm": "sha256",
+        "value": "2c543095802b12fae904e18db8ba28f4e431a9c8d59d8cb0fa5cd9e027f11b6f"
+      },
+      "label": "checkout:tools/assemble_sound.py"
+    },
+    {
+      "digest": {
+        "algorithm": "sha256",
+        "value": "5ea62f23cec528f8cb7a7181173381dd9044c77458333984372c83cb6767fb4a"
+      },
+      "label": "checkout:tools/calc_bss.sh"
+    },
+    {
+      "digest": {
+        "algorithm": "sha256",
+        "value": "036d1ea176e65b95b9860fc8bf8ecd3d418ef7879ac00f5f6097a07620e2275d"
+      },
+      "label": "checkout:tools/clang-tidy.sh"
+    },
+    {
+      "digest": {
+        "algorithm": "sha256",
+        "value": "7b8699fc3ee466f9ad07bd4ba5e14d9a2c60de198a9856377fd3195bf7eb1dd0"
+      },
+      "label": "checkout:tools/create_patch.sh"
+    },
+    {
+      "digest": {
+        "algorithm": "sha256",
+        "value": "086fb26b768d4b5a411ab64cf5b7fc7b76181d1c1dbb5a47be47bdde7b918245"
+      },
+      "label": "checkout:tools/demo_data_converter.py"
+    },
+    {
+      "digest": {
+        "algorithm": "sha256",
+        "value": "41576f1e604f227e68fe751e7d0ebe7414810b09190b9b04230c96ce34f88134"
+      },
+      "label": "checkout:tools/disassemble_sound.py"
+    },
+    {
+      "digest": {
+        "algorithm": "sha256",
+        "value": "a3c2d345d2461bc88598dea8ad39b4d4097cf91acaf9158f0fc4f6438b87412e"
+      },
+      "label": "checkout:tools/extract_data_for_mio"
+    },
+    {
+      "digest": {
+        "algorithm": "sha256",
+        "value": "c47572980e8e8ed0386858c5c3f4ff4708dd70bb9fc374e561c66974e412a720"
+      },
+      "label": "checkout:tools/ido-static-recomp/build/out/acpp"
+    },
+    {
+      "digest": {
+        "algorithm": "sha256",
+        "value": "55b3ef50ac5537906eefa305833d1c1391ce84b40096b34cd07411d240618bea"
+      },
+      "label": "checkout:tools/ido-static-recomp/build/out/as0"
+    },
+    {
+      "digest": {
+        "algorithm": "sha256",
+        "value": "8b24a911a77d5fc32426faa88b37aef196140f917721837a340767ccca995b54"
+      },
+      "label": "checkout:tools/ido-static-recomp/build/out/as1"
+    },
+    {
+      "digest": {
+        "algorithm": "sha256",
+        "value": "47a7702833412233903441fe8c8dac51c7e2b01f342b459069c5d59861e1b931"
+      },
+      "label": "checkout:tools/ido-static-recomp/build/out/cc"
+    },
+    {
+      "digest": {
+        "algorithm": "sha256",
+        "value": "7f09dca303546a50bd6bcb3b8f1fdfb879c23124d4f5b88551b444585d90bf41"
+      },
+      "label": "checkout:tools/ido-static-recomp/build/out/cfe"
+    },
+    {
+      "digest": {
+        "algorithm": "sha256",
+        "value": "6da10c4b5ad8abe1fe75658b2adc98bf17b97ec92b8e8975ebeefa9dd5b509d2"
+      },
+      "label": "checkout:tools/ido-static-recomp/build/out/copt"
+    },
+    {
+      "digest": {
+        "algorithm": "sha256",
+        "value": "76a3ac7c6e2e56c6d67fb1a0d5ed3bc3e5b6bc2cf1ef95c5db063cb98a80e866"
+      },
+      "label": "checkout:tools/ido-static-recomp/build/out/ugen"
+    },
+    {
+      "digest": {
+        "algorithm": "sha256",
+        "value": "35e3c6d20b99bafd7823afcc08c7232e4f23fd47cf08cad3ada737c09bca1071"
+      },
+      "label": "checkout:tools/ido-static-recomp/build/out/ujoin"
+    },
+    {
+      "digest": {
+        "algorithm": "sha256",
+        "value": "b146ddee1be49b5151de0b34d3b94815222ecf5dbe37446de003030a30406f5a"
+      },
+      "label": "checkout:tools/ido-static-recomp/build/out/uld"
+    },
+    {
+      "digest": {
+        "algorithm": "sha256",
+        "value": "e51b9f673e78da1aa523c1aaa3c658c08262ac1c27177c1ceeb3417275976a6d"
+      },
+      "label": "checkout:tools/ido-static-recomp/build/out/umerge"
+    },
+    {
+      "digest": {
+        "algorithm": "sha256",
+        "value": "3d4fecd6b6d28fe587c0353b2a19a1c49267636580bf134fd2c9085c623b343a"
+      },
+      "label": "checkout:tools/ido-static-recomp/build/out/uopt"
+    },
+    {
+      "digest": {
+        "algorithm": "sha256",
+        "value": "d10f466eaeff4636b4da4bc84def4f5ac109338e36325d2d1b584fbc5917d008"
+      },
+      "label": "checkout:tools/ido-static-recomp/build/out/usplit"
+    },
+    {
+      "digest": {
+        "algorithm": "sha256",
+        "value": "4cd655d41aab1b2039e5d277e4c11f83b0af8d47860174c069f848b8e0ade613"
+      },
+      "label": "checkout:tools/ido-static-recomp/build/recomp.elf"
+    },
+    {
+      "digest": {
+        "algorithm": "sha256",
+        "value": "a3254fc0a085d0e204eef94bb9c6b1791a67b083e30c5a8d2a1411ac7068030b"
+      },
+      "label": "checkout:tools/ido5.3_compiler/lib/rld"
+    },
+    {
+      "digest": {
+        "algorithm": "sha256",
+        "value": "e197752a2c21c00fed69c5df1154934f39a761dcdfcfce80da296d2acef91ba5"
+      },
+      "label": "checkout:tools/ido5.3_compiler/usr/bin/cc"
+    },
+    {
+      "digest": {
+        "algorithm": "sha256",
+        "value": "32f9dad6a849f3b62fc478899968ae4003e7f10c2960cf82ce57ef9ff2f7239e"
+      },
+      "label": "checkout:tools/ido5.3_compiler/usr/lib/acpp"
+    },
+    {
+      "digest": {
+        "algorithm": "sha256",
+        "value": "58b2fe385882ca237bd1892abfdc2a82b96dc71e9aff14b5313ec0c8398fd5f4"
+      },
+      "label": "checkout:tools/ido5.3_compiler/usr/lib/as0"
+    },
+    {
+      "digest": {
+        "algorithm": "sha256",
+        "value": "c5da7675f8d15f5e4f2400fad89778a586f10ec0996c637b9b87b7fe5c86310a"
+      },
+      "label": "checkout:tools/ido5.3_compiler/usr/lib/as1"
+    },
+    {
+      "digest": {
+        "algorithm": "sha256",
+        "value": "1036d3beefb5c26ace2ee6fe57d2e08594bf46dbaebc89f4e2929b0befd97b35"
+      },
+      "label": "checkout:tools/ido5.3_compiler/usr/lib/cfe"
+    },
+    {
+      "digest": {
+        "algorithm": "sha256",
+        "value": "944364309b9751835ca9ec99925fe89f659d71a817c138a89b6b1f7a3cd1ae56"
+      },
+      "label": "checkout:tools/ido5.3_compiler/usr/lib/copt"
+    },
+    {
+      "digest": {
+        "algorithm": "sha256",
+        "value": "803f8b127194a79d92c5caea62fd39097be16d3fcd9870b4470123cebd5d27fe"
+      },
+      "label": "checkout:tools/ido5.3_compiler/usr/lib/libc.so.1"
+    },
+    {
+      "digest": {
+        "algorithm": "sha256",
+        "value": "4d6ae5a5ea8a6ee77bfcc4c95195800823d4b1217e757cc516e219d05bbf5345"
+      },
+      "label": "checkout:tools/ido5.3_compiler/usr/lib/ugen"
+    },
+    {
+      "digest": {
+        "algorithm": "sha256",
+        "value": "642bac991b93aaa3de21c95c40e19f5efe12d652f0d88701b4c0e6c9b297e8f0"
+      },
+      "label": "checkout:tools/ido5.3_compiler/usr/lib/ujoin"
+    },
+    {
+      "digest": {
+        "algorithm": "sha256",
+        "value": "639103a586ecc25c4c4f6e2b47d4232097fa34be78c061c1a7bc6da768829b88"
+      },
+      "label": "checkout:tools/ido5.3_compiler/usr/lib/uld"
+    },
+    {
+      "digest": {
+        "algorithm": "sha256",
+        "value": "19c5554721aeacd234fad4b75ed9a891e215641178ce43ce133852987f1fd045"
+      },
+      "label": "checkout:tools/ido5.3_compiler/usr/lib/umerge"
+    },
+    {
+      "digest": {
+        "algorithm": "sha256",
+        "value": "a4dc9b9b20845889f60d9c0dda307569f9f66fd44419aab33693f0d5430aaaf2"
+      },
+      "label": "checkout:tools/ido5.3_compiler/usr/lib/uopt"
+    },
+    {
+      "digest": {
+        "algorithm": "sha256",
+        "value": "e4a51e6fc07d9d130c1b49e2e4e8e7a8ac2a02945c746a626abb1fc587660b5f"
+      },
+      "label": "checkout:tools/ido5.3_compiler/usr/lib/usplit"
+    },
+    {
+      "digest": {
+        "algorithm": "sha256",
+        "value": "a67966abe45dcb6f3522fb157fdfd5c8d8d7bb0a7959e8a6be085d6a2f9ee66a"
+      },
+      "label": "checkout:tools/ique_egcs/as"
+    },
+    {
+      "digest": {
+        "algorithm": "sha256",
+        "value": "126b9956e33e08c5aa176641e7492186a95fdedf08e258427b586851331afc93"
+      },
+      "label": "checkout:tools/ique_egcs/cc1"
+    },
+    {
+      "digest": {
+        "algorithm": "sha256",
+        "value": "eb00d167f6fa74a3e42c7a803897308acfb9b688cb304426d4ffd37026c31d40"
+      },
+      "label": "checkout:tools/ique_egcs/cpp"
+    },
+    {
+      "digest": {
+        "algorithm": "sha256",
+        "value": "aa22d5623550c6b6e52b2d94a24447baa6115de7f1a3784be6b43d2d40a15538"
+      },
+      "label": "checkout:tools/ique_egcs/gcc"
+    },
+    {
+      "digest": {
+        "algorithm": "sha256",
+        "value": "5ae1a0e0ef17ee759381508d32988e4f4c9ea2e6070b8201dbfe965bf2f686e5"
+      },
+      "label": "checkout:tools/ique_ld/mips64-elf-ld"
+    },
+    {
+      "digest": {
+        "algorithm": "sha256",
+        "value": "634f4ac63773d8b7718644405152fa132bbafcf64f94c2d1e7aa59f3c3a0ca71"
+      },
+      "label": "checkout:tools/mario_anims_converter.py"
+    },
+    {
+      "digest": {
+        "algorithm": "sha256",
+        "value": "54371d4f85f3f2a5f6283abab3bcd2d83b66ebfdd5955c8ac9720401c11d2555"
+      },
+      "label": "checkout:tools/patch_elf_32bit"
+    },
+    {
+      "digest": {
+        "algorithm": "sha256",
+        "value": "4ddd7accc99d83c8210157b6567cc48a72094872edbb1a4df4bb3fd545664deb"
+      },
+      "label": "checkout:tools/patch_libmalloc.py"
+    },
+    {
+      "digest": {
+        "algorithm": "sha256",
+        "value": "f1f1fca40d7fd94b1ac5906d003bebc25e77c0c030d0014af23122818b3ea732"
+      },
+      "label": "checkout:tools/rasm2armips.py"
+    },
+    {
+      "digest": {
+        "algorithm": "sha256",
+        "value": "fe573427ee56f34c773dd91b829563cf39d628ba73f8c4bd9341f24519bd16bc"
+      },
+      "label": "checkout:tools/revert_patch.sh"
+    },
+    {
+      "digest": {
+        "algorithm": "sha256",
+        "value": "4eedff8cf2c6c84650168d8679bafe98bcf6bc14774b011c4f7443101a419d40"
+      },
+      "label": "checkout:tools/seq_decoder.py"
+    },
+    {
+      "digest": {
+        "algorithm": "sha256",
+        "value": "412a3ec0af909a57eb41987ba2274b8aa35b72a27be4d1032926afa344d9e866"
+      },
+      "label": "checkout:tools/skyconv"
+    },
+    {
+      "digest": {
+        "algorithm": "sha256",
+        "value": "d2f4568e22b6a9f422043bba04c397e4c3469a40a8c976ee7591c08063024d03"
+      },
+      "label": "checkout:tools/sm64tools/mio0"
+    },
+    {
+      "digest": {
+        "algorithm": "sha256",
+        "value": "535d1824bd309e6cb59d596ccba86e76b208a7e0874e6810ffb23056cf1c347c"
+      },
+      "label": "checkout:tools/sm64tools/n64cksum"
+    },
+    {
+      "digest": {
+        "algorithm": "sha256",
+        "value": "0b853f28a200099af0135b783a6bf3998d093c3975f6ed044c9dfdcc4709f0d7"
+      },
+      "label": "checkout:tools/sm64tools/n64graphics"
+    },
+    {
+      "digest": {
+        "algorithm": "sha256",
+        "value": "0aae3338b42e5b4b1ffea02d64abeb6c7aaaecc8f354e39560700017cd66d66a"
+      },
+      "label": "checkout:tools/sm64tools/n64graphics_ci"
+    },
+    {
+      "digest": {
+        "algorithm": "sha256",
+        "value": "42db6dfd8fda938237befa9268c7e6e2c13e00fe7c2ba2bb26416ac8cc99851f"
+      },
+      "label": "checkout:tools/tabledesign"
+    },
+    {
+      "digest": {
+        "algorithm": "sha256",
+        "value": "586dab8166fe3e3d3115dd8ece64cffbb57c1a734a077cc578baf7f4d4fae729"
+      },
+      "label": "checkout:tools/textconv"
+    },
+    {
+      "digest": {
+        "algorithm": "sha256",
+        "value": "2d7f5259cdfc8dcc541528bc38ba4190247d1fe7ac8e8d42edae064554429013"
+      },
+      "label": "checkout:tools/vadpcm_enc"
+    },
+    {
+      "digest": {
+        "algorithm": "sha256",
+        "value": "c48f8b1b5ab757134970d17bc2ecd889df0d1245463036e834ab9be9d5e40765"
+      },
+      "label": "cpp"
+    },
+    {
+      "digest": {
+        "algorithm": "sha256",
+        "value": "1353e9bdd29a7295c7226bf6c63abccce056d8cac31f112e5cdbecc3f28c2769"
+      },
+      "label": "g++"
+    },
+    {
+      "digest": {
+        "algorithm": "sha256",
+        "value": "1b99826121ae6682a634e5efe09bd3e3df58ce58e0b28f849114ab5b89139c26"
+      },
+      "label": "gcc"
+    },
+    {
+      "digest": {
+        "algorithm": "sha256",
+        "value": "d78b8f1d099fbcfb6f2f49ab87223b9b68fb3956642f92d6ec6de812e8afa965"
+      },
+      "label": "gmake"
+    },
+    {
+      "digest": {
+        "algorithm": "sha256",
+        "value": "3454dbddb2fd657c1e3177d11b953bc25d8480ff2c940b1e198bb965c343e959"
+      },
+      "label": "mips-linux-gnu-ar"
+    },
+    {
+      "digest": {
+        "algorithm": "sha256",
+        "value": "f93b44ae7ab70c91f757e1af36f3e23c9ac80f09085fb8b6c6b4c983dd76bf79"
+      },
+      "label": "mips-linux-gnu-as"
+    },
+    {
+      "digest": {
+        "algorithm": "sha256",
+        "value": "736965c24a79202cfe30c9b6740fe539a36f9d7d28c93244e4ffe26872d1aaf5"
+      },
+      "label": "mips-linux-gnu-ld"
+    },
+    {
+      "digest": {
+        "algorithm": "sha256",
+        "value": "3a8c92438f307319481e0781920f8060842ba1f612e75202e1c31e2056f32d00"
+      },
+      "label": "mips-linux-gnu-objcopy"
+    },
+    {
+      "digest": {
+        "algorithm": "sha256",
+        "value": "405996857db7f99d56634789d1ab4f8ea91de248a7b429da7ff91dcd058fb785"
+      },
+      "label": "mips-linux-gnu-objdump"
+    },
+    {
+      "digest": {
+        "algorithm": "sha256",
+        "value": "af2cc5106b37532b2aa1b4981668685cf7aebdf5fea3ac7356d568cf98d7470b"
+      },
+      "label": "mkdir"
+    },
+    {
+      "digest": {
+        "algorithm": "sha256",
+        "value": "1643dacd9feaedc58f3cc581e4d22577dfe25c09b10282936186ccf0f2e61118"
+      },
+      "label": "python3"
+    }
+  ],
+  "verification_profile_id": "verification-profile:sha256:51f5a02879ca83f098bcf7fde634bf9ee6f1587424834a5cd98089f7e84d40d2"
+}
