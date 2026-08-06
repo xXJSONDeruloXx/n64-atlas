@@ -1,16 +1,73 @@
 {
-  "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "urn:n64-atlas:schema:v1:tool",
-  "title": "Atlas tool record",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "allOf": [
+    {
+      "$ref": "urn:n64-atlas:schema:v1:common#/$defs/record-envelope"
+    },
+    {
+      "properties": {
+        "aliases": {
+          "description": "Display aliases.",
+          "items": {
+            "$ref": "urn:n64-atlas:schema:v1:common#/$defs/alias"
+          },
+          "type": "array"
+        },
+        "display_name": {
+          "description": "Human-facing tool name.",
+          "minLength": 1,
+          "type": "string"
+        },
+        "executable_digest": {
+          "$ref": "urn:n64-atlas:schema:v1:common#/$defs/digest",
+          "description": "Digest of the located or built executable."
+        },
+        "kind": {
+          "const": "tool",
+          "description": "Record kind."
+        },
+        "source_reference": {
+          "description": "Source provenance reference.",
+          "minLength": 1,
+          "type": "string"
+        },
+        "tool_kind": {
+          "description": "Tool role.",
+          "enum": [
+            "compiler",
+            "preprocessor",
+            "optimizer",
+            "assembler",
+            "linker",
+            "archiver",
+            "object_tool",
+            "disassembler",
+            "extractor",
+            "compressor",
+            "other"
+          ],
+          "type": "string"
+        },
+        "version": {
+          "description": "Tool version or pinned source identifier.",
+          "minLength": 1,
+          "type": "string"
+        }
+      },
+      "required": [
+        "kind",
+        "tool_kind",
+        "display_name",
+        "version",
+        "executable_digest",
+        "source_reference",
+        "aliases"
+      ],
+      "type": "object"
+    }
+  ],
   "description": "A content-addressed executable or tool input used by a recipe.",
-  "allOf": [{"$ref": "urn:n64-atlas:schema:v1:common#/$defs/record-envelope"}, {"type": "object", "properties": {
-    "kind": {"const": "tool", "description": "Record kind."},
-    "tool_kind": {"type": "string", "enum": ["compiler", "preprocessor", "optimizer", "assembler", "linker", "archiver", "object_tool", "disassembler", "extractor", "compressor", "other"], "description": "Tool role."},
-    "display_name": {"type": "string", "minLength": 1, "description": "Human-facing tool name."},
-    "version": {"type": "string", "minLength": 1, "description": "Tool version or pinned source identifier."},
-    "executable_digest": {"$ref": "urn:n64-atlas:schema:v1:common#/$defs/digest", "description": "Digest of the located or built executable."},
-    "source_reference": {"type": "string", "minLength": 1, "description": "Source provenance reference."},
-    "aliases": {"type": "array", "items": {"$ref": "urn:n64-atlas:schema:v1:common#/$defs/alias"}, "description": "Display aliases."}
-  }, "required": ["kind", "tool_kind", "display_name", "version", "executable_digest", "source_reference", "aliases"]}],
+  "title": "Atlas tool record",
   "unevaluatedProperties": false
 }

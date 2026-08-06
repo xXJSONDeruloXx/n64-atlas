@@ -86,7 +86,7 @@ def validate_repository(root: Path) -> list[ValidationIssue]:
                 issues.append(
                     ValidationIssue(
                         _display_path(root, path),
-                        "file is not RFC 8785 canonical JSON plus newline",
+                        "file is not deterministic readable JSON plus newline",
                     )
                 )
             if kind not in {"source_lock", "title_view", "expansion_report", "source_dependencies"}:

@@ -1,14 +1,54 @@
 {
-  "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "urn:n64-atlas:schema:v1:relocation-table",
-  "title": "Atlas relocation table",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "allOf": [
+    {
+      "$ref": "urn:n64-atlas:schema:v1:common#/$defs/record-envelope"
+    },
+    {
+      "properties": {
+        "evidence_source": {
+          "description": "ELF and linker evidence for the table.",
+          "items": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "minItems": 1,
+          "type": "array"
+        },
+        "image_id": {
+          "description": "Image containing the relocated object.",
+          "pattern": "^image:sha256:[0-9a-f]{64}$",
+          "type": "string"
+        },
+        "kind": {
+          "const": "relocation_table",
+          "description": "Record kind."
+        },
+        "object_digest": {
+          "$ref": "urn:n64-atlas:schema:v1:common#/$defs/digest",
+          "description": "SHA-256 digest of the authoritative object file; distinguishes otherwise identical relocation sets from different translation units."
+        },
+        "relocation_refs": {
+          "description": "Ordered relocation records.",
+          "items": {
+            "pattern": "^relocation:sha256:[0-9a-f]{64}$",
+            "type": "string"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "kind",
+        "image_id",
+        "relocation_refs",
+        "object_digest",
+        "evidence_source"
+      ],
+      "type": "object"
+    }
+  ],
   "description": "The complete relocation evidence set for one authoritative object file.",
-  "allOf": [{"$ref": "urn:n64-atlas:schema:v1:common#/$defs/record-envelope"}, {"type": "object", "properties": {
-    "kind": {"const": "relocation_table", "description": "Record kind."},
-    "image_id": {"type": "string", "pattern": "^image:sha256:[0-9a-f]{64}$", "description": "Image containing the relocated object."},
-    "relocation_refs": {"type": "array", "items": {"type": "string", "pattern": "^relocation:sha256:[0-9a-f]{64}$"}, "description": "Ordered relocation records."},
-    "object_digest": {"$ref": "urn:n64-atlas:schema:v1:common#/$defs/digest", "description": "SHA-256 digest of the authoritative object file; distinguishes otherwise identical relocation sets from different translation units."},
-    "evidence_source": {"type": "array", "items": {"type": "string", "minLength": 1}, "minItems": 1, "description": "ELF and linker evidence for the table."}
-  }, "required": ["kind", "image_id", "relocation_refs", "object_digest", "evidence_source"]}],
+  "title": "Atlas relocation table",
   "unevaluatedProperties": false
 }

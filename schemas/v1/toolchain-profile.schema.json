@@ -1,34 +1,182 @@
 {
-  "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "urn:n64-atlas:schema:v1:toolchain-profile",
-  "title": "Atlas compiler profile",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "allOf": [
+    {
+      "$ref": "urn:n64-atlas:schema:v1:common#/$defs/record-envelope"
+    },
+    {
+      "properties": {
+        "abi": {
+          "description": "Target ABI.",
+          "minLength": 1,
+          "type": "string"
+        },
+        "archiver_digest": {
+          "$ref": "urn:n64-atlas:schema:v1:common#/$defs/digest",
+          "description": "Archiver digest."
+        },
+        "assembler_digest": {
+          "$ref": "urn:n64-atlas:schema:v1:common#/$defs/digest",
+          "description": "Assembler digest."
+        },
+        "base_profile_id": {
+          "description": "Optional profile being overlaid.",
+          "pattern": "^toolchain-profile:sha256:[0-9a-f]{64}$",
+          "type": "string"
+        },
+        "compiler_argv": {
+          "description": "Compiler argument vector.",
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "compiler_executable_digest": {
+          "$ref": "urn:n64-atlas:schema:v1:common#/$defs/digest",
+          "description": "Compiler executable digest."
+        },
+        "compiler_family": {
+          "description": "Compiler family.",
+          "minLength": 1,
+          "type": "string"
+        },
+        "compiler_version": {
+          "description": "Compiler version.",
+          "minLength": 1,
+          "type": "string"
+        },
+        "confidence": {
+          "description": "Historical or inferred confidence.",
+          "enum": [
+            "historical",
+            "inferred",
+            "mixed",
+            "unproven"
+          ],
+          "type": "string"
+        },
+        "environment_allowlist": {
+          "additionalProperties": {
+            "type": "string"
+          },
+          "description": "Deterministic allowlisted environment.",
+          "type": "object"
+        },
+        "include_search_order": {
+          "description": "Ordered repository-relative include paths.",
+          "items": {
+            "$ref": "urn:n64-atlas:schema:v1:common#/$defs/path"
+          },
+          "type": "array"
+        },
+        "instruction_set": {
+          "description": "Instruction-set selection.",
+          "minLength": 1,
+          "type": "string"
+        },
+        "kind": {
+          "const": "toolchain_profile",
+          "description": "Record kind."
+        },
+        "language_mode": {
+          "description": "Language mode.",
+          "minLength": 1,
+          "type": "string"
+        },
+        "linker_digest": {
+          "$ref": "urn:n64-atlas:schema:v1:common#/$defs/digest",
+          "description": "Linker digest."
+        },
+        "object_tool_digests": {
+          "description": "Object-tool digests.",
+          "items": {
+            "$ref": "urn:n64-atlas:schema:v1:common#/$defs/hash-entry"
+          },
+          "type": "array"
+        },
+        "optimization_level": {
+          "description": "Optimization setting.",
+          "minLength": 1,
+          "type": "string"
+        },
+        "optimizer_digest": {
+          "$ref": "urn:n64-atlas:schema:v1:common#/$defs/digest",
+          "description": "Optimizer digest."
+        },
+        "overlay_resolution": {
+          "description": "Ordered deterministic overlay notes.",
+          "items": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "preprocessor_definitions": {
+          "description": "Ordered preprocessor definitions.",
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "preprocessor_digest": {
+          "$ref": "urn:n64-atlas:schema:v1:common#/$defs/digest",
+          "description": "Preprocessor digest."
+        },
+        "signedness_behavior": {
+          "description": "Character and signedness behavior.",
+          "minLength": 1,
+          "type": "string"
+        },
+        "small_data_threshold": {
+          "description": "Small-data threshold.",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "source_to_source_optimizer": {
+          "description": "Source-to-source optimizer configuration.",
+          "minLength": 1,
+          "type": "string"
+        },
+        "tool_provenance": {
+          "description": "Tool provenance references.",
+          "items": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "minItems": 1,
+          "type": "array"
+        }
+      },
+      "required": [
+        "kind",
+        "compiler_family",
+        "compiler_version",
+        "compiler_executable_digest",
+        "preprocessor_digest",
+        "optimizer_digest",
+        "assembler_digest",
+        "linker_digest",
+        "archiver_digest",
+        "object_tool_digests",
+        "compiler_argv",
+        "preprocessor_definitions",
+        "include_search_order",
+        "abi",
+        "instruction_set",
+        "optimization_level",
+        "small_data_threshold",
+        "signedness_behavior",
+        "language_mode",
+        "source_to_source_optimizer",
+        "environment_allowlist",
+        "tool_provenance",
+        "confidence"
+      ],
+      "type": "object"
+    }
+  ],
   "description": "A content-addressed compilation context, including per-object differences.",
-  "allOf": [{"$ref": "urn:n64-atlas:schema:v1:common#/$defs/record-envelope"}, {"type": "object", "properties": {
-    "kind": {"const": "toolchain_profile", "description": "Record kind."},
-    "compiler_family": {"type": "string", "minLength": 1, "description": "Compiler family."},
-    "compiler_version": {"type": "string", "minLength": 1, "description": "Compiler version."},
-    "compiler_executable_digest": {"$ref": "urn:n64-atlas:schema:v1:common#/$defs/digest", "description": "Compiler executable digest."},
-    "preprocessor_digest": {"$ref": "urn:n64-atlas:schema:v1:common#/$defs/digest", "description": "Preprocessor digest."},
-    "optimizer_digest": {"$ref": "urn:n64-atlas:schema:v1:common#/$defs/digest", "description": "Optimizer digest."},
-    "assembler_digest": {"$ref": "urn:n64-atlas:schema:v1:common#/$defs/digest", "description": "Assembler digest."},
-    "linker_digest": {"$ref": "urn:n64-atlas:schema:v1:common#/$defs/digest", "description": "Linker digest."},
-    "archiver_digest": {"$ref": "urn:n64-atlas:schema:v1:common#/$defs/digest", "description": "Archiver digest."},
-    "object_tool_digests": {"type": "array", "items": {"$ref": "urn:n64-atlas:schema:v1:common#/$defs/hash-entry"}, "description": "Object-tool digests."},
-    "compiler_argv": {"type": "array", "items": {"type": "string"}, "description": "Compiler argument vector."},
-    "preprocessor_definitions": {"type": "array", "items": {"type": "string"}, "description": "Ordered preprocessor definitions."},
-    "include_search_order": {"type": "array", "items": {"$ref": "urn:n64-atlas:schema:v1:common#/$defs/path"}, "description": "Ordered repository-relative include paths."},
-    "abi": {"type": "string", "minLength": 1, "description": "Target ABI."},
-    "instruction_set": {"type": "string", "minLength": 1, "description": "Instruction-set selection."},
-    "optimization_level": {"type": "string", "minLength": 1, "description": "Optimization setting."},
-    "small_data_threshold": {"type": "integer", "minimum": 0, "description": "Small-data threshold."},
-    "signedness_behavior": {"type": "string", "minLength": 1, "description": "Character and signedness behavior."},
-    "language_mode": {"type": "string", "minLength": 1, "description": "Language mode."},
-    "source_to_source_optimizer": {"type": "string", "minLength": 1, "description": "Source-to-source optimizer configuration."},
-    "environment_allowlist": {"type": "object", "additionalProperties": {"type": "string"}, "description": "Deterministic allowlisted environment."},
-    "tool_provenance": {"type": "array", "items": {"type": "string", "minLength": 1}, "minItems": 1, "description": "Tool provenance references."},
-    "confidence": {"type": "string", "enum": ["historical", "inferred", "mixed", "unproven"], "description": "Historical or inferred confidence."},
-    "base_profile_id": {"type": "string", "pattern": "^toolchain-profile:sha256:[0-9a-f]{64}$", "description": "Optional profile being overlaid."},
-    "overlay_resolution": {"type": "array", "items": {"type": "string", "minLength": 1}, "description": "Ordered deterministic overlay notes."}
-  }, "required": ["kind", "compiler_family", "compiler_version", "compiler_executable_digest", "preprocessor_digest", "optimizer_digest", "assembler_digest", "linker_digest", "archiver_digest", "object_tool_digests", "compiler_argv", "preprocessor_definitions", "include_search_order", "abi", "instruction_set", "optimization_level", "small_data_threshold", "signedness_behavior", "language_mode", "source_to_source_optimizer", "environment_allowlist", "tool_provenance", "confidence"]}],
+  "title": "Atlas compiler profile",
   "unevaluatedProperties": false
 }

@@ -1,14 +1,73 @@
 {
-  "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "urn:n64-atlas:schema:v1:title",
-  "title": "Atlas title record",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "allOf": [
+    {
+      "$ref": "urn:n64-atlas:schema:v1:common#/$defs/record-envelope"
+    },
+    {
+      "properties": {
+        "aliases": {
+          "description": "Name and upstream aliases.",
+          "items": {
+            "$ref": "urn:n64-atlas:schema:v1:common#/$defs/alias"
+          },
+          "type": "array"
+        },
+        "display_name": {
+          "description": "Human-facing title name.",
+          "minLength": 1,
+          "type": "string"
+        },
+        "identity_basis": {
+          "description": "Objective basis for the title ID.",
+          "items": {
+            "additionalProperties": false,
+            "properties": {
+              "kind": {
+                "description": "Objective title identity component.",
+                "enum": [
+                  "platform",
+                  "upstream_repository"
+                ],
+                "type": "string"
+              },
+              "value": {
+                "description": "Stable identity component value.",
+                "minLength": 1,
+                "type": "string"
+              }
+            },
+            "required": [
+              "kind",
+              "value"
+            ],
+            "type": "object"
+          },
+          "minItems": 1,
+          "type": "array"
+        },
+        "kind": {
+          "const": "title",
+          "description": "Record kind."
+        },
+        "title_key": {
+          "description": "Stable display key, not release identity.",
+          "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$",
+          "type": "string"
+        }
+      },
+      "required": [
+        "kind",
+        "title_key",
+        "display_name",
+        "identity_basis",
+        "aliases"
+      ],
+      "type": "object"
+    }
+  ],
   "description": "A stable work-level reference for one game title.",
-  "allOf": [{"$ref": "urn:n64-atlas:schema:v1:common#/$defs/record-envelope"}, {"type": "object", "properties": {
-    "kind": {"const": "title", "description": "Record kind."},
-    "title_key": {"type": "string", "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$", "description": "Stable display key, not release identity."},
-    "display_name": {"type": "string", "minLength": 1, "description": "Human-facing title name."},
-    "identity_basis": {"type": "array", "items": {"type": "object", "properties": {"kind": {"type": "string", "enum": ["platform", "upstream_repository"], "description": "Objective title identity component."}, "value": {"type": "string", "minLength": 1, "description": "Stable identity component value."}}, "required": ["kind", "value"], "additionalProperties": false}, "minItems": 1, "description": "Objective basis for the title ID."},
-    "aliases": {"type": "array", "items": {"$ref": "urn:n64-atlas:schema:v1:common#/$defs/alias"}, "description": "Name and upstream aliases."}
-  }, "required": ["kind", "title_key", "display_name", "identity_basis", "aliases"]}],
+  "title": "Atlas title record",
   "unevaluatedProperties": false
 }

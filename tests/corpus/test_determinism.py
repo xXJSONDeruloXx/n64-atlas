@@ -1,6 +1,6 @@
 from pathlib import Path
 
-from n64_atlas.canonical_json import canonical_file_bytes, seal_record, write_canonical
+from n64_atlas.canonical_json import readable_file_bytes, seal_record, write_canonical
 
 
 def test_repeated_generation_is_byte_identical(tmp_path: Path) -> None:
@@ -11,4 +11,4 @@ def test_repeated_generation_is_byte_identical(tmp_path: Path) -> None:
     second = tmp_path / "second.json"
     write_canonical(first, record)
     write_canonical(second, record)
-    assert first.read_bytes() == second.read_bytes() == canonical_file_bytes(record)
+    assert first.read_bytes() == second.read_bytes() == readable_file_bytes(record)

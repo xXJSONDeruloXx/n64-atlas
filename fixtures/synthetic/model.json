@@ -1,13 +1,54 @@
 {
-  "fixture_version": "1",
-  "description": "Copyright-free structural cases used by unit tests.",
   "cases": [
-    {"name": "uncompressed_image", "input": "0011223344556677", "output": "0011223344556677", "kind": "rom_slice"},
-    {"name": "controlled_compressed_image", "codec": "atlas-rle-v1", "input": "atlas-rle-v1:02010202", "output": "01010202", "kind": "decompression"},
-    {"name": "same_vram_overlays", "vram_start": 117440512, "images": ["image-a", "image-b"]},
-    {"name": "identical_bytes_different_releases", "target": "00000000", "releases": ["release-a", "release-b"]},
-    {"name": "relocation_target_difference", "instruction_bytes": "3c088000", "targets": ["image-a:256", "image-b:256"]},
-    {"name": "profile_overlay", "profiles": ["ido-5.3-o2", "ido-5.3-o1"]},
-    {"name": "candidate_patch_failure", "failure": "linked_image differs after candidate-specific post-build patching"}
-  ]
+    {
+      "input": "0011223344556677",
+      "kind": "rom_slice",
+      "name": "uncompressed_image",
+      "output": "0011223344556677"
+    },
+    {
+      "codec": "atlas-rle-v1",
+      "input": "atlas-rle-v1:02010202",
+      "kind": "decompression",
+      "name": "controlled_compressed_image",
+      "output": "01010202"
+    },
+    {
+      "images": [
+        "image-a",
+        "image-b"
+      ],
+      "name": "same_vram_overlays",
+      "vram_start": 117440512
+    },
+    {
+      "name": "identical_bytes_different_releases",
+      "releases": [
+        "release-a",
+        "release-b"
+      ],
+      "target": "00000000"
+    },
+    {
+      "instruction_bytes": "3c088000",
+      "name": "relocation_target_difference",
+      "targets": [
+        "image-a:256",
+        "image-b:256"
+      ]
+    },
+    {
+      "name": "profile_overlay",
+      "profiles": [
+        "ido-5.3-o2",
+        "ido-5.3-o1"
+      ]
+    },
+    {
+      "failure": "linked_image differs after candidate-specific post-build patching",
+      "name": "candidate_patch_failure"
+    }
+  ],
+  "description": "Copyright-free structural cases used by unit tests.",
+  "fixture_version": "1"
 }

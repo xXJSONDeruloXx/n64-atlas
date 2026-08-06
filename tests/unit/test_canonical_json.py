@@ -5,6 +5,7 @@ import pytest
 from n64_atlas.canonical_json import (
     canonical_bytes,
     load_json,
+    readable_file_bytes,
     record_hash,
     seal_record,
 )
@@ -36,3 +37,10 @@ def test_record_hash_excludes_only_own_hash() -> None:
     changed = dict(sealed)
     changed["record_hash"] = {"algorithm": "sha256", "value": "0" * 64}
     assert record_hash(changed) == record_hash(sealed)
+
+
+def test_readable_serialization_preserves_canonical_semantics() -> None:
+    record = {"b": 2, "a": {"z": 1, "y": True}}
+    readable = readable_file_bytes(record)
+    assert readable == b'{\n  "a": {\n    "y": true,\n    "z": 1\n  },\n  "b": 2\n}\n'
+    assert canonical_bytes(record) == b'{"a":{"y":true,"z":1},"b":2}'

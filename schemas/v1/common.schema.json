@@ -1,120 +1,272 @@
 {
-  "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "urn:n64-atlas:schema:v1:common",
-  "title": "n64-atlas common definitions",
-  "description": "Shared definitions for schema version 1 records.",
-  "type": "object",
-  "additionalProperties": false,
   "$defs": {
-    "digest": {
-      "type": "object",
-      "description": "A named cryptographic digest.",
-      "properties": {
-        "algorithm": {"type": "string", "enum": ["md5", "sha1", "sha256", "blake2b"], "description": "Digest algorithm name."},
-        "value": {"type": "string", "pattern": "^[0-9a-f]+$", "description": "Lowercase hexadecimal digest value."}
-      },
-      "required": ["algorithm", "value"],
-      "additionalProperties": false
-    },
-    "record-envelope": {
-      "type": "object",
-      "description": "Fields shared by immutable Atlas records.",
-      "properties": {
-        "schema_version": {"type": "string", "const": "1.0", "description": "Record schema version."},
-        "id": {"type": "string", "pattern": "^[a-z][a-z0-9_-]*:sha256:[0-9a-f]{64}$", "description": "Deterministic content or objective identity."},
-        "record_hash": {"$ref": "urn:n64-atlas:schema:v1:common#/$defs/digest", "description": "Self-hash excluding this property from its input."},
-        "provenance": {"$ref": "urn:n64-atlas:schema:v1:common#/$defs/provenance", "description": "Evidence for imported assertions."}
-      },
-      "required": ["schema_version", "id", "record_hash", "provenance"]
-    },
-    "provenance": {
-      "type": "array",
-      "description": "Ordered provenance assertions for a record or field.",
-      "minItems": 1,
-      "items": {
-        "type": "object",
-        "properties": {
-          "kind": {"type": "string", "minLength": 1, "description": "Evidence source kind."},
-          "source": {"type": "string", "minLength": 1, "description": "Repository-relative source, URL, or stable identifier."},
-          "confidence": {"type": "string", "enum": ["high", "medium", "low", "unproven"], "description": "Confidence in the assertion."},
-          "detail": {"type": "string", "minLength": 1, "description": "Optional concise explanation."}
-        },
-        "required": ["kind", "source", "confidence"],
-        "additionalProperties": false
-      }
-    },
-    "path": {
-      "type": "string",
-      "pattern": "^(?!/)(?![A-Za-z]:)(?!.*(?:^|/)\\.\\.(?:/|$)).+$",
-      "description": "Repository-relative POSIX path without traversal."
-    },
-    "sha256": {
-      "type": "string",
-      "pattern": "^[0-9a-f]{64}$",
-      "description": "Lowercase SHA-256 hexadecimal value."
-    },
-    "range": {
-      "type": "object",
-      "description": "A non-negative half-open byte range.",
-      "properties": {
-        "offset": {"type": "integer", "minimum": 0, "description": "Range start offset."},
-        "length": {"type": "integer", "minimum": 0, "description": "Range byte length."}
-      },
-      "required": ["offset", "length"],
-      "additionalProperties": false
-    },
-    "vram-range": {
-      "type": "object",
-      "description": "A half-open VRAM address range.",
-      "properties": {
-        "start": {"type": "integer", "minimum": 0, "description": "VRAM start address."},
-        "end": {"type": "integer", "minimum": 0, "description": "Exclusive VRAM end address."}
-      },
-      "required": ["start", "end"],
-      "additionalProperties": false
-    },
-    "command": {
-      "type": "object",
-      "description": "A deterministic executable and argument vector.",
-      "properties": {
-        "executable": {"type": "string", "minLength": 1, "description": "Executable name or repository-relative tool path."},
-        "argv": {"type": "array", "items": {"type": "string"}, "description": "Arguments after the executable."}
-      },
-      "required": ["executable", "argv"],
-      "additionalProperties": false
-    },
     "alias": {
-      "type": "object",
+      "additionalProperties": false,
       "description": "A human-facing alias that is not canonical identity.",
       "properties": {
-        "value": {"type": "string", "minLength": 1, "description": "Alias text."},
-        "kind": {"type": "string", "minLength": 1, "description": "Alias kind, such as symbol or upstream path."},
-        "source": {"type": "string", "minLength": 1, "description": "Provenance source for the alias."},
-        "confidence": {"type": "string", "enum": ["high", "medium", "low", "unproven"], "description": "Confidence in the alias."}
+        "confidence": {
+          "description": "Confidence in the alias.",
+          "enum": [
+            "high",
+            "medium",
+            "low",
+            "unproven"
+          ],
+          "type": "string"
+        },
+        "kind": {
+          "description": "Alias kind, such as symbol or upstream path.",
+          "minLength": 1,
+          "type": "string"
+        },
+        "source": {
+          "description": "Provenance source for the alias.",
+          "minLength": 1,
+          "type": "string"
+        },
+        "value": {
+          "description": "Alias text.",
+          "minLength": 1,
+          "type": "string"
+        }
       },
-      "required": ["value", "kind", "source", "confidence"],
-      "additionalProperties": false
+      "required": [
+        "value",
+        "kind",
+        "source",
+        "confidence"
+      ],
+      "type": "object"
     },
     "check": {
-      "type": "object",
+      "additionalProperties": false,
       "description": "One independent verification check result.",
       "properties": {
-        "status": {"type": "string", "enum": ["pass", "fail", "not_run", "not_applicable"], "description": "Check state."},
-        "detail": {"type": "string", "minLength": 1, "description": "Failure or evidence detail."},
-        "evidence": {"type": "array", "items": {"type": "string"}, "description": "Repository-relative evidence references."}
+        "detail": {
+          "description": "Failure or evidence detail.",
+          "minLength": 1,
+          "type": "string"
+        },
+        "evidence": {
+          "description": "Repository-relative evidence references.",
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "status": {
+          "description": "Check state.",
+          "enum": [
+            "pass",
+            "fail",
+            "not_run",
+            "not_applicable"
+          ],
+          "type": "string"
+        }
       },
-      "required": ["status"],
-      "additionalProperties": false
+      "required": [
+        "status"
+      ],
+      "type": "object"
+    },
+    "command": {
+      "additionalProperties": false,
+      "description": "A deterministic executable and argument vector.",
+      "properties": {
+        "argv": {
+          "description": "Arguments after the executable.",
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "executable": {
+          "description": "Executable name or repository-relative tool path.",
+          "minLength": 1,
+          "type": "string"
+        }
+      },
+      "required": [
+        "executable",
+        "argv"
+      ],
+      "type": "object"
+    },
+    "digest": {
+      "additionalProperties": false,
+      "description": "A named cryptographic digest.",
+      "properties": {
+        "algorithm": {
+          "description": "Digest algorithm name.",
+          "enum": [
+            "md5",
+            "sha1",
+            "sha256",
+            "blake2b"
+          ],
+          "type": "string"
+        },
+        "value": {
+          "description": "Lowercase hexadecimal digest value.",
+          "pattern": "^[0-9a-f]+$",
+          "type": "string"
+        }
+      },
+      "required": [
+        "algorithm",
+        "value"
+      ],
+      "type": "object"
     },
     "hash-entry": {
-      "type": "object",
+      "additionalProperties": false,
       "description": "A labeled input or output digest.",
       "properties": {
-        "label": {"type": "string", "minLength": 1, "description": "Stable digest label."},
-        "digest": {"$ref": "urn:n64-atlas:schema:v1:common#/$defs/digest", "description": "Digest value."}
+        "digest": {
+          "$ref": "urn:n64-atlas:schema:v1:common#/$defs/digest",
+          "description": "Digest value."
+        },
+        "label": {
+          "description": "Stable digest label.",
+          "minLength": 1,
+          "type": "string"
+        }
       },
-      "required": ["label", "digest"],
-      "additionalProperties": false
+      "required": [
+        "label",
+        "digest"
+      ],
+      "type": "object"
+    },
+    "path": {
+      "description": "Repository-relative POSIX path without traversal.",
+      "pattern": "^(?!/)(?![A-Za-z]:)(?!.*(?:^|/)\\.\\.(?:/|$)).+$",
+      "type": "string"
+    },
+    "provenance": {
+      "description": "Ordered provenance assertions for a record or field.",
+      "items": {
+        "additionalProperties": false,
+        "properties": {
+          "confidence": {
+            "description": "Confidence in the assertion.",
+            "enum": [
+              "high",
+              "medium",
+              "low",
+              "unproven"
+            ],
+            "type": "string"
+          },
+          "detail": {
+            "description": "Optional concise explanation.",
+            "minLength": 1,
+            "type": "string"
+          },
+          "kind": {
+            "description": "Evidence source kind.",
+            "minLength": 1,
+            "type": "string"
+          },
+          "source": {
+            "description": "Repository-relative source, URL, or stable identifier.",
+            "minLength": 1,
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind",
+          "source",
+          "confidence"
+        ],
+        "type": "object"
+      },
+      "minItems": 1,
+      "type": "array"
+    },
+    "range": {
+      "additionalProperties": false,
+      "description": "A non-negative half-open byte range.",
+      "properties": {
+        "length": {
+          "description": "Range byte length.",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "offset": {
+          "description": "Range start offset.",
+          "minimum": 0,
+          "type": "integer"
+        }
+      },
+      "required": [
+        "offset",
+        "length"
+      ],
+      "type": "object"
+    },
+    "record-envelope": {
+      "description": "Fields shared by immutable Atlas records.",
+      "properties": {
+        "id": {
+          "description": "Deterministic content or objective identity.",
+          "pattern": "^[a-z][a-z0-9_-]*:sha256:[0-9a-f]{64}$",
+          "type": "string"
+        },
+        "provenance": {
+          "$ref": "urn:n64-atlas:schema:v1:common#/$defs/provenance",
+          "description": "Evidence for imported assertions."
+        },
+        "record_hash": {
+          "$ref": "urn:n64-atlas:schema:v1:common#/$defs/digest",
+          "description": "Self-hash excluding this property from its input."
+        },
+        "schema_version": {
+          "const": "1.0",
+          "description": "Record schema version.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "schema_version",
+        "id",
+        "record_hash",
+        "provenance"
+      ],
+      "type": "object"
+    },
+    "sha256": {
+      "description": "Lowercase SHA-256 hexadecimal value.",
+      "pattern": "^[0-9a-f]{64}$",
+      "type": "string"
+    },
+    "vram-range": {
+      "additionalProperties": false,
+      "description": "A half-open VRAM address range.",
+      "properties": {
+        "end": {
+          "description": "Exclusive VRAM end address.",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "start": {
+          "description": "VRAM start address.",
+          "minimum": 0,
+          "type": "integer"
+        }
+      },
+      "required": [
+        "start",
+        "end"
+      ],
+      "type": "object"
     }
-  }
+  },
+  "$id": "urn:n64-atlas:schema:v1:common",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "Shared definitions for schema version 1 records.",
+  "title": "n64-atlas common definitions",
+  "type": "object"
 }

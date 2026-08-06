@@ -1,17 +1,96 @@
 {
-  "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "urn:n64-atlas:schema:v1:compile",
-  "title": "Atlas compile manifest",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "allOf": [
+    {
+      "$ref": "urn:n64-atlas:schema:v1:common#/$defs/record-envelope"
+    },
+    {
+      "properties": {
+        "compiler_profile_id": {
+          "description": "Compiler profile.",
+          "pattern": "^toolchain-profile:sha256:[0-9a-f]{64}$",
+          "type": "string"
+        },
+        "kind": {
+          "const": "compile_manifest",
+          "description": "Record kind."
+        },
+        "object_digest": {
+          "$ref": "urn:n64-atlas:schema:v1:common#/$defs/digest",
+          "description": "Object file digest."
+        },
+        "object_sections": {
+          "description": "Object section evidence.",
+          "items": {
+            "additionalProperties": false,
+            "properties": {
+              "digest": {
+                "$ref": "urn:n64-atlas:schema:v1:common#/$defs/digest",
+                "description": "Section digest."
+              },
+              "name": {
+                "description": "Section name.",
+                "minLength": 1,
+                "type": "string"
+              },
+              "range": {
+                "$ref": "urn:n64-atlas:schema:v1:common#/$defs/range",
+                "description": "Section range."
+              }
+            },
+            "required": [
+              "name",
+              "digest",
+              "range"
+            ],
+            "type": "object"
+          },
+          "type": "array"
+        },
+        "proof_refs": {
+          "description": "Compile proofs.",
+          "items": {
+            "pattern": "^proof:sha256:[0-9a-f]{64}$",
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "relocation_refs": {
+          "description": "Relocation records.",
+          "items": {
+            "pattern": "^relocation:sha256:[0-9a-f]{64}$",
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "source_artifact_hashes": {
+          "description": "Source input hashes.",
+          "items": {
+            "$ref": "urn:n64-atlas:schema:v1:common#/$defs/hash-entry"
+          },
+          "type": "array"
+        },
+        "translation_unit_id": {
+          "description": "Containing translation unit.",
+          "pattern": "^translation-unit:sha256:[0-9a-f]{64}$",
+          "type": "string"
+        }
+      },
+      "required": [
+        "kind",
+        "translation_unit_id",
+        "source_artifact_hashes",
+        "compiler_profile_id",
+        "object_digest",
+        "object_sections",
+        "relocation_refs",
+        "proof_refs"
+      ],
+      "type": "object"
+    }
+  ],
   "description": "Derived compile inputs and section evidence for a translation unit.",
-  "allOf": [{"$ref": "urn:n64-atlas:schema:v1:common#/$defs/record-envelope"}, {"type": "object", "properties": {
-    "kind": {"const": "compile_manifest", "description": "Record kind."},
-    "translation_unit_id": {"type": "string", "pattern": "^translation-unit:sha256:[0-9a-f]{64}$", "description": "Containing translation unit."},
-    "source_artifact_hashes": {"type": "array", "items": {"$ref": "urn:n64-atlas:schema:v1:common#/$defs/hash-entry"}, "description": "Source input hashes."},
-    "compiler_profile_id": {"type": "string", "pattern": "^toolchain-profile:sha256:[0-9a-f]{64}$", "description": "Compiler profile."},
-    "object_digest": {"$ref": "urn:n64-atlas:schema:v1:common#/$defs/digest", "description": "Object file digest."},
-    "object_sections": {"type": "array", "items": {"type": "object", "properties": {"name": {"type": "string", "minLength": 1, "description": "Section name."}, "digest": {"$ref": "urn:n64-atlas:schema:v1:common#/$defs/digest", "description": "Section digest."}, "range": {"$ref": "urn:n64-atlas:schema:v1:common#/$defs/range", "description": "Section range."}}, "required": ["name", "digest", "range"], "additionalProperties": false}, "description": "Object section evidence."},
-    "relocation_refs": {"type": "array", "items": {"type": "string", "pattern": "^relocation:sha256:[0-9a-f]{64}$"}, "description": "Relocation records."},
-    "proof_refs": {"type": "array", "items": {"type": "string", "pattern": "^proof:sha256:[0-9a-f]{64}$"}, "description": "Compile proofs."}
-  }, "required": ["kind", "translation_unit_id", "source_artifact_hashes", "compiler_profile_id", "object_digest", "object_sections", "relocation_refs", "proof_refs"]}],
+  "title": "Atlas compile manifest",
   "unevaluatedProperties": false
 }

@@ -92,9 +92,30 @@ def canonical_bytes(value: JsonValue) -> bytes:
 
 
 def canonical_file_bytes(value: JsonValue) -> bytes:
-    """Return the deterministic on-disk representation."""
+    """Return RFC 8785 bytes with the required newline."""
 
     return canonical_bytes(value) + b"\n"
+
+
+def readable_file_bytes(value: JsonValue) -> bytes:
+    """Return deterministic, human-readable JSON for on-disk records.
+
+    The value is first normalized through RFC 8785 and then pretty-printed.
+    Whitespace is therefore presentation only: record hashes and IDs continue
+    to use ``canonical_bytes`` and do not depend on this representation.
+    """
+
+    normalized = loads_strict(canonical_bytes(value).decode("utf-8"))
+    return (
+        json.dumps(
+            normalized,
+            ensure_ascii=False,
+            indent=2,
+            separators=(",", ": "),
+            allow_nan=False,
+        ).encode("utf-8")
+        + b"\n"
+    )
 
 
 def without_record_hash(record: dict[str, Any]) -> dict[str, Any]:
@@ -122,16 +143,16 @@ def seal_record(record: dict[str, Any]) -> dict[str, Any]:
 
 
 def is_canonical_file(path: Path, value: JsonValue) -> bool:
-    """Check exact canonical serialization, including the required newline."""
+    """Check the exact deterministic, human-readable serialization."""
 
     try:
-        return path.read_bytes() == canonical_file_bytes(value)
+        return path.read_bytes() == readable_file_bytes(value)
     except OSError:
         return False
 
 
 def write_canonical(path: Path, value: JsonValue) -> None:
-    """Write deterministic JSON output for generated records or local manifests."""
+    """Write deterministic, human-readable JSON for records or manifests."""
 
     path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_bytes(canonical_file_bytes(value))
+    path.write_bytes(readable_file_bytes(value))

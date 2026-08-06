@@ -1,17 +1,77 @@
 {
-  "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "urn:n64-atlas:schema:v1:source-artifact",
-  "title": "Atlas source artifact record",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "allOf": [
+    {
+      "$ref": "urn:n64-atlas:schema:v1:common#/$defs/record-envelope"
+    },
+    {
+      "properties": {
+        "aliases": {
+          "description": "Artifact path or name aliases.",
+          "items": {
+            "$ref": "urn:n64-atlas:schema:v1:common#/$defs/alias"
+          },
+          "type": "array"
+        },
+        "artifact_kind": {
+          "description": "Artifact role.",
+          "enum": [
+            "primary_source",
+            "header",
+            "generated_source",
+            "assembly",
+            "linker_script",
+            "dependency_manifest",
+            "other"
+          ],
+          "type": "string"
+        },
+        "digest": {
+          "$ref": "urn:n64-atlas:schema:v1:common#/$defs/digest",
+          "description": "Exact artifact bytes digest."
+        },
+        "kind": {
+          "const": "source_artifact",
+          "description": "Record kind."
+        },
+        "language": {
+          "description": "Source language when applicable.",
+          "minLength": 1,
+          "type": "string"
+        },
+        "path": {
+          "$ref": "urn:n64-atlas:schema:v1:common#/$defs/path",
+          "description": "Repository-relative artifact path."
+        },
+        "size": {
+          "description": "Artifact byte length.",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "source_scope": {
+          "description": "Artifact origin scope.",
+          "enum": [
+            "upstream_snapshot",
+            "generated_by_recipe",
+            "atlas_derived"
+          ],
+          "type": "string"
+        }
+      },
+      "required": [
+        "kind",
+        "artifact_kind",
+        "path",
+        "digest",
+        "size",
+        "source_scope",
+        "aliases"
+      ],
+      "type": "object"
+    }
+  ],
   "description": "A source or dependency artifact referenced by a translation unit.",
-  "allOf": [{"$ref": "urn:n64-atlas:schema:v1:common#/$defs/record-envelope"}, {"type": "object", "properties": {
-    "kind": {"const": "source_artifact", "description": "Record kind."},
-    "artifact_kind": {"type": "string", "enum": ["primary_source", "header", "generated_source", "assembly", "linker_script", "dependency_manifest", "other"], "description": "Artifact role."},
-    "path": {"$ref": "urn:n64-atlas:schema:v1:common#/$defs/path", "description": "Repository-relative artifact path."},
-    "digest": {"$ref": "urn:n64-atlas:schema:v1:common#/$defs/digest", "description": "Exact artifact bytes digest."},
-    "size": {"type": "integer", "minimum": 0, "description": "Artifact byte length."},
-    "language": {"type": "string", "minLength": 1, "description": "Source language when applicable."},
-    "source_scope": {"type": "string", "enum": ["upstream_snapshot", "generated_by_recipe", "atlas_derived"], "description": "Artifact origin scope."},
-    "aliases": {"type": "array", "items": {"$ref": "urn:n64-atlas:schema:v1:common#/$defs/alias"}, "description": "Artifact path or name aliases."}
-  }, "required": ["kind", "artifact_kind", "path", "digest", "size", "source_scope", "aliases"]}],
+  "title": "Atlas source artifact record",
   "unevaluatedProperties": false
 }

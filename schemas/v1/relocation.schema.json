@@ -1,18 +1,122 @@
 {
-  "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "urn:n64-atlas:schema:v1:relocation",
-  "title": "Atlas relocation record",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "allOf": [
+    {
+      "$ref": "urn:n64-atlas:schema:v1:common#/$defs/record-envelope"
+    },
+    {
+      "properties": {
+        "addend": {
+          "description": "Signed relocation addend.",
+          "type": "integer"
+        },
+        "evidence_source": {
+          "description": "ELF, map, symbol, or linked-byte evidence.",
+          "items": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "minItems": 1,
+          "type": "array"
+        },
+        "image_id": {
+          "description": "Image containing the relocation.",
+          "pattern": "^image:sha256:[0-9a-f]{64}$",
+          "type": "string"
+        },
+        "kind": {
+          "const": "relocation",
+          "description": "Record kind."
+        },
+        "location": {
+          "additionalProperties": false,
+          "description": "Relocation location.",
+          "properties": {
+            "offset": {
+              "description": "Section-relative relocation offset.",
+              "minimum": 0,
+              "type": "integer"
+            },
+            "section": {
+              "description": "Object or image section.",
+              "minLength": 1,
+              "type": "string"
+            },
+            "width": {
+              "description": "Relocation word width.",
+              "minimum": 1,
+              "type": "integer"
+            }
+          },
+          "required": [
+            "section",
+            "offset",
+            "width"
+          ],
+          "type": "object"
+        },
+        "referenced_symbol": {
+          "description": "Referenced symbol or section identity.",
+          "minLength": 1,
+          "type": "string"
+        },
+        "relocation_type": {
+          "description": "Object relocation type.",
+          "minLength": 1,
+          "type": "string"
+        },
+        "resolved_target": {
+          "additionalProperties": false,
+          "description": "Resolved destination.",
+          "properties": {
+            "image_id": {
+              "description": "Resolved target image.",
+              "pattern": "^image:sha256:[0-9a-f]{64}$",
+              "type": "string"
+            },
+            "image_offset": {
+              "description": "Resolved target image offset.",
+              "minimum": 0,
+              "type": "integer"
+            },
+            "vram": {
+              "description": "Resolved target VRAM address when known.",
+              "minimum": 0,
+              "type": "integer"
+            }
+          },
+          "required": [
+            "image_id",
+            "image_offset"
+          ],
+          "type": "object"
+        },
+        "verification_status": {
+          "description": "Relocation verification state.",
+          "enum": [
+            "verified",
+            "failed",
+            "not_run",
+            "unresolved"
+          ],
+          "type": "string"
+        }
+      },
+      "required": [
+        "kind",
+        "image_id",
+        "location",
+        "relocation_type",
+        "referenced_symbol",
+        "addend",
+        "evidence_source",
+        "verification_status"
+      ],
+      "type": "object"
+    }
+  ],
   "description": "A relocation and its resolved destination in the linked image.",
-  "allOf": [{"$ref": "urn:n64-atlas:schema:v1:common#/$defs/record-envelope"}, {"type": "object", "properties": {
-    "kind": {"const": "relocation", "description": "Record kind."},
-    "image_id": {"type": "string", "pattern": "^image:sha256:[0-9a-f]{64}$", "description": "Image containing the relocation."},
-    "location": {"type": "object", "properties": {"section": {"type": "string", "minLength": 1, "description": "Object or image section."}, "offset": {"type": "integer", "minimum": 0, "description": "Section-relative relocation offset."}, "width": {"type": "integer", "minimum": 1, "description": "Relocation word width."}}, "required": ["section", "offset", "width"], "additionalProperties": false, "description": "Relocation location."},
-    "relocation_type": {"type": "string", "minLength": 1, "description": "Object relocation type."},
-    "referenced_symbol": {"type": "string", "minLength": 1, "description": "Referenced symbol or section identity."},
-    "addend": {"type": "integer", "description": "Signed relocation addend."},
-    "resolved_target": {"type": "object", "properties": {"image_id": {"type": "string", "pattern": "^image:sha256:[0-9a-f]{64}$", "description": "Resolved target image."}, "image_offset": {"type": "integer", "minimum": 0, "description": "Resolved target image offset."}, "vram": {"type": "integer", "minimum": 0, "description": "Resolved target VRAM address when known."}}, "required": ["image_id", "image_offset"], "additionalProperties": false, "description": "Resolved destination."},
-    "evidence_source": {"type": "array", "items": {"type": "string", "minLength": 1}, "minItems": 1, "description": "ELF, map, symbol, or linked-byte evidence."},
-    "verification_status": {"type": "string", "enum": ["verified", "failed", "not_run", "unresolved"], "description": "Relocation verification state."}
-  }, "required": ["kind", "image_id", "location", "relocation_type", "referenced_symbol", "addend", "evidence_source", "verification_status"]}],
+  "title": "Atlas relocation record",
   "unevaluatedProperties": false
 }

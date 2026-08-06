@@ -1,18 +1,94 @@
 {
-  "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "urn:n64-atlas:schema:v1:source-lock",
-  "title": "Immutable source lock",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
   "description": "Research lock for an exact upstream snapshot and selected files.",
-  "type": "object",
   "properties": {
-    "schema_version": {"type": "string", "const": "1.0", "description": "Lock schema version."},
-    "kind": {"type": "string", "const": "source_lock", "description": "Lock kind."},
-    "upstream_repository": {"type": "string", "format": "uri", "description": "Pinned upstream repository URL."},
-    "commit": {"type": "string", "pattern": "^[0-9a-f]{40}$", "description": "Exact upstream commit."},
-    "recursive_submodules": {"type": "array", "items": {"type": "object", "properties": {"path": {"$ref": "urn:n64-atlas:schema:v1:common#/$defs/path", "description": "Submodule path."}, "repository": {"type": "string", "format": "uri", "description": "Submodule repository."}, "commit": {"type": "string", "pattern": "^[0-9a-f]{40}$", "description": "Exact submodule commit."}}, "required": ["path", "repository", "commit"], "additionalProperties": false}, "description": "All recursive submodule commits."},
-    "files": {"type": "array", "items": {"type": "object", "properties": {"path": {"$ref": "urn:n64-atlas:schema:v1:common#/$defs/path", "description": "Locked file path."}, "digest": {"$ref": "urn:n64-atlas:schema:v1:common#/$defs/digest", "description": "Locked file digest."}}, "required": ["path", "digest"], "additionalProperties": false}, "description": "Relevant immutable file hashes."},
-    "provenance": {"$ref": "urn:n64-atlas:schema:v1:common#/$defs/provenance", "description": "Lock provenance."}
+    "commit": {
+      "description": "Exact upstream commit.",
+      "pattern": "^[0-9a-f]{40}$",
+      "type": "string"
+    },
+    "files": {
+      "description": "Relevant immutable file hashes.",
+      "items": {
+        "additionalProperties": false,
+        "properties": {
+          "digest": {
+            "$ref": "urn:n64-atlas:schema:v1:common#/$defs/digest",
+            "description": "Locked file digest."
+          },
+          "path": {
+            "$ref": "urn:n64-atlas:schema:v1:common#/$defs/path",
+            "description": "Locked file path."
+          }
+        },
+        "required": [
+          "path",
+          "digest"
+        ],
+        "type": "object"
+      },
+      "type": "array"
+    },
+    "kind": {
+      "const": "source_lock",
+      "description": "Lock kind.",
+      "type": "string"
+    },
+    "provenance": {
+      "$ref": "urn:n64-atlas:schema:v1:common#/$defs/provenance",
+      "description": "Lock provenance."
+    },
+    "recursive_submodules": {
+      "description": "All recursive submodule commits.",
+      "items": {
+        "additionalProperties": false,
+        "properties": {
+          "commit": {
+            "description": "Exact submodule commit.",
+            "pattern": "^[0-9a-f]{40}$",
+            "type": "string"
+          },
+          "path": {
+            "$ref": "urn:n64-atlas:schema:v1:common#/$defs/path",
+            "description": "Submodule path."
+          },
+          "repository": {
+            "description": "Submodule repository.",
+            "format": "uri",
+            "type": "string"
+          }
+        },
+        "required": [
+          "path",
+          "repository",
+          "commit"
+        ],
+        "type": "object"
+      },
+      "type": "array"
+    },
+    "schema_version": {
+      "const": "1.0",
+      "description": "Lock schema version.",
+      "type": "string"
+    },
+    "upstream_repository": {
+      "description": "Pinned upstream repository URL.",
+      "format": "uri",
+      "type": "string"
+    }
   },
-  "required": ["schema_version", "kind", "upstream_repository", "commit", "recursive_submodules", "files", "provenance"],
-  "additionalProperties": false
+  "required": [
+    "schema_version",
+    "kind",
+    "upstream_repository",
+    "commit",
+    "recursive_submodules",
+    "files",
+    "provenance"
+  ],
+  "title": "Immutable source lock",
+  "type": "object"
 }

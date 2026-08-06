@@ -3,8 +3,8 @@
 All canonical records have a schema version, deterministic ID, record hash,
 and provenance. Record hashes are SHA-256 digests over RFC 8785 canonical JSON
 after removing only the record's own `record_hash` property. The hash object is
-not included in its own input. Files are written as those canonical bytes plus
-one newline.
+not included in its own input. Files are written as deterministic, indented
+JSON for readability; whitespace is not part of any identity or hash.
 
 The release ID is the normalized big-endian ROM SHA-256. An image ID hashes its
 release ID, ordered deterministic transformation chain, exact output digest and

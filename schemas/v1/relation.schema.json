@@ -1,14 +1,60 @@
 {
-  "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "urn:n64-atlas:schema:v1:relation",
-  "title": "Atlas relation record",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "allOf": [
+    {
+      "$ref": "urn:n64-atlas:schema:v1:common#/$defs/record-envelope"
+    },
+    {
+      "properties": {
+        "evidence": {
+          "description": "Evidence references.",
+          "items": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "minItems": 1,
+          "type": "array"
+        },
+        "kind": {
+          "const": "relation",
+          "description": "Record kind."
+        },
+        "object_id": {
+          "description": "Object record ID.",
+          "minLength": 1,
+          "type": "string"
+        },
+        "predicate": {
+          "description": "Relationship predicate.",
+          "enum": [
+            "calls",
+            "references",
+            "contains",
+            "derived_from",
+            "shares_vram",
+            "overlaps",
+            "compiled_from"
+          ],
+          "type": "string"
+        },
+        "subject_id": {
+          "description": "Subject record ID.",
+          "minLength": 1,
+          "type": "string"
+        }
+      },
+      "required": [
+        "kind",
+        "subject_id",
+        "predicate",
+        "object_id",
+        "evidence"
+      ],
+      "type": "object"
+    }
+  ],
   "description": "A typed relationship between canonical records.",
-  "allOf": [{"$ref": "urn:n64-atlas:schema:v1:common#/$defs/record-envelope"}, {"type": "object", "properties": {
-    "kind": {"const": "relation", "description": "Record kind."},
-    "subject_id": {"type": "string", "minLength": 1, "description": "Subject record ID."},
-    "predicate": {"type": "string", "enum": ["calls", "references", "contains", "derived_from", "shares_vram", "overlaps", "compiled_from"], "description": "Relationship predicate."},
-    "object_id": {"type": "string", "minLength": 1, "description": "Object record ID."},
-    "evidence": {"type": "array", "items": {"type": "string", "minLength": 1}, "minItems": 1, "description": "Evidence references."}
-  }, "required": ["kind", "subject_id", "predicate", "object_id", "evidence"]}],
+  "title": "Atlas relation record",
   "unevaluatedProperties": false
 }
