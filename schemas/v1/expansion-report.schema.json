@@ -1,0 +1,16 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:n64-atlas:schema:v1:expansion-report",
+  "title": "Atlas expansion report",
+  "description": "Machine-readable inventory and known ingestion obstacles.",
+  "type": "object",
+  "properties": {
+    "schema_version": {"type": "string", "const": "1.0", "description": "Report schema version."},
+    "kind": {"type": "string", "const": "expansion_report", "description": "Report kind."},
+    "coverage_claim": {"type": "string", "const": "not_complete", "description": "Explicitly non-complete coverage claim."},
+    "baselines": {"type": "array", "items": {"type": "object", "properties": {"recipe_name": {"type": "string", "minLength": 1, "description": "Baseline recipe name."}, "executable_images_found": {"type": "integer", "minimum": 0, "description": "Images discovered by evidence-backed inspection."}, "translation_units_discoverable": {"type": "integer", "minimum": 0, "description": "Translation units currently discoverable."}, "function_units_discoverable": {"type": "integer", "minimum": 0, "description": "Function units currently discoverable."}, "compiler_profile_distribution": {"type": "array", "items": {"type": "object", "properties": {"profile": {"type": "string", "minLength": 1, "description": "Display profile description."}, "count": {"type": "integer", "minimum": 0, "description": "Count."}}, "required": ["profile", "count"], "additionalProperties": false}, "description": "Observed compiler-profile distribution."}, "unresolved_boundaries": {"type": "integer", "minimum": 0, "description": "Count of unresolved boundaries."}, "missing_relocations": {"type": "integer", "minimum": 0, "description": "Count of missing relocation records."}, "obstacles": {"type": "array", "items": {"type": "string", "minLength": 1}, "description": "Known obstacles to complete automation."}}, "required": ["recipe_name", "executable_images_found", "translation_units_discoverable", "function_units_discoverable", "compiler_profile_distribution", "unresolved_boundaries", "missing_relocations", "obstacles"], "additionalProperties": false}, "minItems": 1, "description": "Per-baseline expansion entries."},
+    "provenance": {"type": "array", "items": {"type": "string", "minLength": 1}, "minItems": 1, "description": "Research references."}
+  },
+  "required": ["schema_version", "kind", "coverage_claim", "baselines", "provenance"],
+  "additionalProperties": false
+}

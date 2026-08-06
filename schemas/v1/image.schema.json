@@ -1,0 +1,21 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:n64-atlas:schema:v1:image",
+  "title": "Atlas executable image record",
+  "description": "An exact executable or loadable image derived from a release.",
+  "allOf": [{"$ref": "urn:n64-atlas:schema:v1:common#/$defs/record-envelope"}, {"type": "object", "properties": {
+    "kind": {"const": "image", "description": "Record kind."},
+    "release_id": {"type": "string", "pattern": "^release:sha256:[0-9a-f]{64}$", "description": "Containing release identity."},
+    "transformation_chain": {"type": "array", "items": {"type": "string", "pattern": "^transform:sha256:[0-9a-f]{64}$"}, "description": "Ordered transformation records."},
+    "output_digest": {"$ref": "urn:n64-atlas:schema:v1:common#/$defs/digest", "description": "Exact image byte digest."},
+    "output_size": {"type": "integer", "minimum": 0, "description": "Exact image byte length."},
+    "address_space": {"type": "string", "enum": ["rom", "virtual", "physical", "overlay"], "description": "Address-space interpretation."},
+    "load_address": {"type": "integer", "minimum": 0, "description": "Load address when known."},
+    "overlay_id": {"type": "string", "minLength": 1, "description": "Descriptive overlay identity when applicable."},
+    "rom_provenance": {"type": "array", "items": {"$ref": "urn:n64-atlas:schema:v1:common#/$defs/range"}, "description": "ROM byte ranges contributing to the image."},
+    "subranges": {"type": "array", "items": {"type": "object", "properties": {"kind": {"type": "string", "enum": ["executable", "data", "rodata", "bss", "other"], "description": "Subrange kind."}, "range": {"$ref": "urn:n64-atlas:schema:v1:common#/$defs/range", "description": "Image-relative byte range."}, "load_address": {"type": "integer", "minimum": 0, "description": "Optional subrange load address."}}, "required": ["kind", "range"], "additionalProperties": false}, "description": "Mechanically established image subranges."},
+    "aliases": {"type": "array", "items": {"$ref": "urn:n64-atlas:schema:v1:common#/$defs/alias"}, "description": "Image names and upstream segment aliases."},
+    "proof_refs": {"type": "array", "items": {"type": "string", "pattern": "^proof:sha256:[0-9a-f]{64}$"}, "description": "Image proof references."}
+  }, "required": ["kind", "release_id", "transformation_chain", "output_digest", "output_size", "address_space", "rom_provenance", "subranges", "aliases", "proof_refs"]}],
+  "unevaluatedProperties": false
+}

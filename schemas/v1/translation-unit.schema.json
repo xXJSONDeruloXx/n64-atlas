@@ -1,0 +1,21 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:n64-atlas:schema:v1:translation-unit",
+  "title": "Atlas translation-unit record",
+  "description": "The authoritative source compilation unit and resulting object ranges.",
+  "allOf": [{"$ref": "urn:n64-atlas:schema:v1:common#/$defs/record-envelope"}, {"type": "object", "properties": {
+    "kind": {"const": "translation_unit", "description": "Record kind."},
+    "release_id": {"type": "string", "pattern": "^release:sha256:[0-9a-f]{64}$", "description": "Containing release identity."},
+    "image_id": {"type": "string", "pattern": "^image:sha256:[0-9a-f]{64}$", "description": "Containing executable image identity."},
+    "primary_source_artifact_id": {"type": "string", "pattern": "^source-artifact:sha256:[0-9a-f]{64}$", "description": "Authoritative primary source artifact."},
+    "dependency_artifact_ids": {"type": "array", "items": {"type": "string", "pattern": "^source-artifact:sha256:[0-9a-f]{64}$"}, "description": "Ordered dependency artifact references."},
+    "compiler_profile_id": {"type": "string", "pattern": "^toolchain-profile:sha256:[0-9a-f]{64}$", "description": "Exact compiler profile."},
+    "source_order": {"type": "integer", "minimum": 0, "description": "Deterministic source/object order."},
+    "object_sections": {"type": "array", "items": {"type": "object", "properties": {"name": {"type": "string", "minLength": 1, "description": "Object section name."}, "kind": {"type": "string", "enum": ["text", "data", "rodata", "bss", "other"], "description": "Section kind."}, "range": {"$ref": "urn:n64-atlas:schema:v1:common#/$defs/range", "description": "Object-relative section range."}}, "required": ["name", "kind", "range"], "additionalProperties": false}, "description": "Object section ranges."},
+    "relocation_table_ref": {"type": "string", "pattern": "^relocation:sha256:[0-9a-f]{64}$", "description": "Relocation evidence reference."},
+    "contained_unit_ids": {"type": "array", "items": {"type": "string", "pattern": "^unit:sha256:[0-9a-f]{64}$"}, "description": "Contained function or assembly-unit IDs."},
+    "build_proof_refs": {"type": "array", "items": {"type": "string", "pattern": "^proof:sha256:[0-9a-f]{64}$"}, "description": "Build proof references."},
+    "upstream_path_aliases": {"type": "array", "items": {"$ref": "urn:n64-atlas:schema:v1:common#/$defs/alias"}, "description": "Upstream source paths as aliases."}
+  }, "required": ["kind", "release_id", "image_id", "primary_source_artifact_id", "dependency_artifact_ids", "compiler_profile_id", "source_order", "object_sections", "relocation_table_ref", "contained_unit_ids", "build_proof_refs", "upstream_path_aliases"]}],
+  "unevaluatedProperties": false
+}

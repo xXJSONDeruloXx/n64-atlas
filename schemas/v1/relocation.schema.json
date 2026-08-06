@@ -1,0 +1,18 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:n64-atlas:schema:v1:relocation",
+  "title": "Atlas relocation record",
+  "description": "A relocation and its resolved destination in the linked image.",
+  "allOf": [{"$ref": "urn:n64-atlas:schema:v1:common#/$defs/record-envelope"}, {"type": "object", "properties": {
+    "kind": {"const": "relocation", "description": "Record kind."},
+    "image_id": {"type": "string", "pattern": "^image:sha256:[0-9a-f]{64}$", "description": "Image containing the relocation."},
+    "location": {"type": "object", "properties": {"section": {"type": "string", "minLength": 1, "description": "Object or image section."}, "offset": {"type": "integer", "minimum": 0, "description": "Section-relative relocation offset."}, "width": {"type": "integer", "minimum": 1, "description": "Relocation word width."}}, "required": ["section", "offset", "width"], "additionalProperties": false, "description": "Relocation location."},
+    "relocation_type": {"type": "string", "minLength": 1, "description": "Object relocation type."},
+    "referenced_symbol": {"type": "string", "minLength": 1, "description": "Referenced symbol or section identity."},
+    "addend": {"type": "integer", "description": "Signed relocation addend."},
+    "resolved_target": {"type": "object", "properties": {"image_id": {"type": "string", "pattern": "^image:sha256:[0-9a-f]{64}$", "description": "Resolved target image."}, "image_offset": {"type": "integer", "minimum": 0, "description": "Resolved target image offset."}, "vram": {"type": "integer", "minimum": 0, "description": "Resolved target VRAM address when known."}}, "required": ["image_id", "image_offset"], "additionalProperties": false, "description": "Resolved destination."},
+    "evidence_source": {"type": "array", "items": {"type": "string", "minLength": 1}, "minItems": 1, "description": "ELF, map, symbol, or linked-byte evidence."},
+    "verification_status": {"type": "string", "enum": ["verified", "failed", "not_run", "unresolved"], "description": "Relocation verification state."}
+  }, "required": ["kind", "image_id", "location", "relocation_type", "referenced_symbol", "addend", "resolved_target", "evidence_source", "verification_status"]}],
+  "unevaluatedProperties": false
+}

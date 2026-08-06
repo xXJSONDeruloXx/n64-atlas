@@ -1,0 +1,46 @@
+[build-system]
+requires = ["hatchling>=1.27,<2"]
+build-backend = "hatchling.build"
+
+[project]
+name = "n64-atlas"
+version = "0.1.0"
+description = "Deterministic corpus and verification workbench for Nintendo 64 matching decompilation"
+readme = "README.md"
+requires-python = ">=3.12"
+license = { file = "LICENSE" }
+authors = [{ name = "n64-atlas contributors" }]
+dependencies = [
+  "jsonschema>=4.23,<5",
+  "rfc8785>=0.1.4,<1",
+]
+
+[project.optional-dependencies]
+dev = [
+  "mypy>=1.13,<2",
+  "pytest>=8.3,<9",
+  "ruff>=0.8,<1",
+]
+
+[project.scripts]
+n64-atlas = "n64_atlas.cli:main"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/n64_atlas"]
+
+[tool.pytest.ini_options]
+addopts = "-ra"
+testpaths = ["tests"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B", "SIM"]
+
+[tool.mypy]
+python_version = "3.12"
+strict = true
+pretty = true
+files = ["src/n64_atlas"]

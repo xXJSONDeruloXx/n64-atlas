@@ -1,0 +1,182 @@
+"""Objective and content-addressed identity construction."""
+
+from __future__ import annotations
+
+from typing import Any
+
+from n64_atlas.canonical_json import canonical_bytes
+from n64_atlas.errors import RecordValidationError
+from n64_atlas.hashing import sha256_bytes
+
+
+def hashed_id(kind: str, identity: Any) -> str:
+    value = sha256_bytes(canonical_bytes({"kind": kind, "identity": identity}))
+    return f"{kind}:sha256:{value}"
+
+
+def release_id(normalized_rom_sha256: str) -> str:
+    if len(normalized_rom_sha256) != 64 or normalized_rom_sha256.lower() != normalized_rom_sha256:
+        raise RecordValidationError("release identity must be a lowercase SHA-256")
+    return f"release:sha256:{normalized_rom_sha256}"
+
+
+def image_id(record: dict[str, Any]) -> str:
+    return hashed_id(
+        "image",
+        {
+            "release_id": record["release_id"],
+            "transformation_chain": record["transformation_chain"],
+            "output_digest": record["output_digest"],
+            "output_size": record["output_size"],
+            "address_space": record["address_space"],
+            "load_address": record.get("load_address"),
+            "overlay_id": record.get("overlay_id"),
+        },
+    )
+
+
+def unit_id(record: dict[str, Any]) -> str:
+    return hashed_id(
+        "unit",
+        {
+            "release_id": record["release_id"],
+            "image_id": record["image_id"],
+            "image_offset": record["image_offset"],
+            "byte_length": record["byte_length"],
+            "unit_kind": record["unit_kind"],
+            "target_byte_sha256": record["target_byte_sha256"],
+        },
+    )
+
+
+def title_id(record: dict[str, Any]) -> str:
+    return hashed_id("title", record["identity_basis"])
+
+
+def recipe_id(record: dict[str, Any]) -> str:
+    return hashed_id(
+        "recipe",
+        {
+            "name": record["name"],
+            "upstream": record["upstream"],
+            "release": record["release"],
+            "rom_input": record["rom_input"],
+            "commands": record["commands"],
+            "artifacts": record["artifacts"],
+            "tool_requirements": record["tool_requirements"],
+            "tool_digests": record["tool_digests"],
+            "tool_digest_policy": record["tool_digest_policy"],
+            "lock_paths": record["lock_paths"],
+            "ingest": record["ingest"],
+        },
+    )
+
+
+def expected_record_id(record: dict[str, Any]) -> str | None:
+    kind = record.get("kind")
+    if kind == "release":
+        return release_id(record["normalized_rom_sha256"])
+    if kind == "image":
+        return image_id(record)
+    if kind == "unit":
+        return unit_id(record)
+    if kind == "title":
+        return title_id(record)
+    if kind == "baseline_recipe":
+        return recipe_id(record)
+    if kind == "source_artifact":
+        return hashed_id(
+            "source-artifact",
+            {
+                "artifact_kind": record["artifact_kind"],
+                "digest": record["digest"],
+                "size": record["size"],
+            },
+        )
+    if kind == "toolchain_profile":
+        return hashed_id(
+            "toolchain-profile",
+            {
+                key: value
+                for key, value in record.items()
+                if key not in {"id", "record_hash", "provenance"}
+            },
+        )
+    if kind == "tool":
+        return hashed_id(
+            "tool",
+            {
+                "tool_kind": record["tool_kind"],
+                "executable_digest": record["executable_digest"],
+                "source_reference": record["source_reference"],
+            },
+        )
+    if kind == "translation_unit":
+        return hashed_id(
+            "translation-unit",
+            {
+                key: record[key]
+                for key in (
+                    "release_id",
+                    "image_id",
+                    "primary_source_artifact_id",
+                    "compiler_profile_id",
+                    "source_order",
+                    "object_sections",
+                )
+            },
+        )
+    if kind == "relocation":
+        return hashed_id(
+            "relocation",
+            {
+                key: record[key]
+                for key in (
+                    "image_id",
+                    "location",
+                    "relocation_type",
+                    "referenced_symbol",
+                    "addend",
+                    "resolved_target",
+                )
+            },
+        )
+    if kind == "relation":
+        return hashed_id(
+            "relation", {key: record[key] for key in ("subject_id", "predicate", "object_id")}
+        )
+    if kind == "proof":
+        return hashed_id(
+            "proof",
+            {
+                key: record[key]
+                for key in (
+                    "subject_id",
+                    "subject_kind",
+                    "verification_profile_id",
+                    "required_checks",
+                    "input_hashes",
+                    "source_artifact_hashes",
+                    "tool_hashes",
+                    "recipe_id",
+                    "output_hashes",
+                    "checks",
+                    "status",
+                )
+            },
+        )
+    if kind == "compile_manifest":
+        return hashed_id(
+            "compile",
+            {
+                key: record[key]
+                for key in (
+                    "translation_unit_id",
+                    "source_artifact_hashes",
+                    "compiler_profile_id",
+                    "object_digest",
+                    "object_sections",
+                )
+            },
+        )
+    return None

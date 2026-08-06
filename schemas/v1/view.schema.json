@@ -1,0 +1,16 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:n64-atlas:schema:v1:view",
+  "title": "Atlas title view",
+  "description": "A small non-authoritative reference from a title to a release.",
+  "type": "object",
+  "properties": {
+    "schema_version": {"type": "string", "const": "1.0", "description": "View schema version."},
+    "kind": {"type": "string", "const": "title_view", "description": "View kind."},
+    "title_id": {"type": "string", "pattern": "^title:sha256:[0-9a-f]{64}$", "description": "Referenced title ID."},
+    "release_id": {"type": "string", "pattern": "^release:sha256:[0-9a-f]{64}$", "description": "Referenced release ID."},
+    "display_alias": {"type": "string", "minLength": 1, "description": "Small human-facing view label."}
+  },
+  "required": ["schema_version", "kind", "title_id", "release_id", "display_alias"],
+  "additionalProperties": false
+}

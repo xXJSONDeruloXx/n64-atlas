@@ -1,0 +1,494 @@
+"""Canonical corpus scanning, cross-record validation, and unit lookup."""
+
+from __future__ import annotations
+
+import re
+from collections.abc import Iterable
+from dataclasses import dataclass
+from pathlib import Path
+from typing import Any
+
+from n64_atlas.canonical_json import is_canonical_file, load_json, record_hash
+from n64_atlas.errors import PathSafetyError
+from n64_atlas.ids import expected_record_id
+from n64_atlas.paths import repository_relative
+from n64_atlas.schemas import load_schema_set, schema_kind_for_path, validate_instance
+
+ID_RE = re.compile(r"^[a-z][a-z0-9_-]*:sha256:[0-9a-f]{64}$")
+LOCATOR_RE = re.compile(r"^(?P<offset>[0-9a-f]{8})-(?P<size>[0-9a-f]{8})$")
+FORBIDDEN_SUFFIXES = {
+    ".z64",
+    ".v64",
+    ".n64",
+    ".rom",
+    ".o",
+    ".elf",
+    ".a",
+    ".so",
+    ".dylib",
+    ".dll",
+    ".exe",
+}
+
+
+@dataclass(frozen=True)
+class ValidationIssue:
+    path: str
+    message: str
+
+
+def canonical_json_paths(root: Path) -> list[Path]:
+    paths: list[Path] = []
+    for directory in (root / "catalog", root / "corpus", root / "research"):
+        if directory.exists():
+            paths.extend(sorted(directory.rglob("*.json")))
+    return paths
+
+
+def load_records(root: Path) -> dict[str, tuple[Path, dict[str, Any]]]:
+    records: dict[str, tuple[Path, dict[str, Any]]] = {}
+    for path in canonical_json_paths(root):
+        kind = schema_kind_for_path(path)
+        if kind in {None, "source_lock"}:
+            continue
+        value = load_json(path)
+        if isinstance(value, dict) and isinstance(value.get("id"), str):
+            records[value["id"]] = (path, value)
+    return records
+
+
+def validate_repository(root: Path) -> list[ValidationIssue]:
+    issues: list[ValidationIssue] = []
+    try:
+        schema_set = load_schema_set(root)
+    except Exception as exc:
+        return [ValidationIssue("schemas/v1", str(exc))]
+
+    for path in canonical_json_paths(root):
+        kind = schema_kind_for_path(path)
+        if kind is None:
+            continue
+        try:
+            value = load_json(path)
+        except Exception as exc:
+            issues.append(ValidationIssue(_display_path(root, path), str(exc)))
+            continue
+        issues.extend(
+            ValidationIssue(_display_path(root, path), message)
+            for message in validate_instance(schema_set, kind, value)
+        )
+        if isinstance(value, dict):
+            if not is_canonical_file(path, value):
+                issues.append(
+                    ValidationIssue(
+                        _display_path(root, path),
+                        "file is not RFC 8785 canonical JSON plus newline",
+                    )
+                )
+            if kind not in {"source_lock", "title_view", "expansion_report"}:
+                _validate_record_hash_and_id(root, path, value, issues)
+            _validate_safe_strings(root, path, value, issues)
+
+    issues.extend(_validate_duplicate_ids(root))
+    issues.extend(_validate_corpus_relationships(root))
+    issues.extend(_validate_forbidden_files(root))
+    return issues
+
+
+def _validate_record_hash_and_id(
+    root: Path, path: Path, value: dict[str, Any], issues: list[ValidationIssue]
+) -> None:
+    expected_hash = record_hash(value)
+    actual_hash = value.get("record_hash")
+    if (
+        not isinstance(actual_hash, dict)
+        or actual_hash.get("algorithm") != "sha256"
+        or actual_hash.get("value") != expected_hash
+    ):
+        issues.append(
+            ValidationIssue(
+                _display_path(root, path),
+                "record_hash does not follow the self-hash exclusion rule",
+            )
+        )
+    expected_id: str | None
+    try:
+        expected_id = expected_record_id(value)
+    except (KeyError, TypeError) as exc:
+        expected_id = None
+        issues.append(
+            ValidationIssue(_display_path(root, path), f"cannot derive deterministic ID: {exc}")
+        )
+    if expected_id is not None and value.get("id") != expected_id:
+        issues.append(
+            ValidationIssue(
+                _display_path(root, path), f"record id mismatch: expected {expected_id}"
+            )
+        )
+
+
+def _validate_safe_strings(
+    root: Path, path: Path, value: Any, issues: list[ValidationIssue], key: str = ""
+) -> None:
+    if isinstance(value, dict):
+        for child_key, child in value.items():
+            _validate_safe_strings(root, path, child, issues, child_key)
+        return
+    if isinstance(value, list):
+        for child in value:
+            _validate_safe_strings(root, path, child, issues, key)
+        return
+    if not isinstance(value, str):
+        return
+    if key in {"repository", "source"} and (
+        value.startswith("http://") or value.startswith("https://")
+    ):
+        return
+    if key in {"path", "locator", "cache_locator", "source_extract", "source_lock"}:
+        try:
+            repository_relative(value)
+        except PathSafetyError as exc:
+            issues.append(ValidationIssue(_display_path(root, path), str(exc)))
+    elif value.startswith("/") or value.startswith("~") or re.match(r"^[A-Za-z]:[\\/]", value):
+        issues.append(
+            ValidationIssue(_display_path(root, path), f"absolute path in canonical JSON: {value}")
+        )
+
+
+def _validate_duplicate_ids(root: Path) -> list[ValidationIssue]:
+    seen: dict[str, Path] = {}
+    issues: list[ValidationIssue] = []
+    for path in canonical_json_paths(root):
+        kind = schema_kind_for_path(path)
+        if kind in {None, "source_lock", "title_view", "expansion_report"}:
+            continue
+        value = load_json(path)
+        if not isinstance(value, dict) or not isinstance(value.get("id"), str):
+            continue
+        identifier = value["id"]
+        if identifier in seen:
+            issues.append(
+                ValidationIssue(
+                    _display_path(root, path),
+                    f"duplicate id also used by {_display_path(root, seen[identifier])}",
+                )
+            )
+        else:
+            seen[identifier] = path
+    return issues
+
+
+def _validate_corpus_relationships(root: Path) -> list[ValidationIssue]:
+    records = load_records(root)
+    issues: list[ValidationIssue] = []
+    for path in canonical_json_paths(root):
+        if schema_kind_for_path(path) != "title_view":
+            continue
+        value = load_json(path)
+        if not isinstance(value, dict):
+            continue
+        for field in ("title_id", "release_id"):
+            reference = value.get(field)
+            if isinstance(reference, str) and reference not in records:
+                issues.append(
+                    ValidationIssue(
+                        _display_path(root, path), f"unresolved view reference: {reference}"
+                    )
+                )
+    for identifier, (path, record) in records.items():
+        for reference in _record_references(record):
+            prefix = reference.split(":", 1)[0]
+            if prefix == "verification-profile":
+                continue
+            if reference not in records:
+                issues.append(
+                    ValidationIssue(
+                        _display_path(root, path), f"unresolved record reference: {reference}"
+                    )
+                )
+        kind = record.get("kind")
+        if kind == "release":
+            _check_release_directory(root, path, record, issues)
+        elif kind == "image":
+            release_reference = record.get("release_id")
+            release = records.get(release_reference) if isinstance(release_reference, str) else None
+            if release:
+                size = record.get("output_size")
+                for item in record.get("rom_provenance", []):
+                    _check_range(
+                        item,
+                        release[1].get("normalized_size", 0),
+                        "release ROM",
+                        root,
+                        path,
+                        issues,
+                    )
+                for item in record.get("subranges", []):
+                    _check_range(item.get("range"), size, "image", root, path, issues)
+        elif kind == "unit":
+            image_reference = record.get("image_id")
+            image = records.get(image_reference) if isinstance(image_reference, str) else None
+            if image:
+                if image[1].get("kind") != "image":
+                    issues.append(
+                        ValidationIssue(
+                            _display_path(root, path), "unit image reference is not an image"
+                        )
+                    )
+                elif record.get("release_id") != image[1].get("release_id"):
+                    issues.append(
+                        ValidationIssue(
+                            _display_path(root, path),
+                            "unit release differs from its image release",
+                        )
+                    )
+                offset = record.get("image_offset", -1)
+                length = record.get("byte_length", -1)
+                size = image[1].get("output_size", -1)
+                if (
+                    not isinstance(offset, int)
+                    or not isinstance(length, int)
+                    or offset < 0
+                    or length < 1
+                    or offset + length > size
+                ):
+                    issues.append(
+                        ValidationIssue(
+                            _display_path(root, path), "unit range is outside image output"
+                        )
+                    )
+                _check_range(
+                    record.get("linked_range"),
+                    size,
+                    "linked unit",
+                    root,
+                    path,
+                    issues,
+                )
+            translation_unit_reference = record.get("translation_unit_id")
+            translation_unit = (
+                records.get(translation_unit_reference)
+                if isinstance(translation_unit_reference, str)
+                else None
+            )
+            if translation_unit and identifier not in translation_unit[1].get(
+                "contained_unit_ids", []
+            ):
+                issues.append(
+                    ValidationIssue(
+                        _display_path(root, path), "unit is not listed by its translation unit"
+                    )
+                )
+            if translation_unit and translation_unit[1].get("kind") != "translation_unit":
+                issues.append(
+                    ValidationIssue(
+                        _display_path(root, path),
+                        "unit translation-unit reference is not a translation unit",
+                    )
+                )
+            if translation_unit and (
+                record.get("release_id") != translation_unit[1].get("release_id")
+                or record.get("image_id") != translation_unit[1].get("image_id")
+            ):
+                issues.append(
+                    ValidationIssue(
+                        _display_path(root, path),
+                        "unit differs from its translation-unit release or image",
+                    )
+                )
+            if translation_unit:
+                section_ranges = {
+                    section.get("name"): section.get("range")
+                    for section in translation_unit[1].get("object_sections", [])
+                    if isinstance(section, dict)
+                }
+                section_name = record.get("object_section")
+                if section_name not in section_ranges:
+                    issues.append(
+                        ValidationIssue(
+                            _display_path(root, path),
+                            "unit object section is absent from its translation unit",
+                        )
+                    )
+                else:
+                    section_range = section_ranges[section_name]
+                    section_size = (
+                        section_range.get("length") if isinstance(section_range, dict) else None
+                    )
+                    _check_range(
+                        record.get("object_range"),
+                        section_size,
+                        "object unit",
+                        root,
+                        path,
+                        issues,
+                    )
+        elif kind == "translation_unit":
+            for contained_id in record.get("contained_unit_ids", []):
+                contained = records.get(contained_id)
+                if contained is None:
+                    continue
+                if contained[1].get("kind") != "unit":
+                    issues.append(
+                        ValidationIssue(
+                            _display_path(root, path),
+                            "translation unit contains a non-unit record",
+                        )
+                    )
+                elif contained[1].get("release_id") != record.get("release_id") or contained[1].get(
+                    "image_id"
+                ) != record.get("image_id"):
+                    issues.append(
+                        ValidationIssue(
+                            _display_path(root, path),
+                            "contained unit differs from translation-unit release or image",
+                        )
+                    )
+        elif kind == "proof":
+            required = set(record.get("required_checks", []))
+            checks = record.get("checks", {})
+            for check in required:
+                if checks.get(check, {}).get("status") != "pass":
+                    issues.append(
+                        ValidationIssue(
+                            _display_path(root, path), f"required proof check is not pass: {check}"
+                        )
+                    )
+            if record.get("status") == "verified_exact" and any(
+                checks.get(check, {}).get("status") != "pass" for check in required
+            ):
+                issues.append(
+                    ValidationIssue(
+                        _display_path(root, path),
+                        "verified_exact proof has a non-passing required check",
+                    )
+                )
+            subject_id = record.get("subject_id")
+            subject = records.get(subject_id) if isinstance(subject_id, str) else None
+            if subject and subject[1].get("kind") != record.get("subject_kind"):
+                issues.append(
+                    ValidationIssue(
+                        _display_path(root, path),
+                        "proof subject kind does not match subject record",
+                    )
+                )
+        elif kind == "relocation":
+            resolved = record.get("resolved_target")
+            target_id = resolved.get("image_id") if isinstance(resolved, dict) else None
+            target = records.get(target_id) if isinstance(target_id, str) else None
+            if target and isinstance(resolved, dict):
+                target_offset = resolved.get("image_offset")
+                target_size = target[1].get("output_size")
+                if (
+                    not isinstance(target_offset, int)
+                    or not isinstance(target_size, int)
+                    or target_offset < 0
+                    or target_offset >= target_size
+                ):
+                    issues.append(
+                        ValidationIssue(
+                            _display_path(root, path),
+                            "relocation destination is outside target image",
+                        )
+                    )
+    return issues
+
+
+def _record_references(value: Any) -> Iterable[str]:
+    if isinstance(value, dict):
+        for child in value.values():
+            yield from _record_references(child)
+    elif isinstance(value, list):
+        for child in value:
+            yield from _record_references(child)
+    elif isinstance(value, str) and ID_RE.match(value):
+        yield value
+
+
+def _check_range(
+    item: Any, limit: Any, label: str, root: Path, path: Path, issues: list[ValidationIssue]
+) -> None:
+    if (
+        not isinstance(item, dict)
+        or not isinstance(item.get("offset"), int)
+        or not isinstance(item.get("length"), int)
+    ):
+        return
+    if not isinstance(limit, int) or item["offset"] + item["length"] > limit:
+        issues.append(
+            ValidationIssue(_display_path(root, path), f"{label} range exceeds containing bytes")
+        )
+
+
+def _check_release_directory(
+    root: Path, path: Path, record: dict[str, Any], issues: list[ValidationIssue]
+) -> None:
+    normalized = record.get("normalized_rom_sha256")
+    if not isinstance(normalized, str):
+        return
+    parts = path.parts
+    try:
+        index = parts.index("sha256")
+        first = parts[index + 1]
+        full = parts[index + 2]
+    except (ValueError, IndexError):
+        return
+    if first != normalized[:2] or full != normalized:
+        issues.append(
+            ValidationIssue(
+                _display_path(root, path), "release directory does not match normalized SHA-256"
+            )
+        )
+
+
+def _validate_forbidden_files(root: Path) -> list[ValidationIssue]:
+    issues: list[ValidationIssue] = []
+    ignored_roots = {root / ".git", root / ".atlas", root / ".venv"}
+    for path in root.rglob("*"):
+        if not path.is_file() or any(_is_below(path, ignored) for ignored in ignored_roots):
+            continue
+        if path.suffix.lower() in FORBIDDEN_SUFFIXES:
+            issues.append(
+                ValidationIssue(
+                    _display_path(root, path), f"forbidden committed file type: {path.suffix}"
+                )
+            )
+    return issues
+
+
+def _is_below(path: Path, directory: Path) -> bool:
+    try:
+        path.relative_to(directory)
+        return True
+    except ValueError:
+        return False
+
+
+def _display_path(root: Path, path: Path) -> str:
+    try:
+        return path.relative_to(root).as_posix()
+    except ValueError:
+        return str(path)
+
+
+def find_unit(root: Path, identifier_or_locator: str) -> tuple[Path, dict[str, Any]]:
+    records = load_records(root)
+    if identifier_or_locator in records and records[identifier_or_locator][1].get("kind") == "unit":
+        return records[identifier_or_locator]
+    locator_match = LOCATOR_RE.fullmatch(identifier_or_locator)
+    if locator_match:
+        offset = int(locator_match.group("offset"), 16)
+        length = int(locator_match.group("size"), 16)
+        matches = [
+            (path, value)
+            for path, value in records.values()
+            if value.get("kind") == "unit"
+            and value.get("image_offset") == offset
+            and value.get("byte_length") == length
+        ]
+        if len(matches) == 1:
+            return matches[0]
+        if not matches:
+            raise KeyError(f"unit locator not found: {identifier_or_locator}")
+        raise KeyError(f"unit locator is ambiguous: {identifier_or_locator}")
+    raise KeyError(f"unit ID or deterministic locator not found: {identifier_or_locator}")

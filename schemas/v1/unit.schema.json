@@ -1,0 +1,31 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:n64-atlas:schema:v1:unit",
+  "title": "Atlas code-unit record",
+  "description": "An objectively located function or assembly function in an image.",
+  "allOf": [{"$ref": "urn:n64-atlas:schema:v1:common#/$defs/record-envelope"}, {"type": "object", "properties": {
+    "kind": {"const": "unit", "description": "Record kind."},
+    "unit_kind": {"type": "string", "enum": ["function", "assembly_function"], "description": "Unit kind."},
+    "release_id": {"type": "string", "pattern": "^release:sha256:[0-9a-f]{64}$", "description": "Containing release identity."},
+    "image_id": {"type": "string", "pattern": "^image:sha256:[0-9a-f]{64}$", "description": "Containing image identity."},
+    "image_offset": {"type": "integer", "minimum": 0, "description": "Unit offset within the image."},
+    "byte_length": {"type": "integer", "minimum": 1, "description": "Exact unit byte length."},
+    "target_byte_sha256": {"$ref": "urn:n64-atlas:schema:v1:common#/$defs/sha256", "description": "SHA-256 of exact target bytes."},
+    "vram_range": {"$ref": "urn:n64-atlas:schema:v1:common#/$defs/vram-range", "description": "Required when mechanically established."},
+    "translation_unit_id": {"type": "string", "pattern": "^translation-unit:sha256:[0-9a-f]{64}$", "description": "Containing translation unit."},
+    "compiler_profile_id": {"type": "string", "pattern": "^toolchain-profile:sha256:[0-9a-f]{64}$", "description": "Compiler profile used for the containing object."},
+    "object_section": {"type": "string", "minLength": 1, "description": "Object section containing the unit."},
+    "object_range": {"$ref": "urn:n64-atlas:schema:v1:common#/$defs/range", "description": "Object-section-relative byte range."},
+    "linked_range": {"$ref": "urn:n64-atlas:schema:v1:common#/$defs/range", "description": "Linked-image-relative byte range."},
+    "boundary_evidence": {"type": "array", "items": {"type": "object", "properties": {"kind": {"type": "string", "enum": ["elf_symbol", "object_symbol", "section_range", "linker_map", "control_flow", "upstream_declaration", "unresolved"], "description": "Boundary evidence kind."}, "reference": {"type": "string", "minLength": 1, "description": "Evidence reference."}, "confidence": {"type": "string", "enum": ["high", "medium", "low", "unproven"], "description": "Evidence confidence."}}, "required": ["kind", "reference", "confidence"], "additionalProperties": false}, "minItems": 1, "description": "Evidence establishing both boundaries."},
+    "isa": {"type": "string", "const": "mips-r4300", "description": "Instruction set."},
+    "endianness": {"type": "string", "const": "big", "description": "Instruction byte endianness."},
+    "aliases": {"type": "array", "items": {"$ref": "urn:n64-atlas:schema:v1:common#/$defs/alias"}, "description": "Symbols and source names as aliases."},
+    "source_extract": {"type": "string", "$comment": "Derived function-level source view.", "description": "Repository-relative derived source extract."},
+    "relocation_refs": {"type": "array", "items": {"type": "string", "pattern": "^relocation:sha256:[0-9a-f]{64}$"}, "description": "Relocations intersecting the unit."},
+    "proof_refs": {"type": "array", "items": {"type": "string", "pattern": "^proof:sha256:[0-9a-f]{64}$"}, "description": "Unit proof references."},
+    "relation_refs": {"type": "array", "items": {"type": "string", "pattern": "^relation:sha256:[0-9a-f]{64}$"}, "description": "Unit relationship references."},
+    "source_quality": {"type": "string", "enum": ["not_assessed", "maintainable", "observations_only", "policy_failure"], "description": "Separate source-quality status."}
+  }, "required": ["kind", "unit_kind", "release_id", "image_id", "image_offset", "byte_length", "target_byte_sha256", "translation_unit_id", "compiler_profile_id", "object_section", "object_range", "linked_range", "boundary_evidence", "isa", "endianness", "aliases", "relocation_refs", "proof_refs", "relation_refs", "source_quality"]}],
+  "unevaluatedProperties": false
+}

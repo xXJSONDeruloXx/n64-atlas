@@ -1,0 +1,35 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:n64-atlas:schema:v1:release",
+  "title": "Atlas release record",
+  "description": "A release identified by normalized big-endian ROM bytes.",
+  "allOf": [{"$ref": "urn:n64-atlas:schema:v1:common#/$defs/record-envelope"}, {"type": "object", "properties": {
+    "kind": {"const": "release", "description": "Record kind."},
+    "normalized_rom_sha256": {"$ref": "urn:n64-atlas:schema:v1:common#/$defs/sha256", "description": "Canonical release identity."},
+    "raw_size": {"type": "integer", "minimum": 64, "description": "Supplied raw input size."},
+    "normalized_size": {"type": "integer", "minimum": 64, "description": "Normalized ROM size."},
+    "header": {"type": "object", "properties": {
+      "magic": {"type": "string", "const": "80371240", "description": "Big-endian N64 header magic."},
+      "clock_rate": {"type": "integer", "minimum": 0, "description": "Header clock-rate field."},
+      "entry_point": {"type": "integer", "minimum": 0, "description": "Header program entry point."},
+      "release_code": {"type": "integer", "minimum": 0, "description": "Header release code."},
+      "crc1": {"type": "string", "pattern": "^[0-9a-f]{8}$", "description": "Header CRC1 field."},
+      "crc2": {"type": "string", "pattern": "^[0-9a-f]{8}$", "description": "Header CRC2 field."},
+      "internal_title": {"type": "string", "minLength": 1, "description": "Header internal title."},
+      "media_format": {"type": "string", "minLength": 1, "maxLength": 1, "description": "Header media-format character."},
+      "game_id": {"type": "string", "minLength": 2, "maxLength": 2, "description": "Header two-character game ID."},
+      "region": {"type": "string", "minLength": 1, "maxLength": 1, "description": "Header region character."},
+      "version": {"type": "integer", "minimum": 0, "maximum": 255, "description": "Header revision byte."}
+    }, "required": ["magic", "clock_rate", "entry_point", "release_code", "crc1", "crc2", "internal_title", "media_format", "game_id", "region", "version"], "additionalProperties": false, "description": "Fields decoded directly from the normalized N64 header."},
+    "byte_order_normalization": {"type": "object", "properties": {"input_order": {"type": "string", "enum": ["big-endian", "byte-swapped", "little-endian"], "description": "Detected input byte order."}, "method": {"type": "string", "enum": ["identity", "swap-pairs", "reverse-words"], "description": "Deterministic normalization operation."}}, "required": ["input_order", "method"], "additionalProperties": false, "description": "How the canonical byte stream was obtained."},
+    "legacy_upstream_digest": {"$ref": "urn:n64-atlas:schema:v1:common#/$defs/digest", "description": "Digest published by the pinned upstream project."},
+    "title_id": {"type": "string", "pattern": "^title:sha256:[0-9a-f]{64}$", "description": "Title record reference."},
+    "region": {"type": "string", "minLength": 1, "description": "Descriptive release region."},
+    "revision": {"type": "string", "minLength": 1, "description": "Descriptive release revision."},
+    "aliases": {"type": "array", "items": {"$ref": "urn:n64-atlas:schema:v1:common#/$defs/alias"}, "description": "Release names and filenames with provenance."},
+    "cic": {"type": "object", "properties": {"identifier": {"type": "string", "minLength": 1, "description": "Mechanically established CIC identifier."}, "method": {"type": "string", "minLength": 1, "description": "Identification method."}, "evidence": {"type": "array", "items": {"type": "string"}, "minItems": 1, "description": "Evidence references."}}, "required": ["identifier", "method", "evidence"], "additionalProperties": false, "description": "Optional mechanically established CIC information."},
+    "base_rom_redistribution_policy": {"type": "string", "enum": ["not_redistributed", "user_supplied_only"], "description": "Policy for the base ROM bytes."},
+    "proof_refs": {"type": "array", "items": {"type": "string", "pattern": "^proof:sha256:[0-9a-f]{64}$"}, "description": "Release-level proof references."}
+  }, "required": ["kind", "normalized_rom_sha256", "raw_size", "normalized_size", "header", "byte_order_normalization", "legacy_upstream_digest", "title_id", "region", "revision", "aliases", "base_rom_redistribution_policy", "proof_refs"]}],
+  "unevaluatedProperties": false
+}

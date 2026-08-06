@@ -1,0 +1,25 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:n64-atlas:schema:v1:proof",
+  "title": "Atlas verification proof",
+  "description": "A multidimensional verification result for a unit, translation unit, image, or release.",
+  "allOf": [{"$ref": "urn:n64-atlas:schema:v1:common#/$defs/record-envelope"}, {"type": "object", "properties": {
+    "kind": {"const": "proof", "description": "Record kind."},
+    "subject_id": {"type": "string", "minLength": 1, "description": "Proven record ID."},
+    "subject_kind": {"type": "string", "enum": ["release", "image", "translation_unit", "unit"], "description": "Proven record kind."},
+    "verification_profile_id": {"type": "string", "pattern": "^verification-profile:sha256:[0-9a-f]{64}$", "description": "Declared required-check profile."},
+    "required_checks": {"type": "array", "items": {"type": "string", "enum": ["target_bytes", "object_text", "object_data", "relocations", "linked_image", "rom", "source_policy"]}, "minItems": 1, "uniqueItems": true, "description": "Checks required for this proof."},
+    "input_hashes": {"type": "array", "items": {"$ref": "urn:n64-atlas:schema:v1:common#/$defs/hash-entry"}, "description": "Exact input hashes."},
+    "source_artifact_hashes": {"type": "array", "items": {"$ref": "urn:n64-atlas:schema:v1:common#/$defs/hash-entry"}, "description": "Exact source-artifact hashes."},
+    "tool_hashes": {"type": "array", "items": {"$ref": "urn:n64-atlas:schema:v1:common#/$defs/hash-entry"}, "description": "Tool and toolchain hashes."},
+    "recipe_id": {"type": "string", "pattern": "^recipe:sha256:[0-9a-f]{64}$", "description": "Recipe used for the proof."},
+    "recipe_record_hash": {"$ref": "urn:n64-atlas:schema:v1:common#/$defs/digest", "description": "Exact recipe record hash."},
+    "commands": {"type": "array", "items": {"$ref": "urn:n64-atlas:schema:v1:common#/$defs/command"}, "description": "Commands producing evidence."},
+    "environment": {"type": "object", "additionalProperties": {"type": "string"}, "description": "Deterministic environment values."},
+    "output_hashes": {"type": "array", "items": {"$ref": "urn:n64-atlas:schema:v1:common#/$defs/hash-entry"}, "description": "Exact output hashes."},
+    "checks": {"type": "object", "properties": {"target_bytes": {"$ref": "urn:n64-atlas:schema:v1:common#/$defs/check", "description": "Target-byte check."}, "object_text": {"$ref": "urn:n64-atlas:schema:v1:common#/$defs/check", "description": "Object-text check."}, "object_data": {"$ref": "urn:n64-atlas:schema:v1:common#/$defs/check", "description": "Object-data check."}, "relocations": {"$ref": "urn:n64-atlas:schema:v1:common#/$defs/check", "description": "Relocation check."}, "linked_image": {"$ref": "urn:n64-atlas:schema:v1:common#/$defs/check", "description": "Linked-image check."}, "rom": {"$ref": "urn:n64-atlas:schema:v1:common#/$defs/check", "description": "ROM check."}, "source_policy": {"$ref": "urn:n64-atlas:schema:v1:common#/$defs/check", "description": "Source-policy check."}}, "required": ["target_bytes", "object_text", "object_data", "relocations", "linked_image", "rom", "source_policy"], "additionalProperties": false, "description": "Independent verification states."},
+    "status": {"type": "string", "enum": ["verified_exact", "failed", "incomplete"], "description": "Derived proof status."},
+    "failure_detail": {"type": "string", "minLength": 1, "description": "Failure explanation when applicable."}
+  }, "required": ["kind", "subject_id", "subject_kind", "verification_profile_id", "required_checks", "input_hashes", "source_artifact_hashes", "tool_hashes", "recipe_id", "recipe_record_hash", "commands", "environment", "output_hashes", "checks", "status"]}],
+  "unevaluatedProperties": false
+}

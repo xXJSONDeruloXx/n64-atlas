@@ -1,0 +1,20 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:n64-atlas:schema:v1:transform",
+  "title": "Atlas transformation record",
+  "description": "One deterministic transformation from source bytes to output bytes.",
+  "allOf": [{"$ref": "urn:n64-atlas:schema:v1:common#/$defs/record-envelope"}, {"type": "object", "properties": {
+    "kind": {"const": "transform", "description": "Record kind."},
+    "transform_kind": {"type": "string", "enum": ["byte_order_normalization", "rom_slice", "decompression", "overlay_extraction", "concatenation", "padding_removal", "relocation_mapping"], "description": "Transformation operation."},
+    "inputs": {"type": "array", "minItems": 1, "items": {"type": "object", "properties": {"reference": {"type": "string", "minLength": 1, "description": "Input image or run reference."}, "range": {"$ref": "urn:n64-atlas:schema:v1:common#/$defs/range", "description": "Optional input byte range."}}, "required": ["reference"], "additionalProperties": false}, "description": "Ordered input references."},
+    "output_digest": {"$ref": "urn:n64-atlas:schema:v1:common#/$defs/digest", "description": "Exact output bytes digest."},
+    "output_size": {"type": "integer", "minimum": 0, "description": "Exact output byte length."},
+    "tool_reference": {"type": "string", "pattern": "^tool:sha256:[0-9a-f]{64}$", "description": "Content-addressed tool record."},
+    "tool_digest": {"$ref": "urn:n64-atlas:schema:v1:common#/$defs/digest", "description": "Digest of the tool used."},
+    "arguments": {"$ref": "urn:n64-atlas:schema:v1:common#/$defs/command", "description": "Executable and argv used for the transformation."},
+    "environment": {"type": "object", "additionalProperties": {"type": "string"}, "description": "Allowlisted deterministic environment values."},
+    "parameters": {"type": "object", "properties": {"codec": {"type": "string", "description": "Codec or format name."}, "alignment": {"type": "integer", "minimum": 1, "description": "Padding or alignment parameter."}, "load_address": {"type": "integer", "minimum": 0, "description": "Load address parameter."}, "segment": {"type": "integer", "minimum": 0, "description": "Segment number parameter."}}, "additionalProperties": false, "description": "Algorithm-specific deterministic parameters."},
+    "evidence": {"type": "array", "items": {"type": "string", "minLength": 1}, "minItems": 1, "description": "Evidence references for the operation."}
+  }, "required": ["kind", "transform_kind", "inputs", "output_digest", "output_size", "tool_reference", "tool_digest", "arguments", "environment", "parameters", "evidence"]}],
+  "unevaluatedProperties": false
+}
