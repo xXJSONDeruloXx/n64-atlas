@@ -23,9 +23,13 @@ bytes. Names and paths are aliases with provenance, never canonical identity.
 This initial scaffold contains the schema-first identity and proof model,
 strict canonical JSON handling, read-only ROM inspection and normalization,
 explicit baseline recipes, local-run manifests, synthetic fixtures, and a CLI.
-The two research records pin the inspected SM64 and Perfect Dark snapshots. Real
-ROM builds and the small gold vertical slices remain gated on the historical
-toolchains and artifacts being available; no unproven records are fabricated.
+The two research records pin the inspected SM64 and Perfect Dark snapshots. In
+the configured local environment, both immutable recipes have completed fresh
+matching builds and full normalized-ROM comparisons. The committed gold corpus
+contains four verified translation units from each release, including
+relocation-aware proofs and a compressed Perfect Dark image. Coverage is
+deliberately partial; this is not autonomous decompilation or full-library
+ingestion.
 
 ## Commands
 
@@ -41,6 +45,11 @@ n64-atlas unit show UNIT_ID
 
 The two local ROM paths are configured in the ignored `.env` file for this
 workspace. ROMs remain local inputs and are never committed or printed.
+
+`baseline build` requires the caller to provide a local ROM and the historical
+toolchain inputs available to the pinned recipe. CI does not require either
+ROM or any proprietary compiler binary; real-ROM integration tests skip when
+the two environment variables are absent.
 
 ## Verification
 

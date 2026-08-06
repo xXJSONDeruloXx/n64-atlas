@@ -31,6 +31,8 @@ jobs:
         run: uv run pytest
       - name: Determinism test
         run: uv run pytest tests/corpus/test_determinism.py tests/corpus/test_synthetic_fixtures.py
+      - name: Schema meta-validation
+        run: uv run python -c "from pathlib import Path; from n64_atlas.schemas import load_schema_set; load_schema_set(Path('.')); print('schema meta-validation: passed')"
       - name: Schema and corpus validation
         run: uv run n64-atlas validate .
       - name: Forbidden-file scan

@@ -3,7 +3,9 @@
 from __future__ import annotations
 
 import os
+import shlex
 import shutil
+import stat
 import subprocess
 import tempfile
 import uuid
@@ -90,7 +92,7 @@ def _resolve_declared_ref(recipe: dict[str, Any]) -> str:
 
 def _checkout(recipe: dict[str, Any]) -> Path:
     upstream = recipe["upstream"]
-    parent = Path(tempfile.mkdtemp(prefix="n64-atlas-checkout-"))
+    parent = Path(tempfile.mkdtemp(prefix="n64-atlas-checkout-", dir="/tmp"))
     checkout = parent / "source"
     try:
         _run_git(["clone", "--no-checkout", upstream["repository"], checkout.as_posix()])
@@ -210,11 +212,137 @@ def _deterministic_environment() -> dict[str, str]:
     path = os.environ.get("PATH", "")
     if not path:
         raise RecipeError("PATH is required to locate recipe tools")
-    return {"PATH": path, "LANG": "C", "LC_ALL": "C", "TZ": "UTC", "PYTHONHASHSEED": "0"}
+    return {
+        "PATH": path,
+        "LANG": "C",
+        "LC_ALL": "C",
+        "TZ": "UTC",
+        "PYTHONHASHSEED": "0",
+        # GCC uses this value for __DATE__/__TIME__, including in upstream
+        # host tools such as armips. Pinning it prevents generated tool
+        # binaries from varying between fresh checkouts.
+        "SOURCE_DATE_EPOCH": "0",
+    }
+
+
+def _execution_environment(recipe: dict[str, Any]) -> dict[str, Any]:
+    value = recipe.get("execution_environment")
+    if not isinstance(value, dict):
+        return {"kind": "host"}
+    return value
+
+
+def _is_container_recipe(recipe: dict[str, Any]) -> bool:
+    return _execution_environment(recipe).get("kind") == "docker_image"
+
+
+def _verify_container_image(recipe: dict[str, Any]) -> None:
+    execution = _execution_environment(recipe)
+    if execution.get("kind") != "docker_image":
+        return
+    image = execution.get("image")
+    expected = execution.get("image_digest")
+    if not isinstance(image, str) or not isinstance(expected, dict):
+        raise RecipeError("container recipe is missing its image identity")
+    try:
+        completed = subprocess.run(
+            ["docker", "image", "inspect", image, "--format", "{{.Id}}"],
+            check=True,
+            capture_output=True,
+            text=True,
+        )
+    except (OSError, subprocess.CalledProcessError) as exc:
+        detail = getattr(exc, "stderr", "") or str(exc)
+        raise RecipeError(
+            f"cannot inspect pinned container image {image}: {detail.strip()}"
+        ) from exc
+    actual = completed.stdout.strip().removeprefix("sha256:")
+    if expected.get("algorithm") != "sha256" or actual != expected.get("value"):
+        raise RecipeError(
+            f"container image digest mismatch: expected {expected.get('value')}, got {actual}"
+        )
+
+
+def _docker_prefix(
+    recipe: dict[str, Any], checkout: Path | None = None, normalized_cache: Path | None = None
+) -> list[str]:
+    execution = _execution_environment(recipe)
+    _verify_container_image(recipe)
+    image = execution["image"]
+    arguments = [
+        "docker",
+        "run",
+        "--rm",
+        "--network=none",
+        "--platform",
+        execution["platform"],
+        "--env",
+        "LANG=C",
+        "--env",
+        "LC_ALL=C",
+        "--env",
+        "TZ=UTC",
+        "--env",
+        "PYTHONHASHSEED=0",
+        "--env",
+        "SOURCE_DATE_EPOCH=0",
+    ]
+    if checkout is not None:
+        arguments.extend(
+            [
+                "--mount",
+                f"type=bind,source={checkout},destination=/atlas-workspace",
+            ]
+        )
+    if normalized_cache is not None:
+        upstream_name = recipe["rom_input"]["upstream_filename"]
+        arguments.extend(
+            [
+                "--mount",
+                f"type=bind,source={normalized_cache},destination=/atlas-input/{upstream_name},readonly",
+            ]
+        )
+    arguments.append(image)
+    return arguments
+
+
+def _run_in_container(
+    recipe: dict[str, Any],
+    command: Sequence[str],
+    checkout: Path | None = None,
+    normalized_cache: Path | None = None,
+) -> subprocess.CompletedProcess[str]:
+    command_text = shlex.join(list(command))
+    shell = f"cd /atlas-workspace && exec {command_text}" if checkout is not None else command_text
+    arguments = [*_docker_prefix(recipe, checkout, normalized_cache), "sh", "-lc", shell]
+    try:
+        return subprocess.run(arguments, check=True, capture_output=True, text=True)
+    except (OSError, subprocess.CalledProcessError) as exc:
+        detail = getattr(exc, "stderr", "") or str(exc)
+        raise RecipeError(f"container command failed: {command_text}: {detail.strip()}") from exc
 
 
 def _locate_tools(recipe: dict[str, Any]) -> list[dict[str, Any]]:
     tools: list[dict[str, Any]] = []
+    if _is_container_recipe(recipe):
+        names = [shlex.quote(name) for name in recipe["tool_requirements"]]
+        script = (
+            "set -eu; for name in "
+            + " ".join(names)
+            + '; do path=$(command -v "$name"); resolved=$(readlink -f "$path"); '
+            + "hash=$(sha256sum \"$resolved\" | cut -d' ' -f1); "
+            + 'printf \'%s\\t%s\\t%s\\n\' "$name" "$resolved" "$hash"; done'
+        )
+        output = _run_in_container(recipe, ["sh", "-lc", script]).stdout
+        for line in output.splitlines():
+            fields = line.split("\t")
+            if len(fields) == 3:
+                tools.append(
+                    {"name": fields[0], "path": fields[1], "digest": digest("sha256", fields[2])}
+                )
+        if len(tools) != len(recipe["tool_requirements"]):
+            raise RecipeError("container tool capture did not resolve every required tool")
+        return tools
     for name in recipe["tool_requirements"]:
         located = shutil.which(name)
         if located is None:
@@ -223,24 +351,80 @@ def _locate_tools(recipe: dict[str, Any]) -> list[dict[str, Any]]:
     return tools
 
 
+def _capture_checkout_tools(recipe: dict[str, Any], checkout: Path) -> list[dict[str, Any]]:
+    captured: list[dict[str, Any]] = []
+    for value in recipe.get("tool_capture_paths", []):
+        root = checkout / repository_relative(value)
+        if not root.exists():
+            raise RecipeError(f"tool capture path is missing after build: {value}")
+        candidates = (
+            [root] if root.is_file() else sorted(item for item in root.rglob("*") if item.is_file())
+        )
+        for path in candidates:
+            mode = path.stat().st_mode
+            if not mode & (stat.S_IXUSR | stat.S_IXGRP | stat.S_IXOTH):
+                continue
+            relative = path.relative_to(checkout).as_posix()
+            captured.append(
+                {
+                    "name": f"checkout:{relative}",
+                    "path": relative,
+                    "digest": digest("sha256", hash_file(path)),
+                }
+            )
+    return captured
+
+
+def _assert_pinned_tool_digests(recipe: dict[str, Any], tools: list[dict[str, Any]]) -> None:
+    expected = {
+        entry["label"]: entry["digest"]
+        for entry in recipe.get("tool_digests", [])
+        if isinstance(entry, dict) and isinstance(entry.get("label"), str)
+    }
+    if not expected:
+        return
+    actual = {entry["name"]: entry["digest"] for entry in tools}
+    for label, digest_value in expected.items():
+        if actual.get(label) != digest_value:
+            raise RecipeError(f"pinned tool digest mismatch for {label}")
+
+
 def _command_text(command: dict[str, Any]) -> str:
     return " ".join([command["executable"], *command["argv"]])
 
 
 def _run_recipe_command(
-    command: dict[str, Any], checkout: Path, environment: dict[str, str], log_path: Path
+    recipe: dict[str, Any],
+    command: dict[str, Any],
+    checkout: Path,
+    environment: dict[str, str],
+    log_path: Path,
+    normalized_cache: Path | None = None,
 ) -> int:
     log_path.parent.mkdir(parents=True, exist_ok=True)
     try:
         with log_path.open("w", encoding="utf-8") as log:
-            completed = subprocess.run(
-                [command["executable"], *command["argv"]],
-                cwd=checkout,
-                env=environment,
-                stdout=log,
-                stderr=subprocess.STDOUT,
-                check=False,
-            )
+            if _is_container_recipe(recipe):
+                command_args = [command["executable"], *command["argv"]]
+                shell = f"cd /atlas-workspace && exec {shlex.join(command_args)}"
+                arguments = [
+                    *_docker_prefix(recipe, checkout, normalized_cache),
+                    "sh",
+                    "-lc",
+                    shell,
+                ]
+                completed = subprocess.run(
+                    arguments, stdout=log, stderr=subprocess.STDOUT, check=False
+                )
+            else:
+                completed = subprocess.run(
+                    [command["executable"], *command["argv"]],
+                    cwd=checkout,
+                    env=environment,
+                    stdout=log,
+                    stderr=subprocess.STDOUT,
+                    check=False,
+                )
     except OSError as exc:
         raise CommandExecutionError(f"cannot execute {_command_text(command)}: {exc}") from exc
     return completed.returncode
@@ -313,19 +497,30 @@ def baseline_build(context: RecipeContext, rom_path: Path) -> dict[str, Any]:
         _assert_recipe_lock_identity(context.record, expected_lock)
         if expected_lock != actual_lock:
             raise RecipeError("source lock does not match fresh pinned checkout")
+        manifest["execution_environment"] = context.record.get("execution_environment")
         manifest["tools"] = _locate_tools(context.record)
         normalized_cache = (context.root / normalized_cache_path).resolve()
         upstream_name = context.record["rom_input"]["upstream_filename"]
         rom_link = checkout / upstream_name
         rom_link.parent.mkdir(parents=True, exist_ok=True)
-        rom_link.symlink_to(normalized_cache)
+        if _is_container_recipe(context.record):
+            rom_link.symlink_to(Path("/atlas-input") / upstream_name)
+        else:
+            rom_link.symlink_to(normalized_cache)
         environment = _deterministic_environment()
         command_index = 0
         for phase in ("setup", "extraction", "build", "verify"):
             for command in context.record["commands"][phase]:
                 command_index += 1
                 log_relative = f"logs/{command_index:02d}-{phase}.log"
-                code = _run_recipe_command(command, checkout, environment, run_root / log_relative)
+                code = _run_recipe_command(
+                    context.record,
+                    command,
+                    checkout,
+                    environment,
+                    run_root / log_relative,
+                    normalized_cache,
+                )
                 manifest["commands"].append(
                     {
                         "phase": phase,
@@ -339,6 +534,8 @@ def baseline_build(context: RecipeContext, rom_path: Path) -> dict[str, Any]:
                     raise RecipeError(
                         f"recipe command failed in phase {phase}: {_command_text(command)}"
                     )
+        manifest["tools"].extend(_capture_checkout_tools(context.record, checkout))
+        _assert_pinned_tool_digests(context.record, manifest["tools"])
         artifact_cache_root = atlas_cache(context.root) / "runs" / run_id / "artifacts"
         for artifact in context.record["artifacts"]:
             relative = repository_relative(artifact["path"])
@@ -383,7 +580,7 @@ def baseline_build(context: RecipeContext, rom_path: Path) -> dict[str, Any]:
 
 
 def baseline_ingest(context: RecipeContext, run_id: str) -> dict[str, Any]:
-    """Require a successful run and an explicit evidence-backed ingest plan."""
+    """Ingest a successful run through the explicit recipe sample selection."""
 
     manifest_path = atlas_runs(context.root) / run_id / "manifest.json"
     if not manifest_path.is_file():
@@ -398,8 +595,6 @@ def baseline_ingest(context: RecipeContext, run_id: str) -> dict[str, Any]:
             "recipe has no explicit evidence-backed ingestion plan; refusing to infer "
             "corpus records"
         )
-    return {
-        "status": "not_implemented",
-        "run_id": run_id,
-        "detail": "explicit parser plan is required",
-    }
+    from n64_atlas.ingest import ingest_baseline
+
+    return ingest_baseline(context.root, context.record, manifest, run_id)

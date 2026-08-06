@@ -1,0 +1,15 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:n64-atlas:schema:v1:source-dependencies",
+  "title": "Atlas source dependency manifest",
+  "description": "Deterministic dependency evidence for a translation-unit source view.",
+  "type": "object",
+  "properties": {
+    "schema_version": {"type": "string", "const": "1.0", "description": "Manifest schema version."},
+    "kind": {"const": "source_dependencies", "description": "Manifest kind."},
+    "primary_source_artifact_id": {"type": "string", "pattern": "^source-artifact:sha256:[0-9a-f]{64}$", "description": "Primary source artifact."},
+    "dependencies": {"type": "array", "items": {"type": "object", "properties": {"path": {"$ref": "urn:n64-atlas:schema:v1:common#/$defs/path", "description": "Repository-relative dependency path."}, "digest": {"$ref": "urn:n64-atlas:schema:v1:common#/$defs/digest", "description": "Dependency bytes digest."}, "kind": {"type": "string", "enum": ["header", "generated_source", "other"], "description": "Dependency role."}}, "required": ["path", "digest", "kind"], "additionalProperties": false}, "description": "Ordered dependencies."}
+  },
+  "required": ["schema_version", "kind", "primary_source_artifact_id", "dependencies"],
+  "additionalProperties": false
+}

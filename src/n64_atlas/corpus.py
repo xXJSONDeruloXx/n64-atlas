@@ -22,12 +22,16 @@ FORBIDDEN_SUFFIXES = {
     ".n64",
     ".rom",
     ".o",
+    ".bin",
+    ".map",
     ".elf",
     ".a",
     ".so",
     ".dylib",
     ".dll",
     ".exe",
+    ".pyc",
+    ".log",
 }
 
 
@@ -85,7 +89,7 @@ def validate_repository(root: Path) -> list[ValidationIssue]:
                         "file is not RFC 8785 canonical JSON plus newline",
                     )
                 )
-            if kind not in {"source_lock", "title_view", "expansion_report"}:
+            if kind not in {"source_lock", "title_view", "expansion_report", "source_dependencies"}:
                 _validate_record_hash_and_id(root, path, value, issues)
             _validate_safe_strings(root, path, value, issues)
 
@@ -160,7 +164,7 @@ def _validate_duplicate_ids(root: Path) -> list[ValidationIssue]:
     issues: list[ValidationIssue] = []
     for path in canonical_json_paths(root):
         kind = schema_kind_for_path(path)
-        if kind in {None, "source_lock", "title_view", "expansion_report"}:
+        if kind in {None, "source_lock", "title_view", "expansion_report", "source_dependencies"}:
             continue
         value = load_json(path)
         if not isinstance(value, dict) or not isinstance(value.get("id"), str):
@@ -198,7 +202,7 @@ def _validate_corpus_relationships(root: Path) -> list[ValidationIssue]:
     for identifier, (path, record) in records.items():
         for reference in _record_references(record):
             prefix = reference.split(":", 1)[0]
-            if prefix == "verification-profile":
+            if prefix in {"overlay", "verification-profile"}:
                 continue
             if reference not in records:
                 issues.append(
@@ -225,6 +229,46 @@ def _validate_corpus_relationships(root: Path) -> list[ValidationIssue]:
                     )
                 for item in record.get("subranges", []):
                     _check_range(item.get("range"), size, "image", root, path, issues)
+            chain = record.get("transformation_chain", [])
+            transforms = [records.get(item) for item in chain if isinstance(item, str)]
+            if transforms and transforms[-1] is not None:
+                last_transform = transforms[-1][1]
+                if last_transform.get("kind") != "transform":
+                    issues.append(
+                        ValidationIssue(
+                            _display_path(root, path),
+                            "image transformation chain ends in a non-transform record",
+                        )
+                    )
+                elif last_transform.get("output_digest") != record.get(
+                    "output_digest"
+                ) or last_transform.get("output_size") != record.get("output_size"):
+                    issues.append(
+                        ValidationIssue(
+                            _display_path(root, path),
+                            "image output does not equal the final transform output",
+                        )
+                    )
+            for transform_entry in transforms:
+                if transform_entry is None:
+                    continue
+                transform = transform_entry[1]
+                if transform.get("kind") != "transform":
+                    continue
+                for input_entry in transform.get("inputs", []):
+                    if not isinstance(input_entry, dict):
+                        continue
+                    reference = input_entry.get("reference")
+                    input_range = input_entry.get("range")
+                    if reference == record.get("release_id") and release:
+                        _check_range(
+                            input_range,
+                            release[1].get("normalized_size"),
+                            "transform input",
+                            root,
+                            path,
+                            issues,
+                        )
         elif kind == "unit":
             image_reference = record.get("image_id")
             image = records.get(image_reference) if isinstance(image_reference, str) else None
@@ -443,9 +487,20 @@ def _check_release_directory(
 
 def _validate_forbidden_files(root: Path) -> list[ValidationIssue]:
     issues: list[ValidationIssue] = []
-    ignored_roots = {root / ".git", root / ".atlas", root / ".venv"}
+    ignored_roots = {
+        root / ".git",
+        root / ".atlas",
+        root / ".venv",
+        root / ".pytest_cache",
+        root / ".mypy_cache",
+        root / ".ruff_cache",
+    }
     for path in root.rglob("*"):
-        if not path.is_file() or any(_is_below(path, ignored) for ignored in ignored_roots):
+        if (
+            not path.is_file()
+            or path.parent.name == "__pycache__"
+            or any(_is_below(path, ignored) for ignored in ignored_roots)
+        ):
             continue
         if path.suffix.lower() in FORBIDDEN_SUFFIXES:
             issues.append(

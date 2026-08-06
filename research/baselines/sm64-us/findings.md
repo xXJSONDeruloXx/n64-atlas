@@ -91,24 +91,86 @@ aliases or provenance only.
 
 ## Unproven assumptions and blockers
 
-- A complete IDO matching build and all required host dependencies have not yet
-  been run by this repository scaffold.
 - The exact CIC is not recorded until a mechanically documented identification
   method and evidence are available.
-- Complete automated function and relocation ingestion needs parsed build ELF,
-  objects, maps, and disassembler outputs; no source-name inference is allowed.
-- Source-quality observations are separate from mechanical matching and must not
-  rewrite historically matching source.
+- This is a four-translation-unit vertical slice, not complete SM64 coverage.
+  The remaining objects and boundaries have not been canonically ingested.
+- Source-quality observations remain separate from mechanical matching and must
+  not rewrite historically matching source.
+
+## Successful Linux reproduction evidence
+
+Atlas ran the immutable snapshot in a fresh disposable checkout inside Docker
+image `n64-atlas-matching-linux:20260806` with image ID
+`sha256:ed6303c20a4478193b8857d6f8c63841ec48493f0c21b41b47586eb4cfb9327a`,
+platform `linux/amd64`, no network, and `SOURCE_DATE_EPOCH=0`. The final pinned
+recipe is `recipe:sha256:aca15e9af36ce3bc34b7c28f526a26115c1165fffa65e89ae7979070829baf23`.
+Run `run-17ce077343c6-73d14eb55a63` completed setup, extraction, matching build,
+and upstream verification. Its rebuilt ROM is SHA-256
+`17ce077343c6133f8c9f2d6d6d9a4ab62c8cd2aa57c40aea1f490b4c8bb21d91` and matches
+the supplied normalized bytes byte-for-byte; the upstream SHA-1 is
+`9bef1128717f958171a4afac3ed78ee2bb4e86ce`. The generated ELF, map, object
+directory, source, support library, and header artifacts remain only in the
+ignored local cache.
+
+The first clean run showed that upstream armips embeds `__DATE__` and
+`__TIME__`. The recipe therefore records the deterministic environment pin and
+captures the resulting armips digest
+`b04fe89ff2a3ba8b89d76271d662b0a6ddc066c99908f9da1c1de93b1726df3a`; the
+unpinned timestamp-varying output was not accepted as final evidence.
+
+## Vertical-slice selection
+
+The selected units were explicit recipe inputs and were bounded from object and
+linked ELF symbols. The sample covers ordinary game code, SDK/library code, a
+non-default profile, and external relocations:
+
+- `src/game/mario.c` / `set_mario_animation`: image
+  `image:sha256:e004bb24eda4dffd33ad3069f80ecfa9776579e4a53c1f4c57729f2ae270eeaa`,
+  image offset `43448`, profile
+  `toolchain-profile:sha256:5201f49137e776f40d327ca246fb3712ce0683deaee910277a4da5244c66aa0d`,
+  one relocation.
+- `src/engine/math_util.c` / `vec3f_normalize`: image
+  `image:sha256:d11e2248e9df5eb3a6a39dd050fe72b8641fe362103884417cb7d6cf565ea495`,
+  image offset `1472`, profile
+  `toolchain-profile:sha256:5201f49137e776f40d327ca246fb3712ce0683deaee910277a4da5244c66aa0d`,
+  one relocation.
+- `lib/src/osCreateThread.c` / `osCreateThread`: the library image above at
+  image `image:sha256:e004bb24eda4dffd33ad3069f80ecfa9776579e4a53c1f4c57729f2ae270eeaa`,
+  image offset `902832`, profile
+  `toolchain-profile:sha256:400623b3270b857715d68eda643988afc46efa4b3896094355a757dfe5963d58`,
+  eight relocations.
+- `lib/src/math/cosf.c` / `cosf`: the library image above at image offset
+  `914192`, profile
+  `toolchain-profile:sha256:585b0954d166f23309ca76a7a1dd169177c90b8a224e7369738372d6ac8fa02e`
+  with IDO mips3 and twelve relocations. Local `.rodata` section-symbol
+  destinations were resolved from paired linked HI16/LO16 words.
+
+Every selected unit has target-byte, object-text, relocation, linked-image, ROM,
+and source-policy checks passing in its proof; object data is explicitly
+`not_applicable` for these function units.
+
+The current generated unit and proof IDs are:
+
+- `set_mario_animation`: unit
+  `unit:sha256:f7622140f75da0727ac6f7d7dc51aa51a63a2d09de8831170ed35dfc7eb2be29`,
+  proof `proof:sha256:3fbfdac03804a3cbd8785ec0959c8207294b8ecb1a6dfe613c026ba4b09f2eb5`;
+- `vec3f_normalize`: unit
+  `unit:sha256:e96f4803b8d4709f1cd3b692f64957e56d7aa3b1140ebad286a11412d007730f`,
+  proof `proof:sha256:7104bb7934c2895255c80e50d27020cbc589ccfa792f6327eee59caea1414d92`;
+- `osCreateThread`: unit
+  `unit:sha256:a1f2a80ce1ad5bf05d3d4f3763d6c7799faf54a847ff9b0546e04676f2f12162`,
+  proof `proof:sha256:9408deda7f9457289303af096d1daf8d8bfd3212622c7e3019cba168c28bc1d4`;
+- `cosf`: unit
+  `unit:sha256:3a41df1aaa2d740733fbb033773a862df584d75c66c2d5188178cedc45c57fdc`,
+  proof `proof:sha256:4ba9347bdf234189a5cbafa343a2285b1a74f0c5ec632b82e5c28e681db8124a`.
 
 ## Local execution evidence
 
-The supplied ROM passed the published SHA-1 and normalized SHA-256 checks. A
-fresh recipe checkout successfully ran `extract_assets.py us`. The first build
-attempt with BSD make failed before compilation; the recipe was corrected to
-GNU make, which the upstream macOS instructions require, and now declares the
-missing generated-directory precondition explicitly. The serial GNU-make retry
-compiled tools and source objects but stopped at the upstream linker with
-unresolved `spooky_*` segment symbols in `build/us/levels/bbh/leveldata.o`.
-Because no final ROM, complete ELF, map, and relocation evidence was produced,
-this is a failed local run and not corpus proof. Atlas did not patch the
-checkout or reinterpret the missing symbols.
+The supplied ROM passed the published SHA-1 and normalized SHA-256 checks. An
+earlier host attempt failed before compilation because BSD make was selected;
+the explicit recipe was corrected to the GNU make required by the upstream
+instructions. A subsequent host-side retry stopped at unresolved upstream
+`spooky_*` segment symbols and was rejected. The successful Linux run above
+used the exact pinned commands and did not patch the checkout or reinterpret
+the failed host attempt.

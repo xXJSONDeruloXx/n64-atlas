@@ -7,102 +7,177 @@ tip on 2026-08-06). The checkout has one recursive submodule:
 - `tools/recomp` → `https://github.com/Emill/ido-static-recomp.git`
   `421e546956ceae984927e609b083195e9e81659e`.
 
-## Release and provenance
+The immutable source lock hashes the repository's license, Makefile, linker,
+checksum, extraction, ROM-building, verification, and recompilation inputs.
+It also records the submodule commit and its IDO 5.3 license. No mutable
+upstream checkout is part of the Atlas corpus.
+
+## Release, license, and provenance
 
 - Supported release: `ntsc-final`, described upstream as NTSC 8.7 final.
 - Upstream published digest: MD5
-  `e03b088b6ac9e0080440efed07c1e40f`, from `checksums.ntsc-final.md5` and the
-  README.
+  `e03b088b6ac9e0080440efed07c1e40f`, from
+  `checksums.ntsc-final.md5` and the README.
 - Supplied local input: 33,554,432 bytes, already big-endian `.z64`, raw and
   normalized SHA-256
   `4e51142acac686d96861cecc58cf7cb7c3b06b21733b7f8ed609a709dc039a21`.
 - Header-derived title is `Perfect Dark`, game ID `PD`, region `E`, version
   `1`; entry point is `0x80001000`, and the byte-order magic is `0x80371240`.
-- The top-level source is MIT licensed. The IDO input material and submodule
-  carry their own provenance and licensing; the source lock hashes the
-  submodule's IDO 5.3 license as well. The project still requires a local ROM
-  and includes no license to redistribute the retail ROM or proprietary
-  extracted assets.
+- The top-level source is MIT licensed. The IDO input material and recursive
+  submodule retain their own provenance and licensing. These facts do not
+  permit redistribution of the retail ROM or proprietary extracted assets.
 
-## Matching build and verification
+Objective evidence is the normalized ROM digest and header, pinned commit and
+submodule state, source-lock file hashes, checksum file, exact extracted bytes,
+ELF/object sections, relocations, linked output, map, and captured tool
+digests. Function names, source paths, generated split names, Make targets,
+and comments are aliases or organization only.
 
-The explicit baseline workflow is:
+## Exact recipe and successful reproduction
 
-1. expose the normalized local input as `pd.ntsc-final.z64` in a disposable
-   checkout;
+The current immutable recipe is
+`recipe:sha256:1454ee643fea405bae7fc9c15d18a11e4bc0ce73054fd4bbf9fb6d75912a9d5f`
+with record hash
+`8759058d7e86a398b8a85ce64710b27ee3c7605a4e2035b8ad1719730939bb6a`.
+It runs in Docker image
+`n64-atlas-matching-linux:20260806-armips-xxd`, image digest
+`sha256:4db66aa1d2d0432652d8363e41e0d4215f88640bf3aa378af9a18eb811a7a835`,
+with platform `linux/amd64`, network disabled, and deterministic
+`SOURCE_DATE_EPOCH=0`.
+
+The explicit commands are:
+
+1. expose the normalized local input as `pd.ntsc-final.z64` in a fresh
+   disposable checkout;
 2. run `gmake ROMID=ntsc-final MATCHING=1 extract`;
 3. run `gmake ROMID=ntsc-final MATCHING=1`;
-4. run `gmake ROMID=ntsc-final MATCHING=1 test` and independently compare the
-   normalized output `build/ntsc-final/pd.z64` with the input.
+4. run `gmake ROMID=ntsc-final MATCHING=1 test`;
+5. independently normalize and compare `build/ntsc-final/pd.z64` byte for
+   byte with the normalized input.
 
-The build produces `build/ntsc-final/stage1.elf`, `stage1.bin`, `pd.elf` or
-linked segment ELF outputs as configured by the snapshot, `pd.map`, `pd.z64`,
-objects, generated source, and extracted segment binaries. `tools/mkrom/mkrom`
-performs final compression, piracy checksum handling, and ROM checksum work.
+Run `run-4e51142acac6-58d432185724` completed all four phases and reproduced
+the normalized ROM SHA-256 exactly. Its cached artifact evidence is:
 
-## Toolchain and per-object profiles
+| artifact | size | SHA-256 |
+| --- | ---: | --- |
+| `build/ntsc-final/pd.z64` | 33,554,432 | `4e51142acac686d96861cecc58cf7cb7c3b06b21733b7f8ed609a709dc039a21` |
+| `build/ntsc-final/stage1.elf` | 35,206,692 | `a87687648ea5330fa4da89e8720aab7cc5668f9454d0c6ee6a9d033690df3119` |
+| `build/ntsc-final/pd.map` | 2,699,480 | `1ad108a8e01ca605a3e2a57d759573d942a887bab43d263dd6f2504c9cbe22f` |
+| object directory | 208,890,530 | `267028823495ef5c58aee02eb60413ab3a1fff3d383e1735498344ad7f8591cb` |
+| source directory | 1,122,062,570 | `b4faa4f5aeedd8a8a90987e47f860c79073287f09a08664c6019cf3f9e7ace97` |
+| `extracted/ntsc-final` | 9,671,072 | `46908c11459cca09f1724482ca7bc5e744d22fd0a2dd901d109e99e5d73fb358` |
 
-Matching mode selects the historical IDO family. The pinned `tools/recomp`
-submodule contains IDO 5.3 and IDO 7.1 input binaries; the Makefile recompiles
-them into local native helper tools, whose resulting executable hashes belong in
-the run manifest. Most objects use IDO 5.3 with `-O2`, `-mips2`, `-G 0`,
-`-non_shared`, and the upstream ABI flags. Audio, MP3, and related C files are
-assigned IDO 7.1. Explicit lists also select `-O1`, `-O3`, `-g`, loop-unroll
-settings, `-mips3`, and `-mno-abicalls` for specific objects. These are
-content-addressed compiler profiles, not one label.
+The run captured 87 tool digests. The pinned armips executable is
+`4c51cce8b31356c2423ac8b26aba9e49f352c2dd4a4a265e92720cc5e765187c`; the
+captured `xxd` helper is
+`cd7ecfd7f1e3f143710544ee224bd51397a06a039e51627e08b42c90b0a599d9`.
+The historical IDO material is used only from the pinned checkout/submodule;
+no compiler binary is committed.
+
+## Toolchain and per-object variation
+
+Matching mode uses the pinned IDO family. The `tools/recomp` submodule contains
+IDO 5.3 and IDO 7.1 input binaries and the project recompiles native helper
+tools from those inputs. Most objects use IDO 5.3 with `-O2`, `-mips2`, `-G 0`,
+`-non_shared`, and the upstream ABI flags. Audio, MP3, and related C files use
+IDO 7.1. Explicit build rules also select `-O1`, `-O3`, `-g`, loop-unroll
+settings, `-mips3`, and `-mno-abicalls` for particular objects.
+
+The four selected profiles are content-addressed records, not display labels:
+
+- `src/lib/ultra/libc/string.c`: IDO 5.3 profile
+  `toolchain-profile:sha256:29d1b26c872065b7a69b3aa360350012bac2ac08e42f77e30bac8ff8a526de7e`;
+- `src/lib/ultra/audio/heap.c`: IDO 7.1 profile
+  `toolchain-profile:sha256:2fa083c0a1bde585bcd646a56475586965d195bcfc9d00213c22c46e0a6d4491`;
+- `src/lib/ultra/gu/align.c`: non-default `-O3` profile
+  `toolchain-profile:sha256:58d7e5c9905d00e2300e22103ca78ba405b9c5e1787dfa45e322988be9ddc18b`;
+- `src/lib/ultra/io/ai.c`: non-default `-O1` profile
+  `toolchain-profile:sha256:1c878047dcc6e3bd9e03ac11746a20ca7ce86e4badf20c2863b3257a9b87aa11`.
 
 Assembler and linker behavior uses MIPS GNU binutils, `-march=vr4300`,
-`-mabi=32`, big-endian object output, and the generated `ld/pd.ld`. The native
-recompilation helpers use the pinned source and the local C++ compiler plus
-Capstone; all of those tool binaries and libraries must be identified after
-location/build.
+`-mabi=32`, big-endian object output, and the generated `ld/pd.ld`. Relocation
+records are read from the authoritative object files and reconciled against
+the final ELF symbol table and linked words.
 
 ## Images, compression, overlays, and boundaries
 
-The linker script starts with header, bootloader, and preamble ranges, then
-places library, data, and game segments. The final retail ROM compresses the
-lib/data/game segments. `tools/extract` and `tools/extract-segment` recover
-compiled code segments into `extracted/ntsc-final`; `tools/rareunzip` and the
-matching build tools describe the relevant compressed representation. The
-Atlas image identity includes the release, transformation chain, exact bytes,
-and load address, so repeated or overlapping VRAM ranges do not collide.
+The final ELF has four executable sections that are evidence-backed image
+candidates: `.preamble`, `.lib`, `.inflate`, and `.game`. The retail ROM also
+contains compressed `.libzip`, `.datazip`, and `.gamezip` ranges. The observed
+load facts are:
 
-Object and function boundaries can be recovered from ELF section and symbol
-tables, generated map files, linker-script segment declarations, source-to-
-object manifests, and exact link ranges. Relocation locations and destinations
-must come from ELF relocation records and resolved symbols/map entries; equal
-instruction words without equal relocation identity are not a match.
+- `.libzip`: ROM offset `0x2630`, length `0x38800`; `.lib` load address
+  `0x70001050`, length `0x58f90`;
+- `.datazip`: load address `0x70059fe0`, length `0x15000`; `.data` load
+  address `0x80059fe0`, length `0x30e40`;
+- `.gamezip`: load address `0x702013f0`, length `0x144ee0`; `.game` load
+  address `0x7f000000`, length `0x1b99e0`.
 
-## Assets and non-redistributable material
+The committed image is the compressed-retail `.lib` transformation:
+`image:sha256:3476c3796bfda53aa8497981806c0d75740dd6765f0b2999a76c25df43cc2664`,
+with output SHA-256
+`bd930d8c530be04b320d10f3a72594f106f0c54f0a580a93c747e2f9adb8cf5b`, size
+364,432, load address `0x70001050`, and overlay identity
+`overlay:sha256:5f04d488d5b7f021476882f9811bd483072ed9b668083a8863a1c06a5320882c`.
+Its deterministic transform uses the captured upstream `tools/rareunzip`
+tool, codec `rare`, and ROM range offset 9,776 length 231,424. The transform
+and its tool reference are recorded in the image directory; the bytes remain
+in `.atlas/cache` only.
 
-`make extract` requires the local ROM and writes source assets plus compiled
-segment evidence. The asset tree contains game data and generated binaries that
-Atlas must not copy into the repository. The canonical corpus stores only
-repository-relative source references, hashes, and permitted source artifacts.
+The extracted `.lib` bytes differ from the linked `.lib` at two relocation
+word pairs (relative offsets `0x1244` and `0x1248`); `.game` has 11 analogous
+pairs and `.data` has none. This is why the current image evidence explicitly
+identifies the extracted load image while each selected unit separately proves
+its linked range. It is not a claim that every linked segment byte equals its
+compressed-ROM extraction.
 
-## Objective evidence versus organization
+Object and function boundaries are established from object section tables,
+defined ELF function symbols, the map, linker-script segment declarations,
+and exact linked output ranges. The gold selection is not name-based: the
+ingester chooses the first mechanically bounded function whose recorded
+relocations have resolvable non-`.bss` destinations; if no such candidate
+exists, ingestion fails closed. A matching opcode sequence with a different
+call or global relocation is not accepted.
 
-Objective evidence is the pinned commit/submodule state, checksum files, ROM
-header/digests, exact transformed image bytes, object/ELF sections,
-relocations, linked output, and tool hashes. Function names, source paths,
-generated split names, Make targets, and comments are aliases or organization.
+## Assets and redistribution
 
-## Unproven assumptions and blockers
+`gmake ... extract` requires the local ROM and writes source assets and
+compiled segment evidence. The extracted tree includes game data and binaries
+that Atlas must not copy into the repository. Canonical records store only
+permitted source artifacts, repository-relative provenance, and hashes. No ROM,
+object, ELF, map, extracted binary asset, or historical compiler binary is
+committed.
 
-- The exact historical build has not yet been completed by this scaffold; the
-  host must provide all MIPS binutils and native Capstone build requirements.
-- The precise compressed segment transformation chain must be captured from a
-  successful run's generated map and artifacts rather than guessed from names.
+## Vertical-slice selection
+
+The four selected translation units satisfy the initial Perfect Dark criteria:
+
+- `string.c` / `memcpy`, image offset `300432`, 44 bytes, IDO 5.3, no
+  relocations, proof
+  `proof:sha256:fd30683022342b17bf632ca4d6294e7dcd77afc08e25973d36f1bf091b0b10ef`;
+- `heap.c` / `alHeapInit`, image offset `191136`, 36 bytes, IDO 7.1, proof
+  `proof:sha256:0a5135dd7ace27494528a091483aec0547bb52c406432ddc15cfb735f5c0f8ab`;
+- `align.c` / `guAlign`, image offset `322336`, 80 bytes, `-O3`, two
+  externally resolved relocations, proof
+  `proof:sha256:761e9e8d827c93f9a1315eb26bcddcd4da45b99a937782c215a085225627b131`;
+- `ai.c` / `__osAiDeviceBusy`, image offset `331376`, 48 bytes, `-O1`, proof
+  `proof:sha256:3700fe7cf70c80723cec3770d8ea7312ad50a8083121a36c348ac290c34ad860`.
+
+Every selected unit has independent target-byte, object-text, relocation,
+linked-image, normalized-ROM, and source-policy checks passing. Object data is
+`not_applicable` for these function units. The four units are a deliberate
+vertical slice, not complete Perfect Dark coverage.
+
+## Unproven assumptions and remaining obstacles
+
 - CIC identification remains omitted until mechanically established.
-- Full automated function-boundary and relocation ingestion requires parsing the
-  successful build outputs; no name-based fallback is acceptable.
-
-## Local execution evidence
-
-The supplied ROM passed the published MD5 and normalized SHA-256 checks. A
-fresh recursive recipe checkout entered the upstream extraction command, but
-the pinned snapshot's tracked `tools/gzip` is an x86-64 Linux ELF and cannot be
-executed by this macOS host (`Exec format error`). The recipe therefore failed
-before a matching build, final ROM, ELF, map, or relocation evidence existed.
-Atlas did not substitute the host `gzip` or modify the upstream tool, because
-that would be an unsupported adaptation of the immutable recipe.
+- Complete source-to-object provenance and all translation-unit records still
+  require an importer for the upstream build manifests and assembly objects.
+- Full image-level reconciliation for compressed `.lib`, `.data`, and `.game`
+  needs a relocation-aware segment record; the current gold proof is limited to
+  selected exact linked ranges plus the full normalized-ROM match.
+- The expansion report counts 429 function-bearing object files and 5,601
+  bounded function symbols for this successful build, but does not claim full
+  corpus coverage.
+- Source-quality observations are separate from mechanical proof; historically
+  matching source is not rewritten to eliminate undefined behavior.

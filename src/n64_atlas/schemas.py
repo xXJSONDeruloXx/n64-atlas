@@ -27,6 +27,7 @@ SCHEMA_FILENAMES = {
     "translation_unit": "translation-unit.schema.json",
     "unit": "unit.schema.json",
     "relocation": "relocation.schema.json",
+    "relocation_table": "relocation-table.schema.json",
     "relation": "relation.schema.json",
     "baseline_recipe": "recipe.schema.json",
     "proof": "proof.schema.json",
@@ -34,6 +35,7 @@ SCHEMA_FILENAMES = {
     "source_lock": "source-lock.schema.json",
     "title_view": "view.schema.json",
     "expansion_report": "expansion-report.schema.json",
+    "source_dependencies": "source-dependencies.schema.json",
 }
 
 
@@ -86,10 +88,28 @@ def schema_kind_for_path(path: Path) -> str | None:
         return "release"
     if name == "image.json":
         return "image"
+    if name == "transform.json" or "transforms" in path.parts:
+        return "transform"
+    if name == "tool.json" or ("toolchains" in path.parts and name.startswith("tool-")):
+        return "tool"
+    if name == "toolchain-profile.json" or (
+        "toolchains" in path.parts and name.startswith("profile-")
+    ):
+        return "toolchain_profile"
+    if name in {"source-artifact.json", "artifact.json"} or "source-artifacts" in path.parts:
+        return "source_artifact"
+    if name == "relocation.json" or "relocations" in path.parts:
+        return "relocation"
+    if name == "relocation-table.json" or "relocation-tables" in path.parts:
+        return "relocation_table"
+    if name == "relation.json" or "relations" in path.parts:
+        return "relation"
     if name == "translation-unit.json":
         return "translation_unit"
     if name == "compile.json":
         return "compile_manifest"
+    if name == "dependencies.json":
+        return "source_dependencies"
     if name == "unit.json":
         return "unit"
     if name == "recipe.json":
@@ -100,7 +120,7 @@ def schema_kind_for_path(path: Path) -> str | None:
         return "title_view"
     if name == "expansion-report.json":
         return "expansion_report"
-    if name.endswith(".json") and "proof" in path.parts:
+    if name.endswith(".json") and ({"proof", "proofs"} & set(path.parts)):
         return "proof"
     return None
 

@@ -61,10 +61,12 @@ def recipe_id(record: dict[str, Any]) -> str:
             "upstream": record["upstream"],
             "release": record["release"],
             "rom_input": record["rom_input"],
+            "execution_environment": record["execution_environment"],
             "commands": record["commands"],
             "artifacts": record["artifacts"],
             "tool_requirements": record["tool_requirements"],
             "tool_digests": record["tool_digests"],
+            "tool_capture_paths": record["tool_capture_paths"],
             "tool_digest_policy": record["tool_digest_policy"],
             "lock_paths": record["lock_paths"],
             "ingest": record["ingest"],
@@ -137,7 +139,30 @@ def expected_record_id(record: dict[str, Any]) -> str | None:
                     "relocation_type",
                     "referenced_symbol",
                     "addend",
-                    "resolved_target",
+                )
+            }
+            | {"resolved_target": record.get("resolved_target")},
+        )
+    if kind == "relocation_table":
+        return hashed_id(
+            "relocation-table",
+            {key: record[key] for key in ("image_id", "relocation_refs", "object_digest")},
+        )
+    if kind == "transform":
+        return hashed_id(
+            "transform",
+            {
+                key: record[key]
+                for key in (
+                    "transform_kind",
+                    "inputs",
+                    "output_digest",
+                    "output_size",
+                    "tool_reference",
+                    "tool_digest",
+                    "arguments",
+                    "environment",
+                    "parameters",
                 )
             },
         )

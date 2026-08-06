@@ -12,7 +12,7 @@
     "compiler_profile_id": {"type": "string", "pattern": "^toolchain-profile:sha256:[0-9a-f]{64}$", "description": "Exact compiler profile."},
     "source_order": {"type": "integer", "minimum": 0, "description": "Deterministic source/object order."},
     "object_sections": {"type": "array", "items": {"type": "object", "properties": {"name": {"type": "string", "minLength": 1, "description": "Object section name."}, "kind": {"type": "string", "enum": ["text", "data", "rodata", "bss", "other"], "description": "Section kind."}, "range": {"$ref": "urn:n64-atlas:schema:v1:common#/$defs/range", "description": "Object-relative section range."}}, "required": ["name", "kind", "range"], "additionalProperties": false}, "description": "Object section ranges."},
-    "relocation_table_ref": {"type": "string", "pattern": "^relocation:sha256:[0-9a-f]{64}$", "description": "Relocation evidence reference."},
+    "relocation_table_ref": {"type": "string", "pattern": "^relocation-table:sha256:[0-9a-f]{64}$", "description": "Relocation table evidence reference."},
     "contained_unit_ids": {"type": "array", "items": {"type": "string", "pattern": "^unit:sha256:[0-9a-f]{64}$"}, "description": "Contained function or assembly-unit IDs."},
     "build_proof_refs": {"type": "array", "items": {"type": "string", "pattern": "^proof:sha256:[0-9a-f]{64}$"}, "description": "Build proof references."},
     "upstream_path_aliases": {"type": "array", "items": {"$ref": "urn:n64-atlas:schema:v1:common#/$defs/alias"}, "description": "Upstream source paths as aliases."}

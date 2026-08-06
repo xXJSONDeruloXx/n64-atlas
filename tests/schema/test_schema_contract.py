@@ -15,3 +15,16 @@ def test_unknown_record_field_is_rejected() -> None:
     assert isinstance(title, dict)
     title["unknown_field"] = True
     assert any("unknown_field" in error for error in validate_instance(schema_set, "title", title))
+
+
+def test_recipe_accepts_explicit_source_to_object_mapping() -> None:
+    schema_set = load_schema_set(Path.cwd())
+    recipe = load_json(Path("research/baselines/perfect-dark-ntsc-final/recipe.json"))
+    assert isinstance(recipe, dict)
+    errors = validate_instance(schema_set, "baseline_recipe", recipe)
+    assert errors == []
+    mappings = recipe["ingest"]["sample_object_paths"]
+    assert mappings[0] == {
+        "source": "src/lib/ultra/libc/string.c",
+        "object": "build/ntsc-final/lib/ultra/libc/string.o",
+    }
