@@ -30,7 +30,10 @@ copied into every unit directory and are not required to be committed.
 `n64-atlas index build` creates an ignored SQLite database at
 `.atlas/cache/index.sqlite`. It is a relational research view over canonical
 records, with tables for releases, images, translation units, units, profiles,
-proof checks, relocation summaries, aliases, and record paths. The database is
+source artifacts, ordered translation-unit artifact links, proof checks,
+relocation summaries, unit-relocation links, image transformation lineage,
+compiler/tool records, typed relations, aliases, and record paths. The
+database also indexes compile-manifest source/object/relocation evidence. It is
 disposable and rebuildable; it is never a second source of truth.
 
 The index makes both directions cheap:
@@ -38,7 +41,21 @@ The index makes both directions cheap:
 ```text
 release -> image -> translation unit -> compiler profile -> unit -> proof checks
 compiler profile -> all units -> releases/images -> relocation and proof state
+source artifact -> translation units -> units -> neighboring units and proofs
 ```
+
+The query layer is intentionally shaped around active decompilation research:
+`query translation-units` answers which compilation context produced a range,
+`query source-artifacts` finds shared headers or source digests, `query modules`
+summarizes common SDK/library path families, and `query context` gives one
+bounded vertical neighborhood. These are relational projections over canonical
+facts, not a second manually maintained database and not a bulk assembly index.
+
+The current N64 SDK/libultra and NAudio records are therefore useful even when
+they are inventory-tier: they provide source paths, dependency identities,
+object ranges, compiler profiles, relocation summaries, and cross-release
+comparisons. A PC-native port/runtime such as libultraship is not imported,
+because it does not represent original N64 machine-code matching evidence.
 
 `n64-atlas corpus compact RELEASE_ID` packs generated inventory records into a
 single schema-validated `inventory.json`. It preserves standalone gold unit

@@ -15,9 +15,18 @@ from n64_atlas.errors import AtlasError
 from n64_atlas.index import IndexError as CorpusIndexError
 from n64_atlas.index import (
     build_index,
+    query_compile_manifests,
+    query_images,
+    query_modules,
     query_profiles,
+    query_relations,
     query_relocation_tables,
+    query_relocations,
+    query_source_artifacts,
+    query_tools,
+    query_transforms,
     query_translation_units,
+    query_unit_context,
     query_units,
 )
 from n64_atlas.proofs import verify_proof_file
@@ -92,17 +101,31 @@ def _parser() -> argparse.ArgumentParser:
     query_units_parser.add_argument(
         "--database", type=Path, default=Path(".atlas/cache/index.sqlite")
     )
+    query_units_parser.add_argument("--id", dest="unit_id")
     query_units_parser.add_argument("--release", dest="release_id")
     query_units_parser.add_argument("--image", dest="image_id")
     query_units_parser.add_argument("--compiler-profile", dest="compiler_profile_id")
     query_units_parser.add_argument("--status", choices=("verified_exact", "failed", "incomplete"))
     query_units_parser.add_argument("--target-sha256")
+    query_units_parser.add_argument("--source-path")
+    query_units_parser.add_argument("--alias")
+    query_units_parser.add_argument("--module")
     query_units_parser.add_argument("--limit", type=int, default=100)
     query_profiles_parser = query_sub.add_parser("profiles", help="summarize compiler profiles")
     query_profiles_parser.add_argument(
         "--database", type=Path, default=Path(".atlas/cache/index.sqlite")
     )
     query_profiles_parser.add_argument("--limit", type=int, default=100)
+    query_tools_parser = query_sub.add_parser(
+        "tools", help="find available content-addressed build tools"
+    )
+    query_tools_parser.add_argument(
+        "--database", type=Path, default=Path(".atlas/cache/index.sqlite")
+    )
+    query_tools_parser.add_argument("--id", dest="tool_id")
+    query_tools_parser.add_argument("--kind", dest="tool_kind")
+    query_tools_parser.add_argument("--alias")
+    query_tools_parser.add_argument("--limit", type=int, default=100)
     query_tu_parser = query_sub.add_parser(
         "translation-units", help="find source/object compilation units"
     )
@@ -113,7 +136,96 @@ def _parser() -> argparse.ArgumentParser:
     query_tu_parser.add_argument(
         "--link-status", choices=("linked", "partially_linked", "not_linked")
     )
+    query_tu_parser.add_argument("--id", dest="translation_unit_id")
+    query_tu_parser.add_argument("--source-path")
+    query_tu_parser.add_argument("--alias")
+    query_tu_parser.add_argument("--module")
     query_tu_parser.add_argument("--limit", type=int, default=100)
+    query_compile_parser = query_sub.add_parser(
+        "compile-manifests", help="find object/source/relocation compilation evidence"
+    )
+    query_compile_parser.add_argument(
+        "--database", type=Path, default=Path(".atlas/cache/index.sqlite")
+    )
+    query_compile_parser.add_argument("--id", dest="manifest_id")
+    query_compile_parser.add_argument("--translation-unit", dest="translation_unit_id")
+    query_compile_parser.add_argument("--compiler-profile", dest="compiler_profile_id")
+    query_compile_parser.add_argument("--object-sha256", dest="object_sha256")
+    query_compile_parser.add_argument("--limit", type=int, default=100)
+    query_image_parser = query_sub.add_parser(
+        "images", help="find executable images and their transformation chains"
+    )
+    query_image_parser.add_argument(
+        "--database", type=Path, default=Path(".atlas/cache/index.sqlite")
+    )
+    query_image_parser.add_argument("--id", dest="image_id")
+    query_image_parser.add_argument("--release", dest="release_id")
+    query_image_parser.add_argument("--address-space")
+    query_image_parser.add_argument("--overlay", dest="overlay_id")
+    query_image_parser.add_argument("--alias")
+    query_image_parser.add_argument("--limit", type=int, default=100)
+    query_transform_parser = query_sub.add_parser(
+        "transforms", help="find deterministic ROM/image transformation steps"
+    )
+    query_transform_parser.add_argument(
+        "--database", type=Path, default=Path(".atlas/cache/index.sqlite")
+    )
+    query_transform_parser.add_argument("--id", dest="transform_id")
+    query_transform_parser.add_argument("--image", dest="image_id")
+    query_transform_parser.add_argument("--kind", dest="transform_kind")
+    query_transform_parser.add_argument("--tool", dest="tool_reference")
+    query_transform_parser.add_argument("--limit", type=int, default=100)
+    query_artifact_parser = query_sub.add_parser(
+        "source-artifacts", help="find primary sources, headers, and dependency artifacts"
+    )
+    query_artifact_parser.add_argument(
+        "--database", type=Path, default=Path(".atlas/cache/index.sqlite")
+    )
+    query_artifact_parser.add_argument("--path")
+    query_artifact_parser.add_argument("--digest-sha256", dest="digest_sha256")
+    query_artifact_parser.add_argument("--artifact-kind")
+    query_artifact_parser.add_argument("--source-scope")
+    query_artifact_parser.add_argument("--module")
+    query_artifact_parser.add_argument("--limit", type=int, default=100)
+    query_module_parser = query_sub.add_parser(
+        "modules", help="summarize derived source families across releases"
+    )
+    query_module_parser.add_argument(
+        "--database", type=Path, default=Path(".atlas/cache/index.sqlite")
+    )
+    query_module_parser.add_argument("--module")
+    query_module_parser.add_argument("--release", dest="release_id")
+    query_module_parser.add_argument("--limit", type=int, default=100)
+    query_relation_parser = query_sub.add_parser(
+        "relations", help="find typed calls, references, and containment relations"
+    )
+    query_relation_parser.add_argument(
+        "--database", type=Path, default=Path(".atlas/cache/index.sqlite")
+    )
+    query_relation_parser.add_argument("--subject", dest="subject_id")
+    query_relation_parser.add_argument("--object", dest="object_id")
+    query_relation_parser.add_argument("--predicate")
+    query_relation_parser.add_argument("--limit", type=int, default=100)
+    query_context_parser = query_sub.add_parser(
+        "context", help="show one unit with source, toolchain, neighbors, and evidence"
+    )
+    query_context_parser.add_argument("unit_id")
+    query_context_parser.add_argument(
+        "--database", type=Path, default=Path(".atlas/cache/index.sqlite")
+    )
+    query_context_parser.add_argument("--neighbor-limit", type=int, default=8)
+    query_context_parser.add_argument("--sibling-limit", type=int, default=20)
+    query_relocation_detail_parser = query_sub.add_parser(
+        "relocations", help="find unit-level relocation records"
+    )
+    query_relocation_detail_parser.add_argument(
+        "--database", type=Path, default=Path(".atlas/cache/index.sqlite")
+    )
+    query_relocation_detail_parser.add_argument("--unit", dest="unit_id")
+    query_relocation_detail_parser.add_argument("--image", dest="image_id")
+    query_relocation_detail_parser.add_argument("--symbol")
+    query_relocation_detail_parser.add_argument("--status", dest="verification_status")
+    query_relocation_detail_parser.add_argument("--limit", type=int, default=100)
     query_relocation_parser = query_sub.add_parser(
         "relocation-tables", help="find object-level relocation summaries"
     )
@@ -238,8 +350,12 @@ def _command_query_units(root: Path, args: argparse.Namespace) -> int:
             release_id=args.release_id,
             image_id=args.image_id,
             compiler_profile_id=args.compiler_profile_id,
+            unit_id=args.unit_id,
             status=args.status,
             target_sha256=args.target_sha256,
+            source_path=args.source_path,
+            alias=args.alias,
+            module=args.module,
             limit=args.limit,
         )
     )
@@ -251,6 +367,19 @@ def _command_query_profiles(root: Path, args: argparse.Namespace) -> int:
     return 0
 
 
+def _command_query_tools(root: Path, args: argparse.Namespace) -> int:
+    _print_json(
+        query_tools(
+            _local_path(root, args.database),
+            tool_id=args.tool_id,
+            tool_kind=args.tool_kind,
+            alias=args.alias,
+            limit=args.limit,
+        )
+    )
+    return 0
+
+
 def _command_query_translation_units(root: Path, args: argparse.Namespace) -> int:
     _print_json(
         query_translation_units(
@@ -258,8 +387,121 @@ def _command_query_translation_units(root: Path, args: argparse.Namespace) -> in
             release_id=args.release_id,
             image_id=args.image_id,
             compiler_profile_id=args.compiler_profile_id,
+            translation_unit_id=args.translation_unit_id,
             link_status=args.link_status,
+            source_path=args.source_path,
+            alias=args.alias,
+            module=args.module,
             limit=args.limit,
+        )
+    )
+    return 0
+
+
+def _command_query_compile_manifests(root: Path, args: argparse.Namespace) -> int:
+    _print_json(
+        query_compile_manifests(
+            _local_path(root, args.database),
+            manifest_id=args.manifest_id,
+            translation_unit_id=args.translation_unit_id,
+            compiler_profile_id=args.compiler_profile_id,
+            object_sha256=args.object_sha256,
+            limit=args.limit,
+        )
+    )
+    return 0
+
+
+def _command_query_images(root: Path, args: argparse.Namespace) -> int:
+    _print_json(
+        query_images(
+            _local_path(root, args.database),
+            image_id=args.image_id,
+            release_id=args.release_id,
+            address_space=args.address_space,
+            overlay_id=args.overlay_id,
+            alias=args.alias,
+            limit=args.limit,
+        )
+    )
+    return 0
+
+
+def _command_query_transforms(root: Path, args: argparse.Namespace) -> int:
+    _print_json(
+        query_transforms(
+            _local_path(root, args.database),
+            transform_id=args.transform_id,
+            image_id=args.image_id,
+            transform_kind=args.transform_kind,
+            tool_reference=args.tool_reference,
+            limit=args.limit,
+        )
+    )
+    return 0
+
+
+def _command_query_source_artifacts(root: Path, args: argparse.Namespace) -> int:
+    _print_json(
+        query_source_artifacts(
+            _local_path(root, args.database),
+            path=args.path,
+            digest_sha256=args.digest_sha256,
+            artifact_kind=args.artifact_kind,
+            source_scope=args.source_scope,
+            module=args.module,
+            limit=args.limit,
+        )
+    )
+    return 0
+
+
+def _command_query_modules(root: Path, args: argparse.Namespace) -> int:
+    _print_json(
+        query_modules(
+            _local_path(root, args.database),
+            module=args.module,
+            release_id=args.release_id,
+            limit=args.limit,
+        )
+    )
+    return 0
+
+
+def _command_query_relations(root: Path, args: argparse.Namespace) -> int:
+    _print_json(
+        query_relations(
+            _local_path(root, args.database),
+            subject_id=args.subject_id,
+            object_id=args.object_id,
+            predicate=args.predicate,
+            limit=args.limit,
+        )
+    )
+    return 0
+
+
+def _command_query_relocations(root: Path, args: argparse.Namespace) -> int:
+    _print_json(
+        query_relocations(
+            _local_path(root, args.database),
+            unit_id=args.unit_id,
+            image_id=args.image_id,
+            symbol=args.symbol,
+            verification_status=args.verification_status,
+            limit=args.limit,
+        )
+    )
+    return 0
+
+
+def _command_query_context(root: Path, args: argparse.Namespace) -> int:
+    _print_json(
+        query_unit_context(
+            _local_path(root, args.database),
+            args.unit_id,
+            neighbor_limit=args.neighbor_limit,
+            sibling_limit=args.sibling_limit,
         )
     )
     return 0
@@ -346,10 +588,28 @@ def main(argv: Sequence[str] | None = None) -> int:
             return _command_query_units(root, args)
         if args.command == "query" and args.query_command == "profiles":
             return _command_query_profiles(root, args)
+        if args.command == "query" and args.query_command == "tools":
+            return _command_query_tools(root, args)
         if args.command == "query" and args.query_command == "translation-units":
             return _command_query_translation_units(root, args)
+        if args.command == "query" and args.query_command == "compile-manifests":
+            return _command_query_compile_manifests(root, args)
+        if args.command == "query" and args.query_command == "images":
+            return _command_query_images(root, args)
+        if args.command == "query" and args.query_command == "transforms":
+            return _command_query_transforms(root, args)
         if args.command == "query" and args.query_command == "relocation-tables":
             return _command_query_relocation_tables(root, args)
+        if args.command == "query" and args.query_command == "source-artifacts":
+            return _command_query_source_artifacts(root, args)
+        if args.command == "query" and args.query_command == "modules":
+            return _command_query_modules(root, args)
+        if args.command == "query" and args.query_command == "relations":
+            return _command_query_relations(root, args)
+        if args.command == "query" and args.query_command == "relocations":
+            return _command_query_relocations(root, args)
+        if args.command == "query" and args.query_command == "context":
+            return _command_query_context(root, args)
         if args.command == "corpus" and args.corpus_command == "compact":
             return _command_corpus_compact(root, args.release_id, args.drop_standalone_units)
     except (AtlasError, CorpusIndexError, KeyError, OSError, ValueError) as exc:

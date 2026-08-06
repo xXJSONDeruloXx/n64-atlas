@@ -45,16 +45,61 @@ n64-atlas unit show UNIT_ID_OR_RELEASE_IMAGE_LOCATOR
 n64-atlas index build [--output PATH]
 n64-atlas query units --database PATH [filters]
 n64-atlas query profiles --database PATH
+n64-atlas query tools --database PATH [filters]
 n64-atlas query translation-units --database PATH [filters]
+n64-atlas query compile-manifests --database PATH [filters]
+n64-atlas query images --database PATH [filters]
+n64-atlas query transforms --database PATH [filters]
+n64-atlas query source-artifacts --database PATH [filters]
+n64-atlas query modules --database PATH [filters]
+n64-atlas query context UNIT_ID --database PATH
+n64-atlas query relations --database PATH [filters]
+n64-atlas query relocations --database PATH [filters]
 n64-atlas query relocation-tables --database PATH [filters]
 n64-atlas corpus compact RELEASE_ID
 ```
 
 `index build` creates an ignored SQLite projection from canonical JSON.
-`query units` and `query profiles` make the corpus useful for research without
-requiring users to inspect thousands of generated files. The index can be
-deleted and rebuilt at any time; it is not canonical data.
-`query relocation-tables` exposes object-level relocation counts and kinds;
+The query commands make the corpus useful for research without requiring users
+to inspect thousands of generated files. The index can be deleted and rebuilt
+at any time; it is not canonical data.
+
+Useful lookup patterns include:
+
+```text
+# Find N64 SDK/libultra compilation units and their profiles.
+n64-atlas query translation-units --module n64-sdk-libultra
+
+# Find units in that source family with target/object ranges and proof state.
+n64-atlas query units --module n64-sdk-libultra --status verified_exact
+
+# Inspect one unit vertically: release, image, TU, profile, dependencies,
+# nearby units, identical target bytes, relocations, relations, and checks.
+n64-atlas query context unit:sha256:<64 lowercase hex digits>
+
+# Compare source artifacts, compiler profiles, and relocation destinations.
+n64-atlas query source-artifacts --path include/PR
+n64-atlas query source-artifacts --digest-sha256 <64 lowercase hex digits>
+n64-atlas query profiles
+n64-atlas query tools --kind extractor
+n64-atlas query compile-manifests --compiler-profile toolchain-profile:sha256:<64 lowercase hex digits>
+n64-atlas query images --address-space overlay
+n64-atlas query transforms --kind decompression
+n64-atlas query relocations --symbol osSendMesg
+```
+
+`modules` exposes small derived source-family facets such as
+`n64-sdk-libultra`, `n64-sdk-naudio`, `sm64-lib`, and `upstream-library`.
+They are convenience classifications over upstream path aliases, not canonical
+identities; a path remains an alias with provenance. The current compact index
+already includes the N64 SDK/libultra and NAudio records present in the two
+baseline snapshots. PC-native runtime/port projects such as libultraship are
+not N64 machine-code corpus inputs and remain outside Atlas scope.
+
+`source-artifacts` and the context query expose dependency-closure links rather
+than copying each header into every translation-unit directory. `relations`
+and `relocations` return detailed rows when selected evidence provides them;
+`query relocation-tables` remains the broad object-level inventory view, while
 detailed relocation rows are retained only for selected evidence and gold.
 `corpus compact` is an explicit migration command for packing generated
 inventory records; it preserves standalone gold units unless told otherwise.

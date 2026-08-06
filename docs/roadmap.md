@@ -10,6 +10,8 @@
   matching decompilations.
 - Rebuildable SQLite research index with vertical and horizontal query entry
   points.
+- Relational lookup for source/dependency artifacts, derived SDK/library
+  facets, unit neighborhoods, explicit relations, and unit-level relocations.
 - Compact population policy separating inventory, bounded evidence, and gold
   verification.
 
@@ -26,8 +28,10 @@
   not promote its unresolved or failed units to gold.
 - Add incremental validation based on changed records and dependency closure,
   plus an explicit full-corpus release gate.
-- Extend queries around compiler-profile variation, image lineage, unresolved
-  boundaries, relocation destinations, and proof-state distributions.
+- Add bounded evidence hydration for selected partial-project units, including
+  generated target/source views in the local cache only.
+- Add incremental query/index rebuilds based on changed record hashes and
+  dependency closure.
 
 ## Future, deliberately out of scope here
 

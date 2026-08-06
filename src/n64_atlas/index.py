@@ -19,7 +19,7 @@ from n64_atlas.canonical_json import load_json
 from n64_atlas.corpus import canonical_json_paths
 from n64_atlas.schemas import schema_kind_for_record
 
-INDEX_SCHEMA_VERSION = 2
+INDEX_SCHEMA_VERSION = 4
 
 
 class IndexError(RuntimeError):
@@ -49,7 +49,27 @@ CREATE TABLE images (
     output_sha256 TEXT,
     output_size INTEGER,
     address_space TEXT,
-    load_address INTEGER
+    load_address INTEGER,
+    overlay_id TEXT,
+    transformation_chain_json TEXT NOT NULL
+);
+CREATE TABLE transforms (
+    id TEXT PRIMARY KEY,
+    transform_kind TEXT,
+    output_sha256 TEXT,
+    output_size INTEGER,
+    tool_reference TEXT,
+    tool_sha256 TEXT,
+    inputs_json TEXT NOT NULL,
+    arguments_json TEXT NOT NULL,
+    environment_json TEXT NOT NULL,
+    parameters_json TEXT NOT NULL
+);
+CREATE TABLE image_transforms (
+    image_id TEXT NOT NULL,
+    transform_id TEXT NOT NULL,
+    ordinal INTEGER NOT NULL,
+    PRIMARY KEY (image_id, ordinal)
 );
 CREATE TABLE profiles (
     id TEXT PRIMARY KEY,
@@ -57,7 +77,16 @@ CREATE TABLE profiles (
     compiler_version TEXT,
     optimization_level TEXT,
     instruction_set TEXT,
-    abi TEXT
+    abi TEXT,
+    profile_json TEXT NOT NULL
+);
+CREATE TABLE tools (
+    id TEXT PRIMARY KEY,
+    tool_kind TEXT,
+    display_name TEXT,
+    version TEXT,
+    executable_sha256 TEXT,
+    source_reference TEXT
 );
 CREATE TABLE translation_units (
     id TEXT PRIMARY KEY,
@@ -65,7 +94,21 @@ CREATE TABLE translation_units (
     image_id TEXT,
     compiler_profile_id TEXT,
     primary_source_artifact_id TEXT,
-    link_status TEXT
+    link_status TEXT,
+    object_sha256 TEXT,
+    dependency_closure_sha256 TEXT,
+    source_order INTEGER
+);
+CREATE TABLE compile_manifests (
+    id TEXT PRIMARY KEY,
+    translation_unit_id TEXT,
+    compiler_profile_id TEXT,
+    object_sha256 TEXT,
+    dependency_closure_sha256 TEXT,
+    source_artifacts_json TEXT NOT NULL,
+    object_sections_json TEXT NOT NULL,
+    relocation_refs_json TEXT NOT NULL,
+    proof_refs_json TEXT NOT NULL
 );
 CREATE TABLE units (
     id TEXT PRIMARY KEY,
@@ -77,7 +120,28 @@ CREATE TABLE units (
     unit_kind TEXT,
     translation_unit_id TEXT,
     compiler_profile_id TEXT,
-    verification_status TEXT
+    verification_status TEXT,
+    object_section TEXT,
+    object_offset INTEGER,
+    object_length INTEGER,
+    vram_start INTEGER,
+    vram_end INTEGER
+);
+CREATE TABLE source_artifacts (
+    id TEXT PRIMARY KEY,
+    artifact_kind TEXT,
+    path TEXT,
+    digest_sha256 TEXT,
+    size INTEGER,
+    language TEXT,
+    source_scope TEXT
+);
+CREATE TABLE translation_unit_artifacts (
+    translation_unit_id TEXT NOT NULL,
+    artifact_id TEXT NOT NULL,
+    role TEXT NOT NULL,
+    ordinal INTEGER NOT NULL,
+    PRIMARY KEY (translation_unit_id, role, ordinal)
 );
 CREATE TABLE proofs (
     id TEXT PRIMARY KEY,
@@ -110,6 +174,18 @@ CREATE TABLE relocation_tables (
     unresolved INTEGER,
     by_type_json TEXT
 );
+CREATE TABLE unit_relocations (
+    unit_id TEXT NOT NULL,
+    relocation_id TEXT NOT NULL,
+    PRIMARY KEY (unit_id, relocation_id)
+);
+CREATE TABLE relations (
+    id TEXT PRIMARY KEY,
+    subject_id TEXT NOT NULL,
+    predicate TEXT NOT NULL,
+    object_id TEXT NOT NULL,
+    evidence_json TEXT NOT NULL
+);
 CREATE TABLE aliases (
     record_id TEXT NOT NULL,
     alias_kind TEXT,
@@ -123,9 +199,21 @@ CREATE INDEX units_target_idx ON units(target_sha256);
 CREATE INDEX translation_units_release_idx ON translation_units(release_id);
 CREATE INDEX translation_units_image_idx ON translation_units(image_id);
 CREATE INDEX translation_units_profile_idx ON translation_units(compiler_profile_id);
+CREATE INDEX translation_units_source_idx ON translation_units(primary_source_artifact_id);
+CREATE INDEX compile_manifests_tu_idx ON compile_manifests(translation_unit_id);
+CREATE INDEX compile_manifests_profile_idx ON compile_manifests(compiler_profile_id);
+CREATE INDEX source_artifacts_path_idx ON source_artifacts(path);
+CREATE INDEX transforms_kind_idx ON transforms(transform_kind);
+CREATE INDEX image_transforms_transform_idx ON image_transforms(transform_id);
+CREATE INDEX translation_unit_artifacts_artifact_idx
+    ON translation_unit_artifacts(artifact_id);
 CREATE INDEX proofs_subject_idx ON proofs(subject_id);
 CREATE INDEX proofs_status_idx ON proofs(status);
 CREATE INDEX aliases_value_idx ON aliases(value);
+CREATE INDEX unit_relocations_relocation_idx ON unit_relocations(relocation_id);
+CREATE INDEX relations_subject_idx ON relations(subject_id);
+CREATE INDEX relations_object_idx ON relations(object_id);
+CREATE INDEX relations_predicate_idx ON relations(predicate);
 """
 
 
@@ -187,8 +275,9 @@ def _insert_record(
             ),
         )
     elif kind == "image":
+        transformation_chain = record.get("transformation_chain", [])
         connection.execute(
-            "INSERT INTO images VALUES (?, ?, ?, ?, ?, ?)",
+            "INSERT INTO images VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
             (
                 identifier,
                 _text(record.get("release_id")),
@@ -196,11 +285,26 @@ def _insert_record(
                 _integer(record.get("output_size")),
                 _text(record.get("address_space")),
                 _integer(record.get("load_address")),
+                _text(record.get("overlay_id")),
+                json.dumps(
+                    transformation_chain if isinstance(transformation_chain, list) else [],
+                    sort_keys=True,
+                    separators=(",", ":"),
+                ),
             ),
         )
+        if isinstance(transformation_chain, list):
+            connection.executemany(
+                "INSERT INTO image_transforms VALUES (?, ?, ?)",
+                [
+                    (identifier, transform_id, ordinal)
+                    for ordinal, transform_id in enumerate(transformation_chain)
+                    if isinstance(transform_id, str)
+                ],
+            )
     elif kind == "toolchain_profile":
         connection.execute(
-            "INSERT INTO profiles VALUES (?, ?, ?, ?, ?, ?)",
+            "INSERT INTO profiles VALUES (?, ?, ?, ?, ?, ?, ?)",
             (
                 identifier,
                 _text(record.get("compiler_family")),
@@ -208,11 +312,40 @@ def _insert_record(
                 _text(record.get("optimization_level")),
                 _text(record.get("instruction_set")),
                 _text(record.get("abi")),
+                json.dumps(record, sort_keys=True, separators=(",", ":")),
+            ),
+        )
+    elif kind == "tool":
+        connection.execute(
+            "INSERT INTO tools VALUES (?, ?, ?, ?, ?, ?)",
+            (
+                identifier,
+                _text(record.get("tool_kind")),
+                _text(record.get("display_name")),
+                _text(record.get("version")),
+                _digest_value(record.get("executable_digest")),
+                _text(record.get("source_reference")),
+            ),
+        )
+    elif kind == "transform":
+        connection.execute(
+            "INSERT INTO transforms VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+            (
+                identifier,
+                _text(record.get("transform_kind")),
+                _digest_value(record.get("output_digest")),
+                _integer(record.get("output_size")),
+                _text(record.get("tool_reference")),
+                _digest_value(record.get("tool_digest")),
+                json.dumps(record.get("inputs", []), sort_keys=True, separators=(",", ":")),
+                json.dumps(record.get("arguments", {}), sort_keys=True, separators=(",", ":")),
+                json.dumps(record.get("environment", {}), sort_keys=True, separators=(",", ":")),
+                json.dumps(record.get("parameters", {}), sort_keys=True, separators=(",", ":")),
             ),
         )
     elif kind == "translation_unit":
         connection.execute(
-            "INSERT INTO translation_units VALUES (?, ?, ?, ?, ?, ?)",
+            "INSERT INTO translation_units VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
             (
                 identifier,
                 _text(record.get("release_id")),
@@ -220,12 +353,54 @@ def _insert_record(
                 _text(record.get("compiler_profile_id")),
                 _text(record.get("primary_source_artifact_id")),
                 _text(record.get("link_status")),
+                _digest_value(record.get("object_digest")),
+                _digest_value(record.get("dependency_closure_digest")),
+                _integer(record.get("source_order")),
+            ),
+        )
+        primary_artifact = _text(record.get("primary_source_artifact_id"))
+        if primary_artifact is not None:
+            connection.execute(
+                "INSERT INTO translation_unit_artifacts VALUES (?, ?, ?, ?)",
+                (identifier, primary_artifact, "primary_source", 0),
+            )
+        dependencies = record.get("dependency_artifact_ids", [])
+        if isinstance(dependencies, list):
+            connection.executemany(
+                "INSERT INTO translation_unit_artifacts VALUES (?, ?, ?, ?)",
+                [
+                    (identifier, artifact_id, "dependency", ordinal)
+                    for ordinal, artifact_id in enumerate(dependencies, start=1)
+                    if isinstance(artifact_id, str)
+                ],
+            )
+    elif kind == "compile_manifest":
+        connection.execute(
+            "INSERT INTO compile_manifests VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
+            (
+                identifier,
+                _text(record.get("translation_unit_id")),
+                _text(record.get("compiler_profile_id")),
+                _digest_value(record.get("object_digest")),
+                _digest_value(record.get("dependency_closure_digest")),
+                json.dumps(
+                    record.get("source_artifact_hashes", []),
+                    sort_keys=True,
+                    separators=(",", ":"),
+                ),
+                json.dumps(
+                    record.get("object_sections", []), sort_keys=True, separators=(",", ":")
+                ),
+                json.dumps(
+                    record.get("relocation_refs", []), sort_keys=True, separators=(",", ":")
+                ),
+                json.dumps(record.get("proof_refs", []), sort_keys=True, separators=(",", ":")),
             ),
         )
     elif kind == "unit":
         summary = record.get("verification_summary")
         connection.execute(
-            "INSERT INTO units VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+            "INSERT INTO units VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
             (
                 identifier,
                 _text(record.get("release_id")),
@@ -237,6 +412,42 @@ def _insert_record(
                 _text(record.get("translation_unit_id")),
                 _text(record.get("compiler_profile_id")),
                 _text(summary.get("status")) if isinstance(summary, dict) else None,
+                _text(record.get("object_section")),
+                _integer((record.get("object_range") or {}).get("offset"))
+                if isinstance(record.get("object_range"), dict)
+                else None,
+                _integer((record.get("object_range") or {}).get("length"))
+                if isinstance(record.get("object_range"), dict)
+                else None,
+                _integer((record.get("vram_range") or {}).get("start"))
+                if isinstance(record.get("vram_range"), dict)
+                else None,
+                _integer((record.get("vram_range") or {}).get("end"))
+                if isinstance(record.get("vram_range"), dict)
+                else None,
+            ),
+        )
+        relocation_refs = record.get("relocation_refs", [])
+        if isinstance(relocation_refs, list):
+            connection.executemany(
+                "INSERT INTO unit_relocations(unit_id, relocation_id) VALUES (?, ?)",
+                [
+                    (identifier, relocation_id)
+                    for relocation_id in relocation_refs
+                    if isinstance(relocation_id, str)
+                ],
+            )
+    elif kind == "source_artifact":
+        connection.execute(
+            "INSERT INTO source_artifacts VALUES (?, ?, ?, ?, ?, ?, ?)",
+            (
+                identifier,
+                _text(record.get("artifact_kind")),
+                _text(record.get("path")),
+                _digest_value(record.get("digest")),
+                _integer(record.get("size")),
+                _text(record.get("language")),
+                _text(record.get("source_scope")),
             ),
         )
     elif kind == "proof":
@@ -289,6 +500,18 @@ def _insert_record(
                 _integer(summary.get("verified")) if isinstance(summary, dict) else None,
                 _integer(summary.get("unresolved")) if isinstance(summary, dict) else None,
                 json.dumps(by_type, sort_keys=True, separators=(",", ":")),
+            ),
+        )
+    elif kind == "relation":
+        evidence = record.get("evidence")
+        connection.execute(
+            "INSERT INTO relations VALUES (?, ?, ?, ?, ?)",
+            (
+                identifier,
+                _text(record.get("subject_id")) or "",
+                _text(record.get("predicate")) or "",
+                _text(record.get("object_id")) or "",
+                json.dumps(evidence if isinstance(evidence, list) else [], sort_keys=True),
             ),
         )
 
@@ -370,23 +593,117 @@ def build_index(root: Path, output: Path) -> dict[str, Any]:
     }
 
 
+MODULE_PREFIXES: tuple[tuple[str, str], ...] = (
+    ("n64-sdk-libultra", "src/lib/ultra/"),
+    ("n64-sdk-naudio", "src/lib/naudio/"),
+    ("sm64-lib", "lib/src/"),
+    ("upstream-library", "src/lib/"),
+)
+
+
+def _check_limit(limit: int) -> None:
+    if limit < 1 or limit > 10_000:
+        raise IndexError("query limit must be between 1 and 10000")
+
+
+def source_family(source_path: Any) -> str | None:
+    """Classify an upstream path as a derived research facet.
+
+    This is deliberately not a canonical identity. It makes common N64 SDK
+    and library layouts searchable while preserving the original path alias
+    and its provenance as the authoritative fact.
+    """
+
+    if not isinstance(source_path, str):
+        return None
+    normalized = source_path.replace("\\", "/")
+    for family, prefix in MODULE_PREFIXES:
+        if normalized.startswith(prefix):
+            return family
+    return "other"
+
+
+def module_prefix(module: str | None) -> str | None:
+    if module is None:
+        return None
+    for family, prefix in MODULE_PREFIXES:
+        if family == module:
+            return prefix
+    if module == "other":
+        return None
+    raise IndexError(f"unknown module {module!r}")
+
+
+def _source_filter(
+    clauses: list[str],
+    parameters: list[Any],
+    *,
+    record_id_sql: str,
+    source_path: str | None,
+    module: str | None,
+) -> None:
+    """Append a source-path/module facet without making it an identity rule."""
+
+    if source_path is not None:
+        clauses.append(
+            f"""EXISTS (
+                SELECT 1 FROM aliases a
+                WHERE a.record_id = {record_id_sql}
+                  AND a.alias_kind = 'upstream_path'
+                  AND instr(lower(a.value), lower(?)) > 0
+            )"""
+        )
+        parameters.append(source_path)
+        return
+    if module is None:
+        return
+    if module == "other":
+        known_prefixes = tuple(prefix.lower() for _, prefix in MODULE_PREFIXES)
+        prefix_checks = " AND ".join("instr(lower(a.value), lower(?)) = 0" for _ in known_prefixes)
+        clauses.append(
+            f"""EXISTS (
+                SELECT 1 FROM aliases a
+                WHERE a.record_id = {record_id_sql}
+                  AND a.alias_kind = 'upstream_path'
+                  AND {prefix_checks}
+            )"""
+        )
+        parameters.extend(known_prefixes)
+        return
+    prefix = module_prefix(module)
+    assert prefix is not None
+    clauses.append(
+        f"""EXISTS (
+            SELECT 1 FROM aliases a
+            WHERE a.record_id = {record_id_sql}
+              AND a.alias_kind = 'upstream_path'
+              AND instr(lower(a.value), lower(?)) > 0
+        )"""
+    )
+    parameters.append(prefix)
+
+
 def query_units(
     database: Path,
     *,
+    unit_id: str | None = None,
     release_id: str | None = None,
     image_id: str | None = None,
     compiler_profile_id: str | None = None,
     status: str | None = None,
     target_sha256: str | None = None,
+    source_path: str | None = None,
+    alias: str | None = None,
+    module: str | None = None,
     limit: int = 100,
 ) -> list[dict[str, Any]]:
-    """Return compact unit rows suitable for research and retrieval."""
+    """Return unit rows with optional source and cross-title facets."""
 
-    if limit < 1 or limit > 10_000:
-        raise IndexError("query limit must be between 1 and 10000")
+    _check_limit(limit)
     clauses: list[str] = []
     parameters: list[Any] = []
     for column, value in (
+        ("u.id", unit_id),
         ("u.release_id", release_id),
         ("u.image_id", image_id),
         ("u.compiler_profile_id", compiler_profile_id),
@@ -396,17 +713,45 @@ def query_units(
             clauses.append(f"{column} = ?")
             parameters.append(value)
     if status is not None:
-        clauses.append("EXISTS (SELECT 1 FROM proofs p WHERE p.subject_id = u.id AND p.status = ?)")
-        parameters.append(status)
+        clauses.append(
+            "(u.verification_status = ? OR EXISTS "
+            "(SELECT 1 FROM proofs p WHERE p.subject_id = u.id AND p.status = ?))"
+        )
+        parameters.extend((status, status))
+    _source_filter(
+        clauses,
+        parameters,
+        record_id_sql="u.translation_unit_id",
+        source_path=source_path,
+        module=module,
+    )
+    if alias is not None:
+        clauses.append(
+            """EXISTS (
+                SELECT 1 FROM aliases a
+                WHERE (a.record_id = u.id OR a.record_id = u.translation_unit_id)
+                  AND instr(lower(a.value), lower(?)) > 0
+            )"""
+        )
+        parameters.append(alias)
     where = f"WHERE {' AND '.join(clauses)}" if clauses else ""
     sql = f"""
         SELECT u.id, u.release_id, u.image_id, u.image_offset, u.byte_length,
                u.target_sha256, u.unit_kind, u.translation_unit_id,
-               u.compiler_profile_id,
+               u.compiler_profile_id, u.object_section, u.object_offset,
+               u.object_length, u.vram_start, u.vram_end,
                COALESCE((SELECT p.status FROM proofs p
                          WHERE p.subject_id = u.id ORDER BY p.status LIMIT 1),
                         u.verification_status,
-                        'not_recorded') AS proof_status
+                        'not_recorded') AS proof_status,
+               (SELECT a.value FROM aliases a
+                WHERE a.record_id = u.translation_unit_id
+                  AND a.alias_kind = 'upstream_path'
+                ORDER BY a.value LIMIT 1) AS source_path,
+               (SELECT a.value FROM aliases a
+                WHERE a.record_id = u.id
+                  AND a.alias_kind IN ('symbol', 'function', 'name')
+                ORDER BY a.value LIMIT 1) AS symbol_alias
         FROM units u
         {where}
         ORDER BY u.release_id, u.image_id, u.image_offset, u.id
@@ -415,22 +760,25 @@ def query_units(
     parameters.append(limit)
     with sqlite3.connect(database) as connection:
         connection.row_factory = sqlite3.Row
-        return [dict(row) for row in connection.execute(sql, parameters)]
+        result = [dict(row) for row in connection.execute(sql, parameters)]
+    for item in result:
+        item["source_family"] = source_family(item.get("source_path"))
+    return result
 
 
 def query_profiles(database: Path, limit: int = 100) -> list[dict[str, Any]]:
     """Return compiler profiles with their observed unit counts."""
 
-    if limit < 1 or limit > 10_000:
-        raise IndexError("query limit must be between 1 and 10000")
+    _check_limit(limit)
     with sqlite3.connect(database) as connection:
         connection.row_factory = sqlite3.Row
-        return [
+        result = [
             dict(row)
             for row in connection.execute(
                 """
                 SELECT p.id, p.compiler_family, p.compiler_version,
                        p.optimization_level, p.instruction_set, p.abi,
+                       p.profile_json,
                        COUNT(u.id) AS unit_count
                 FROM profiles p
                 LEFT JOIN units u ON u.compiler_profile_id = p.id
@@ -441,24 +789,196 @@ def query_profiles(database: Path, limit: int = 100) -> list[dict[str, Any]]:
                 (limit,),
             )
         ]
+    for item in result:
+        item["profile"] = json.loads(item.pop("profile_json"))
+    return result
+
+
+def query_tools(
+    database: Path,
+    *,
+    tool_id: str | None = None,
+    tool_kind: str | None = None,
+    alias: str | None = None,
+    limit: int = 100,
+) -> list[dict[str, Any]]:
+    """Return content-addressed tool records used by recipes and profiles."""
+
+    _check_limit(limit)
+    clauses: list[str] = []
+    parameters: list[Any] = []
+    for column, value in (("t.id", tool_id), ("t.tool_kind", tool_kind)):
+        if value is not None:
+            clauses.append(f"{column} = ?")
+            parameters.append(value)
+    if alias is not None:
+        clauses.append(
+            "EXISTS (SELECT 1 FROM aliases a "
+            "WHERE a.record_id = t.id AND instr(lower(a.value), lower(?)) > 0)"
+        )
+        parameters.append(alias)
+    where = f"WHERE {' AND '.join(clauses)}" if clauses else ""
+    parameters.append(limit)
+    with sqlite3.connect(database) as connection:
+        connection.row_factory = sqlite3.Row
+        return [
+            dict(row)
+            for row in connection.execute(
+                f"""
+                SELECT t.id, t.tool_kind, t.display_name, t.version,
+                       t.executable_sha256, t.source_reference,
+                       (SELECT a.value FROM aliases a
+                        WHERE a.record_id = t.id
+                        ORDER BY a.alias_kind, a.value LIMIT 1) AS alias
+                FROM tools t
+                {where}
+                ORDER BY t.tool_kind, t.display_name, t.id
+                LIMIT ?
+                """,
+                parameters,
+            )
+        ]
+
+
+def query_images(
+    database: Path,
+    *,
+    image_id: str | None = None,
+    release_id: str | None = None,
+    address_space: str | None = None,
+    overlay_id: str | None = None,
+    alias: str | None = None,
+    limit: int = 100,
+) -> list[dict[str, Any]]:
+    """Return executable-image metadata and ordered transformation IDs."""
+
+    _check_limit(limit)
+    clauses: list[str] = []
+    parameters: list[Any] = []
+    for column, value in (
+        ("i.id", image_id),
+        ("i.release_id", release_id),
+        ("i.address_space", address_space),
+        ("i.overlay_id", overlay_id),
+    ):
+        if value is not None:
+            clauses.append(f"{column} = ?")
+            parameters.append(value)
+    if alias is not None:
+        clauses.append(
+            "EXISTS (SELECT 1 FROM aliases a "
+            "WHERE a.record_id = i.id AND instr(lower(a.value), lower(?)) > 0)"
+        )
+        parameters.append(alias)
+    where = f"WHERE {' AND '.join(clauses)}" if clauses else ""
+    parameters.append(limit)
+    with sqlite3.connect(database) as connection:
+        connection.row_factory = sqlite3.Row
+        rows = connection.execute(
+            f"""
+            SELECT i.id, i.release_id, r.region, r.revision,
+                   t.display_name AS title, i.output_sha256, i.output_size,
+                   i.address_space, i.load_address, i.overlay_id,
+                   i.transformation_chain_json,
+                   (SELECT a.value FROM aliases a
+                    WHERE a.record_id = i.id
+                    ORDER BY a.alias_kind, a.value LIMIT 1) AS alias,
+                   (SELECT COUNT(*) FROM translation_units tu
+                    WHERE tu.image_id = i.id) AS translation_unit_count,
+                   (SELECT COUNT(*) FROM units u WHERE u.image_id = i.id)
+                     AS unit_count
+            FROM images i
+            LEFT JOIN releases r ON r.id = i.release_id
+            LEFT JOIN titles t ON t.id = r.title_id
+            {where}
+            ORDER BY i.release_id, i.id
+            LIMIT ?
+            """,
+            parameters,
+        )
+        result: list[dict[str, Any]] = []
+        for row in rows:
+            item = dict(row)
+            item["transformation_chain"] = json.loads(item.pop("transformation_chain_json"))
+            result.append(item)
+        return result
+
+
+def query_transforms(
+    database: Path,
+    *,
+    transform_id: str | None = None,
+    image_id: str | None = None,
+    transform_kind: str | None = None,
+    tool_reference: str | None = None,
+    limit: int = 100,
+) -> list[dict[str, Any]]:
+    """Return deterministic image transformation metadata without output bytes."""
+
+    _check_limit(limit)
+    clauses: list[str] = []
+    parameters: list[Any] = []
+    for column, value in (
+        ("t.id", transform_id),
+        ("t.transform_kind", transform_kind),
+        ("t.tool_reference", tool_reference),
+    ):
+        if value is not None:
+            clauses.append(f"{column} = ?")
+            parameters.append(value)
+    if image_id is not None:
+        clauses.append(
+            "EXISTS (SELECT 1 FROM image_transforms it "
+            "WHERE it.transform_id = t.id AND it.image_id = ?)"
+        )
+        parameters.append(image_id)
+    where = f"WHERE {' AND '.join(clauses)}" if clauses else ""
+    parameters.append(limit)
+    with sqlite3.connect(database) as connection:
+        connection.row_factory = sqlite3.Row
+        rows = connection.execute(
+            f"""
+            SELECT t.id, t.transform_kind, t.output_sha256, t.output_size,
+                   t.tool_reference, t.tool_sha256, t.inputs_json,
+                   t.arguments_json, t.environment_json, t.parameters_json,
+                   (SELECT COUNT(*) FROM image_transforms it
+                    WHERE it.transform_id = t.id) AS image_count
+            FROM transforms t
+            {where}
+            ORDER BY t.transform_kind, t.id
+            LIMIT ?
+            """,
+            parameters,
+        )
+        result: list[dict[str, Any]] = []
+        for row in rows:
+            item = dict(row)
+            for field in ("inputs", "arguments", "environment", "parameters"):
+                item[field] = json.loads(item.pop(f"{field}_json"))
+            result.append(item)
+        return result
 
 
 def query_translation_units(
     database: Path,
     *,
+    translation_unit_id: str | None = None,
     release_id: str | None = None,
     image_id: str | None = None,
     compiler_profile_id: str | None = None,
     link_status: str | None = None,
+    source_path: str | None = None,
+    alias: str | None = None,
+    module: str | None = None,
     limit: int = 100,
 ) -> list[dict[str, Any]]:
     """Return source/object compilation rows for vertical research."""
 
-    if limit < 1 or limit > 10_000:
-        raise IndexError("query limit must be between 1 and 10000")
+    _check_limit(limit)
     clauses: list[str] = []
     parameters: list[Any] = []
     for column, value in (
+        ("t.id", translation_unit_id),
         ("t.release_id", release_id),
         ("t.image_id", image_id),
         ("t.compiler_profile_id", compiler_profile_id),
@@ -467,10 +987,26 @@ def query_translation_units(
         if value is not None:
             clauses.append(f"{column} = ?")
             parameters.append(value)
+    _source_filter(
+        clauses,
+        parameters,
+        record_id_sql="t.id",
+        source_path=source_path,
+        module=module,
+    )
+    if alias is not None:
+        clauses.append(
+            """EXISTS (
+                SELECT 1 FROM aliases a
+                WHERE a.record_id = t.id AND instr(lower(a.value), lower(?)) > 0
+            )"""
+        )
+        parameters.append(alias)
     where = f"WHERE {' AND '.join(clauses)}" if clauses else ""
     sql = f"""
         SELECT t.id, t.release_id, t.image_id, t.compiler_profile_id,
-               t.primary_source_artifact_id, t.link_status,
+               t.primary_source_artifact_id, t.link_status, t.object_sha256,
+               t.dependency_closure_sha256, t.source_order,
                (SELECT a.value FROM aliases a
                 WHERE a.record_id = t.id AND a.alias_kind = 'upstream_path'
                 ORDER BY a.value LIMIT 1) AS source_path,
@@ -487,7 +1023,305 @@ def query_translation_units(
     parameters.append(limit)
     with sqlite3.connect(database) as connection:
         connection.row_factory = sqlite3.Row
-        return [dict(row) for row in connection.execute(sql, parameters)]
+        result = [dict(row) for row in connection.execute(sql, parameters)]
+    for item in result:
+        item["source_family"] = source_family(item.get("source_path"))
+    return result
+
+
+def query_compile_manifests(
+    database: Path,
+    *,
+    manifest_id: str | None = None,
+    translation_unit_id: str | None = None,
+    compiler_profile_id: str | None = None,
+    object_sha256: str | None = None,
+    limit: int = 100,
+) -> list[dict[str, Any]]:
+    """Return object/source/relocation compilation evidence for translation units."""
+
+    _check_limit(limit)
+    clauses: list[str] = []
+    parameters: list[Any] = []
+    for column, value in (
+        ("c.id", manifest_id),
+        ("c.translation_unit_id", translation_unit_id),
+        ("c.compiler_profile_id", compiler_profile_id),
+        ("c.object_sha256", object_sha256),
+    ):
+        if value is not None:
+            clauses.append(f"{column} = ?")
+            parameters.append(value)
+    where = f"WHERE {' AND '.join(clauses)}" if clauses else ""
+    parameters.append(limit)
+    with sqlite3.connect(database) as connection:
+        connection.row_factory = sqlite3.Row
+        rows = connection.execute(
+            f"""
+            SELECT c.id, c.translation_unit_id, c.compiler_profile_id,
+                   c.object_sha256, c.dependency_closure_sha256,
+                   c.source_artifacts_json, c.object_sections_json,
+                   c.relocation_refs_json, c.proof_refs_json,
+                   t.release_id, t.image_id
+            FROM compile_manifests c
+            LEFT JOIN translation_units t ON t.id = c.translation_unit_id
+            {where}
+            ORDER BY t.release_id, c.translation_unit_id, c.id
+            LIMIT ?
+            """,
+            parameters,
+        )
+        result: list[dict[str, Any]] = []
+        for row in rows:
+            item = dict(row)
+            for field in ("source_artifacts", "object_sections", "relocation_refs", "proof_refs"):
+                item[field] = json.loads(item.pop(f"{field}_json"))
+            result.append(item)
+        return result
+
+
+def query_source_artifacts(
+    database: Path,
+    *,
+    path: str | None = None,
+    digest_sha256: str | None = None,
+    artifact_kind: str | None = None,
+    source_scope: str | None = None,
+    module: str | None = None,
+    limit: int = 100,
+) -> list[dict[str, Any]]:
+    """Find source and dependency artifacts by path, role, or SDK family."""
+
+    _check_limit(limit)
+    clauses: list[str] = []
+    parameters: list[Any] = []
+    for column, value in (
+        ("sa.digest_sha256", digest_sha256),
+        ("sa.artifact_kind", artifact_kind),
+        ("sa.source_scope", source_scope),
+    ):
+        if value is not None:
+            clauses.append(f"{column} = ?")
+            parameters.append(value)
+    path_value = path if module is None else module_prefix(module)
+    if module == "other":
+        known_prefixes = tuple(prefix.lower() for _, prefix in MODULE_PREFIXES)
+        path_checks = " AND ".join(
+            "instr(lower(COALESCE(sa.path, '')), lower(?)) = 0" for _ in known_prefixes
+        )
+        alias_checks = " OR ".join("instr(lower(a.value), lower(?)) > 0" for _ in known_prefixes)
+        clauses.append(
+            f"""NOT EXISTS (
+                SELECT 1 FROM aliases a
+                WHERE a.record_id = sa.id
+                  AND a.alias_kind = 'upstream_path'
+                  AND ({alias_checks})
+            )"""
+        )
+        clauses.append(path_checks)
+        parameters.extend((*known_prefixes, *known_prefixes))
+    elif path_value is not None:
+        clauses.append(
+            """(
+                instr(lower(COALESCE(sa.path, '')), lower(?)) > 0
+                OR EXISTS (
+                    SELECT 1 FROM aliases a
+                    WHERE a.record_id = sa.id
+                      AND a.alias_kind = 'upstream_path'
+                      AND instr(lower(a.value), lower(?)) > 0
+                )
+            )"""
+        )
+        parameters.extend((path_value, path_value))
+    where = f"WHERE {' AND '.join(clauses)}" if clauses else ""
+    parameters.append(limit)
+    with sqlite3.connect(database) as connection:
+        connection.row_factory = sqlite3.Row
+        rows = connection.execute(
+            f"""
+            SELECT sa.id, sa.artifact_kind, sa.path, sa.digest_sha256, sa.size,
+                   sa.language, sa.source_scope,
+                   (SELECT a.value FROM aliases a
+                    WHERE a.record_id = sa.id AND a.alias_kind = 'upstream_path'
+                    ORDER BY a.value LIMIT 1) AS upstream_path,
+                   (SELECT COUNT(*) FROM translation_unit_artifacts tua
+                    WHERE tua.artifact_id = sa.id) AS translation_unit_count
+            FROM source_artifacts sa
+            {where}
+            ORDER BY upstream_path, sa.id
+            LIMIT ?
+            """,
+            parameters,
+        )
+        result = [dict(row) for row in rows]
+    for item in result:
+        item["source_family"] = source_family(item.get("upstream_path"))
+    return result
+
+
+def query_modules(
+    database: Path,
+    *,
+    module: str | None = None,
+    release_id: str | None = None,
+    limit: int = 100,
+) -> list[dict[str, Any]]:
+    """Summarize source families such as the N64 SDK/libultra modules."""
+
+    _check_limit(limit)
+    module_prefix(module)
+    parameters: list[Any] = []
+    clauses: list[str] = []
+    if release_id is not None:
+        clauses.append("t.release_id = ?")
+        parameters.append(release_id)
+    where = " AND ".join(clauses)
+    if where:
+        where = f"WHERE {where}"
+    with sqlite3.connect(database) as connection:
+        connection.row_factory = sqlite3.Row
+        rows = connection.execute(
+            f"""
+            SELECT t.id, t.release_id, t.compiler_profile_id,
+                   (SELECT a.value FROM aliases a
+                    WHERE a.record_id = t.id AND a.alias_kind = 'upstream_path'
+                    ORDER BY a.value LIMIT 1) AS source_path,
+                   COUNT(u.id) AS unit_count
+            FROM translation_units t
+            LEFT JOIN units u ON u.translation_unit_id = t.id
+            {where}
+            GROUP BY t.id, t.release_id, t.compiler_profile_id
+            ORDER BY t.release_id, source_path, t.id
+            """,
+            parameters,
+        )
+        grouped: dict[tuple[str, str], dict[str, Any]] = {}
+        for row in rows:
+            item = dict(row)
+            family = source_family(item["source_path"])
+            key = (str(family), str(item["release_id"]))
+            group = grouped.setdefault(
+                key,
+                {
+                    "module": family,
+                    "release_id": item["release_id"],
+                    "translation_unit_count": 0,
+                    "unit_count": 0,
+                    "profile_ids": set(),
+                    "source_prefix": next(
+                        (prefix for candidate, prefix in MODULE_PREFIXES if candidate == family),
+                        None,
+                    ),
+                },
+            )
+            group["translation_unit_count"] += 1
+            group["unit_count"] += int(item["unit_count"] or 0)
+            if item["compiler_profile_id"]:
+                group["profile_ids"].add(item["compiler_profile_id"])
+    result = []
+    for item in grouped.values():
+        if module is not None and item["module"] != module:
+            continue
+        item["profile_ids"] = sorted(item["profile_ids"])
+        result.append(item)
+    result.sort(key=lambda item: (str(item["module"]), str(item["release_id"])))
+    return result[:limit]
+
+
+def query_relations(
+    database: Path,
+    *,
+    subject_id: str | None = None,
+    object_id: str | None = None,
+    predicate: str | None = None,
+    limit: int = 100,
+) -> list[dict[str, Any]]:
+    """Return explicit calls, references, and other typed relationships."""
+
+    _check_limit(limit)
+    clauses: list[str] = []
+    parameters: list[Any] = []
+    for column, value in (
+        ("r.subject_id", subject_id),
+        ("r.object_id", object_id),
+        ("r.predicate", predicate),
+    ):
+        if value is not None:
+            clauses.append(f"{column} = ?")
+            parameters.append(value)
+    where = f"WHERE {' AND '.join(clauses)}" if clauses else ""
+    parameters.append(limit)
+    with sqlite3.connect(database) as connection:
+        connection.row_factory = sqlite3.Row
+        result = []
+        for row in connection.execute(
+            f"""
+            SELECT r.id, r.subject_id, sr.kind AS subject_kind,
+                   r.predicate, r.object_id, orc.kind AS object_kind,
+                   sr.path AS subject_path, orc.path AS object_path, r.evidence_json
+            FROM relations r
+            LEFT JOIN records sr ON sr.id = r.subject_id
+            LEFT JOIN records orc ON orc.id = r.object_id
+            {where}
+            ORDER BY r.predicate, r.subject_id, r.object_id, r.id
+            LIMIT ?
+            """,
+            parameters,
+        ):
+            item = dict(row)
+            item["evidence"] = json.loads(item.pop("evidence_json"))
+            result.append(item)
+        return result
+
+
+def query_relocations(
+    database: Path,
+    *,
+    unit_id: str | None = None,
+    image_id: str | None = None,
+    symbol: str | None = None,
+    verification_status: str | None = None,
+    limit: int = 100,
+) -> list[dict[str, Any]]:
+    """Return detailed relocation rows when selected evidence provides them."""
+
+    _check_limit(limit)
+    clauses: list[str] = []
+    parameters: list[Any] = []
+    if unit_id is not None:
+        clauses.append("ur.unit_id = ?")
+        parameters.append(unit_id)
+    if image_id is not None:
+        clauses.append("r.image_id = ?")
+        parameters.append(image_id)
+    if symbol is not None:
+        clauses.append("instr(lower(r.referenced_symbol), lower(?)) > 0")
+        parameters.append(symbol)
+    if verification_status is not None:
+        clauses.append("r.verification_status = ?")
+        parameters.append(verification_status)
+    where = f"WHERE {' AND '.join(clauses)}" if clauses else ""
+    parameters.append(limit)
+    with sqlite3.connect(database) as connection:
+        connection.row_factory = sqlite3.Row
+        return [
+            dict(row)
+            for row in connection.execute(
+                f"""
+                SELECT r.id, ur.unit_id, r.image_id, i.release_id,
+                       r.relocation_type, r.referenced_symbol,
+                       r.verification_status, r.resolved_image_id,
+                       r.resolved_image_offset
+                FROM relocations r
+                LEFT JOIN unit_relocations ur ON ur.relocation_id = r.id
+                LEFT JOIN images i ON i.id = r.image_id
+                {where}
+                ORDER BY r.image_id, r.id, ur.unit_id
+                LIMIT ?
+                """,
+                parameters,
+            )
+        ]
 
 
 def query_relocation_tables(
@@ -499,8 +1333,7 @@ def query_relocation_tables(
 ) -> list[dict[str, Any]]:
     """Return compact object-level relocation facts from inventory records."""
 
-    if limit < 1 or limit > 10_000:
-        raise IndexError("query limit must be between 1 and 10000")
+    _check_limit(limit)
     clauses: list[str] = []
     parameters: list[Any] = []
     if image_id is not None:
@@ -530,3 +1363,176 @@ def query_relocation_tables(
             item["by_type"] = json.loads(item.pop("by_type_json"))
             result.append(item)
         return result
+
+
+def query_unit_context(
+    database: Path,
+    unit_id: str,
+    *,
+    neighbor_limit: int = 8,
+    sibling_limit: int = 20,
+) -> dict[str, Any]:
+    """Return one unit plus its useful local and cross-release neighborhood."""
+
+    _check_limit(neighbor_limit)
+    _check_limit(sibling_limit)
+    units = query_units(database, unit_id=unit_id, limit=1)
+    if not units:
+        raise IndexError(f"unit not found in index: {unit_id}")
+    unit = units[0]
+    with sqlite3.connect(database) as connection:
+        connection.row_factory = sqlite3.Row
+
+        def rows(sql: str, parameters: tuple[Any, ...]) -> list[dict[str, Any]]:
+            return [dict(row) for row in connection.execute(sql, parameters)]
+
+        translation_units = (
+            query_translation_units(
+                database, translation_unit_id=unit.get("translation_unit_id"), limit=1
+            )
+            if unit.get("translation_unit_id")
+            else []
+        )
+        profile = rows("SELECT * FROM profiles WHERE id = ?", (unit.get("compiler_profile_id"),))
+        if profile:
+            profile[0]["profile"] = json.loads(profile[0].pop("profile_json"))
+        release = rows(
+            """SELECT r.*, t.display_name, t.slug
+               FROM releases r LEFT JOIN titles t ON t.id = r.title_id
+               WHERE r.id = ?""",
+            (unit["release_id"],),
+        )
+        image = query_images(database, image_id=unit["image_id"], limit=1)
+        unit_aliases = rows(
+            """SELECT alias_kind, value, source
+               FROM aliases WHERE record_id = ?
+               ORDER BY alias_kind, value, source""",
+            (unit_id,),
+        )
+        translation_aliases = (
+            rows(
+                """SELECT alias_kind, value, source
+                   FROM aliases WHERE record_id = ?
+                   ORDER BY alias_kind, value, source""",
+                (unit["translation_unit_id"],),
+            )
+            if unit.get("translation_unit_id")
+            else []
+        )
+        neighbors = rows(
+            """SELECT id, image_offset, byte_length, target_sha256,
+                      unit_kind, translation_unit_id, compiler_profile_id,
+                      proof_status, source_path, source_family
+               FROM (
+                   SELECT u.id, u.image_offset, u.byte_length, u.target_sha256,
+                          u.unit_kind, u.translation_unit_id,
+                          u.compiler_profile_id,
+                          COALESCE((SELECT p.status FROM proofs p
+                                    WHERE p.subject_id = u.id
+                                    ORDER BY p.status LIMIT 1),
+                                   u.verification_status,
+                                   'not_recorded') AS proof_status,
+                          (SELECT a.value FROM aliases a
+                           WHERE a.record_id = u.translation_unit_id
+                             AND a.alias_kind = 'upstream_path'
+                           ORDER BY a.value LIMIT 1) AS source_path,
+                          NULL AS source_family
+                   FROM units u
+                   WHERE u.image_id = ? AND u.id <> ?
+                   ORDER BY ABS(u.image_offset - ?), u.image_offset, u.id
+                   LIMIT ?
+               )""",
+            (unit["image_id"], unit_id, unit["image_offset"], neighbor_limit),
+        )
+        for item in neighbors:
+            item["source_family"] = source_family(item.get("source_path"))
+        artifacts = (
+            rows(
+                """SELECT tua.role, tua.ordinal, sa.id, sa.artifact_kind,
+                      sa.path, sa.digest_sha256, sa.size, sa.language,
+                      sa.source_scope
+               FROM translation_unit_artifacts tua
+               JOIN source_artifacts sa ON sa.id = tua.artifact_id
+               WHERE tua.translation_unit_id = ?
+               ORDER BY tua.ordinal, tua.role, sa.id""",
+                (unit.get("translation_unit_id"),),
+            )
+            if unit.get("translation_unit_id")
+            else []
+        )
+        relocations = rows(
+            """SELECT r.id, r.image_id, r.relocation_type,
+                      r.referenced_symbol, r.verification_status,
+                      r.resolved_image_id, r.resolved_image_offset
+               FROM unit_relocations ur
+               JOIN relocations r ON r.id = ur.relocation_id
+               WHERE ur.unit_id = ?
+               ORDER BY r.id""",
+            (unit_id,),
+        )
+        relations = rows(
+            """SELECT rel.id, rel.subject_id, rel.predicate, rel.object_id,
+                      sr.kind AS subject_kind, orc.kind AS object_kind,
+                      sr.path AS subject_path, orc.path AS object_path,
+                      rel.evidence_json
+               FROM relations rel
+               LEFT JOIN records sr ON sr.id = rel.subject_id
+               LEFT JOIN records orc ON orc.id = rel.object_id
+               WHERE rel.subject_id = ? OR rel.object_id = ?
+               ORDER BY rel.predicate, rel.subject_id, rel.object_id, rel.id""",
+            (unit_id, unit_id),
+        )
+        for item in relations:
+            item["evidence"] = json.loads(item.pop("evidence_json"))
+        proofs = rows(
+            """SELECT id, subject_id, subject_kind, status, verification_profile_id
+               FROM proofs WHERE subject_id = ? ORDER BY id""",
+            (unit_id,),
+        )
+        checks = rows(
+            """SELECT pc.proof_id, pc.check_name, pc.status
+               FROM proof_checks pc JOIN proofs p ON p.id = pc.proof_id
+               WHERE p.subject_id = ?
+               ORDER BY pc.proof_id, pc.check_name""",
+            (unit_id,),
+        )
+    siblings = [
+        item
+        for item in query_units(
+            database, target_sha256=unit.get("target_sha256"), limit=sibling_limit + 1
+        )
+        if item["id"] != unit_id
+    ]
+    transforms = (
+        [
+            transform
+            for transform_id in image[0].get("transformation_chain", [])
+            for transform in query_transforms(database, transform_id=transform_id, limit=1)
+        ]
+        if image
+        else []
+    )
+    compile_manifests = (
+        query_compile_manifests(
+            database, translation_unit_id=unit.get("translation_unit_id"), limit=100
+        )
+        if unit.get("translation_unit_id")
+        else []
+    )
+    return {
+        "unit": unit,
+        "release": release[0] if release else None,
+        "image": image[0] if image else None,
+        "transforms": transforms,
+        "translation_unit": translation_units[0] if translation_units else None,
+        "compile_manifests": compile_manifests,
+        "compiler_profile": profile[0] if profile else None,
+        "aliases": {"unit": unit_aliases, "translation_unit": translation_aliases},
+        "artifacts": artifacts,
+        "neighbors": neighbors,
+        "same_target_bytes": siblings,
+        "relocations": relocations,
+        "relations": relations,
+        "proofs": proofs,
+        "proof_checks": checks,
+    }

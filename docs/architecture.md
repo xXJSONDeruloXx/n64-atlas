@@ -78,6 +78,37 @@ Use `n64-atlas index build` to rebuild the index and `n64-atlas query` to inspec
 it. A future richer query surface should extend this projection rather than
 adding a parallel hand-maintained database.
 
+The current projection deliberately has relational joins for the questions
+that arise during an active decompilation loop:
+
+- `translation_units` and `source_artifacts` preserve primary-source and
+  ordered dependency-closure links, including object and preprocessing-input
+  digests when available.
+- `units` carries target ranges, object placement, VRAM metadata, source and
+  compiler-profile aliases, and compact proof status.
+- `images`, `image_transforms`, and `transforms` preserve ordered executable
+  image lineage, overlay metadata, tool digests, arguments, and deterministic
+  transformation parameters without storing image bytes in the index.
+- `profiles` retains a compact summary plus the full profile payload in the
+  ignored projection, while `tools` makes available content-addressed build
+  tool records directly queryable. Historical compiler digests remain in
+  profiles; proprietary compiler binaries are never committed.
+- `compile_manifests` joins a translation unit to its object digest, ordered
+  source-input hashes, object sections, relocation references, and proof
+  references.
+- `unit_relocations` links a unit to detailed relocation rows without making
+  relocation text part of unit identity.
+- `relations` stores typed calls, references, containment, and other explicit
+  evidence links.
+- `query context` assembles one unit's release/image lineage, TU, profile,
+  source artifacts, neighboring units, identical target-byte units in other
+  images/releases, relocations, relations, and proof checks.
+
+The `module` filter is a bounded derived facet over path aliases. It is useful
+for finding SDK/libultra-adjacent material, but changing or extending the
+facet cannot change a record ID. If a source path cannot be classified, it is
+reported as `other`; it is never silently omitted from the index.
+
 Validation is split by cost. The default CLI and pull-request gate check
 canonical parsing, hashes, IDs, paths, and cross-record relationships. The
 explicit `n64-atlas validate --full` command applies Draft 2020-12 validation
