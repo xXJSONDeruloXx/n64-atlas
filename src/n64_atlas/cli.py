@@ -19,6 +19,9 @@ from n64_atlas.index import (
     query_images,
     query_modules,
     query_profiles,
+    query_reference_artifacts,
+    query_reference_projects,
+    query_reference_symbols,
     query_relations,
     query_relocation_tables,
     query_relocations,
@@ -132,6 +135,41 @@ def _parser() -> argparse.ArgumentParser:
     query_titles_parser.add_argument("--id", dest="title_id")
     query_titles_parser.add_argument("--alias")
     query_titles_parser.add_argument("--limit", type=int, default=100)
+    query_reference_parser = query_sub.add_parser(
+        "references", help="find pinned ROM-independent reference projects"
+    )
+    query_reference_parser.add_argument(
+        "--database", type=Path, default=Path(".atlas/cache/index.sqlite")
+    )
+    query_reference_parser.add_argument("--id", dest="project_id")
+    query_reference_parser.add_argument("--alias")
+    query_reference_parser.add_argument("--kind", dest="project_kind")
+    query_reference_parser.add_argument("--limit", type=int, default=100)
+    query_reference_artifact_parser = query_sub.add_parser(
+        "reference-artifacts", help="find metadata-only files in reference projects"
+    )
+    query_reference_artifact_parser.add_argument(
+        "--database", type=Path, default=Path(".atlas/cache/index.sqlite")
+    )
+    query_reference_artifact_parser.add_argument("--project", dest="project_id")
+    query_reference_artifact_parser.add_argument("--path")
+    query_reference_artifact_parser.add_argument("--digest-sha256", dest="digest_sha256")
+    query_reference_artifact_parser.add_argument("--artifact-kind")
+    query_reference_artifact_parser.add_argument("--language")
+    query_reference_artifact_parser.add_argument("--alias")
+    query_reference_artifact_parser.add_argument("--limit", type=int, default=100)
+    query_reference_symbol_parser = query_sub.add_parser(
+        "symbols", help="find source functions and assembly labels in reference projects"
+    )
+    query_reference_symbol_parser.add_argument(
+        "--database", type=Path, default=Path(".atlas/cache/index.sqlite")
+    )
+    query_reference_symbol_parser.add_argument("--project", dest="project_id")
+    query_reference_symbol_parser.add_argument("--artifact", dest="artifact_id")
+    query_reference_symbol_parser.add_argument("--name")
+    query_reference_symbol_parser.add_argument("--path")
+    query_reference_symbol_parser.add_argument("--symbol-kind")
+    query_reference_symbol_parser.add_argument("--limit", type=int, default=100)
     query_tools_parser = query_sub.add_parser(
         "tools", help="find available content-addressed build tools"
     )
@@ -447,6 +485,50 @@ def _command_query_titles(root: Path, args: argparse.Namespace) -> int:
             _local_path(root, args.database),
             title_id=args.title_id,
             alias=args.alias,
+            limit=args.limit,
+        )
+    )
+    return 0
+
+
+def _command_query_references(root: Path, args: argparse.Namespace) -> int:
+    _print_json(
+        query_reference_projects(
+            _local_path(root, args.database),
+            project_id=args.project_id,
+            alias=args.alias,
+            project_kind=args.project_kind,
+            limit=args.limit,
+        )
+    )
+    return 0
+
+
+def _command_query_reference_artifacts(root: Path, args: argparse.Namespace) -> int:
+    _print_json(
+        query_reference_artifacts(
+            _local_path(root, args.database),
+            project_id=args.project_id,
+            path=args.path,
+            digest_sha256=args.digest_sha256,
+            artifact_kind=args.artifact_kind,
+            language=args.language,
+            alias=args.alias,
+            limit=args.limit,
+        )
+    )
+    return 0
+
+
+def _command_query_reference_symbols(root: Path, args: argparse.Namespace) -> int:
+    _print_json(
+        query_reference_symbols(
+            _local_path(root, args.database),
+            project_id=args.project_id,
+            artifact_id=args.artifact_id,
+            name=args.name,
+            path=args.path,
+            symbol_kind=args.symbol_kind,
             limit=args.limit,
         )
     )
@@ -769,6 +851,12 @@ def main(argv: Sequence[str] | None = None) -> int:
             return _command_query_profiles(root, args)
         if args.command == "query" and args.query_command == "titles":
             return _command_query_titles(root, args)
+        if args.command == "query" and args.query_command == "references":
+            return _command_query_references(root, args)
+        if args.command == "query" and args.query_command == "reference-artifacts":
+            return _command_query_reference_artifacts(root, args)
+        if args.command == "query" and args.query_command == "symbols":
+            return _command_query_reference_symbols(root, args)
         if args.command == "query" and args.query_command == "tools":
             return _command_query_tools(root, args)
         if args.command == "query" and args.query_command == "translation-units":

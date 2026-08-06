@@ -87,8 +87,8 @@ def _records_from_documents(
             continue
         value = document.value
         kind = schema_kind_for_record(value)
-        if kind in {None, "source_lock", "record_bundle"}:
-            if kind == "record_bundle" and isinstance(value, dict):
+        if kind in {None, "source_lock", "record_bundle", "reference_bundle"}:
+            if kind in {"record_bundle", "reference_bundle"} and isinstance(value, dict):
                 nested = value.get("records", [])
                 if isinstance(nested, list):
                     for record in nested:
@@ -157,6 +157,8 @@ def validate_repository(root: Path, *, full: bool = True) -> list[ValidationIssu
             )
         elif kind == "record_bundle":
             issues.extend(_validate_bundle_envelope(root, path, value))
+        elif kind == "reference_bundle":
+            issues.extend(_validate_reference_bundle_envelope(root, path, value))
         if isinstance(value, dict):
             canonical_file_valid = (
                 path.read_bytes().endswith(b"\n")
@@ -176,7 +178,7 @@ def validate_repository(root: Path, *, full: bool = True) -> list[ValidationIssu
                 else:
                     _validate_record_id_and_digest_shape(root, path, value, issues)
             _validate_safe_strings(root, path, value, issues)
-            if kind == "record_bundle":
+            if kind in {"record_bundle", "reference_bundle"}:
                 nested = value.get("records", [])
                 if isinstance(nested, list):
                     for index, record in enumerate(nested):
@@ -262,6 +264,56 @@ def _validate_bundle_envelope(root: Path, path: Path, value: Any) -> list[Valida
         issues.append(ValidationIssue(display, "record bundle records must be a non-empty array"))
     elif any(not isinstance(record, dict) for record in records):
         issues.append(ValidationIssue(display, "record bundle records must contain objects"))
+    return issues
+
+
+def _validate_reference_bundle_envelope(
+    root: Path, path: Path, value: Any
+) -> list[ValidationIssue]:
+    """Check the cheap envelope for a metadata-only reference inventory."""
+
+    display = _display_path(root, path)
+    issues: list[ValidationIssue] = []
+    if not isinstance(value, dict):
+        return [ValidationIssue(display, "reference bundle must be an object")]
+    required = {
+        "schema_version",
+        "kind",
+        "id",
+        "record_hash",
+        "provenance",
+        "bundle_kind",
+        "reference_project_id",
+        "records",
+    }
+    missing = sorted(required - set(value))
+    if missing:
+        issues.append(ValidationIssue(display, f"reference bundle is missing fields: {missing}"))
+    unexpected = sorted(set(value) - required)
+    if unexpected:
+        issues.append(
+            ValidationIssue(display, f"reference bundle has unknown fields: {unexpected}")
+        )
+    if value.get("schema_version") != "1.0":
+        issues.append(ValidationIssue(display, "reference bundle schema_version must be 1.0"))
+    if value.get("kind") != "reference_bundle":
+        issues.append(ValidationIssue(display, "reference bundle kind must be reference_bundle"))
+    if value.get("bundle_kind") != "reference_inventory":
+        issues.append(
+            ValidationIssue(display, "reference bundle bundle_kind must be reference_inventory")
+        )
+    project_id = value.get("reference_project_id")
+    if not isinstance(project_id, str) or not re.fullmatch(
+        r"reference-project:sha256:[0-9a-f]{64}", project_id
+    ):
+        issues.append(ValidationIssue(display, "reference bundle project ID is invalid"))
+    records = value.get("records")
+    if not isinstance(records, list) or not records:
+        issues.append(
+            ValidationIssue(display, "reference bundle records must be a non-empty array")
+        )
+    elif any(not isinstance(record, dict) for record in records):
+        issues.append(ValidationIssue(display, "reference bundle records must contain objects"))
     return issues
 
 
@@ -371,7 +423,7 @@ def _validate_duplicate_ids(
         kind = schema_kind_for_record(value)
         if kind in {None, "source_lock", "title_view", "expansion_report", "source_dependencies"}:
             continue
-        if kind == "record_bundle" and isinstance(value, dict):
+        if kind in {"record_bundle", "reference_bundle"} and isinstance(value, dict):
             nested = value.get("records", [])
             if isinstance(nested, list):
                 for record in nested:
@@ -645,6 +697,111 @@ def _validate_corpus_relationships(
                             "relocation destination is outside target image",
                         )
                     )
+        elif kind == "reference_bundle":
+            project_id = record.get("reference_project_id")
+            project = records.get(project_id) if isinstance(project_id, str) else None
+            if project is None:
+                issues.append(
+                    ValidationIssue(
+                        _display_path(root, path),
+                        "reference bundle project is unresolved",
+                    )
+                )
+            elif project[1].get("kind") != "reference_project":
+                issues.append(
+                    ValidationIssue(
+                        _display_path(root, path),
+                        "reference bundle project is not a reference project",
+                    )
+                )
+            bundle_records = record.get("records", [])
+            if isinstance(bundle_records, list):
+                if not any(
+                    isinstance(item, dict)
+                    and item.get("id") == project_id
+                    and item.get("kind") == "reference_project"
+                    for item in bundle_records
+                ):
+                    issues.append(
+                        ValidationIssue(
+                            _display_path(root, path),
+                            "reference bundle does not contain its project record",
+                        )
+                    )
+                bundle_ids = [
+                    item["id"]
+                    for item in bundle_records
+                    if isinstance(item, dict) and isinstance(item.get("id"), str)
+                ]
+                if bundle_ids != sorted(bundle_ids):
+                    issues.append(
+                        ValidationIssue(
+                            _display_path(root, path),
+                            "reference bundle records are not sorted by ID",
+                        )
+                    )
+        elif kind == "reference_project":
+            project_id = record.get("id")
+            artifact_count = sum(
+                item.get("kind") == "reference_artifact"
+                and item.get("reference_project_id") == project_id
+                for _identifier, (_record_path_value, item) in records.items()
+            )
+            symbol_count = sum(
+                item.get("kind") == "reference_symbol"
+                and item.get("reference_project_id") == project_id
+                for _identifier, (_record_path_value, item) in records.items()
+            )
+            if record.get("source_file_count") != artifact_count:
+                issues.append(
+                    ValidationIssue(
+                        _display_path(root, path),
+                        "reference project source_file_count does not match its artifacts",
+                    )
+                )
+            if record.get("symbol_count") != symbol_count:
+                issues.append(
+                    ValidationIssue(
+                        _display_path(root, path),
+                        "reference project symbol_count does not match its symbols",
+                    )
+                )
+        elif kind == "reference_artifact":
+            project_id = record.get("reference_project_id")
+            project = records.get(project_id) if isinstance(project_id, str) else None
+            if project is None or project[1].get("kind") != "reference_project":
+                issues.append(
+                    ValidationIssue(
+                        _display_path(root, path),
+                        "reference artifact project is unresolved or has the wrong kind",
+                    )
+                )
+        elif kind == "reference_symbol":
+            project_id = record.get("reference_project_id")
+            artifact_id = record.get("artifact_id")
+            project = records.get(project_id) if isinstance(project_id, str) else None
+            artifact = records.get(artifact_id) if isinstance(artifact_id, str) else None
+            if project is None or project[1].get("kind") != "reference_project":
+                issues.append(
+                    ValidationIssue(
+                        _display_path(root, path),
+                        "reference symbol project is unresolved or has the wrong kind",
+                    )
+                )
+            if artifact is None or artifact[1].get("kind") != "reference_artifact":
+                issues.append(
+                    ValidationIssue(
+                        _display_path(root, path),
+                        "reference symbol artifact is unresolved or has the wrong kind",
+                    )
+                )
+            elif artifact[1].get("reference_project_id") != project_id:
+                issues.append(
+                    ValidationIssue(
+                        _display_path(root, path),
+                        "reference symbol artifact belongs to another project",
+                    )
+                )
     return issues
 
 

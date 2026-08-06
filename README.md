@@ -46,6 +46,9 @@ n64-atlas index build [--output PATH]
 n64-atlas query units --database PATH [filters]
 n64-atlas query profiles --database PATH
 n64-atlas query titles --database PATH [filters]
+n64-atlas query references --database PATH [filters]
+n64-atlas query reference-artifacts --database PATH [filters]
+n64-atlas query symbols --database PATH [filters]
 n64-atlas query tools --database PATH [filters]
 n64-atlas query translation-units --database PATH [filters]
 n64-atlas query compile-manifests --database PATH [filters]
@@ -95,6 +98,9 @@ n64-atlas query pointers --unit osCreateViManager --release release:sha256:<64 h
 # Compare source artifacts, compiler profiles, and relocation destinations.
 n64-atlas query source-artifacts --path include/PR
 n64-atlas query source-artifacts --digest-sha256 <64 lowercase hex digits>
+n64-atlas query references --kind matching_library
+n64-atlas query symbols --name osCreateViManager
+n64-atlas query reference-artifacts --path src/audio --artifact-kind source
 n64-atlas query profiles
 n64-atlas query tools --kind extractor
 n64-atlas query compile-manifests --compiler-profile toolchain-profile:sha256:<64 lowercase hex digits>
@@ -121,6 +127,15 @@ commands are views over those same explicit records. An empty calls or pointers
 result is an honest indication that the selected corpus tier has not hydrated
 that evidence; the CLI never reconstructs a call or pointer edge from a name or
 textual disassembly alone.
+
+Reference projects are a separate metadata-only tier for ROM-independent
+matching libraries and SDK tooling. The initial snapshots cover
+`n64decomp/libreultra` and `n64decomp/sdk-tools`: their pinned source-file
+digests and mechanically located source symbols are queryable, while source
+bodies, restricted historical tools, ROMs, and build outputs remain outside
+the repository. This is useful for finding SDK function names and source
+contexts without pretending that a ROM-independent library snapshot is a
+release-bound exact proof.
 `corpus compact` is an explicit migration command for packing generated
 inventory records; it preserves standalone gold units unless told otherwise.
 

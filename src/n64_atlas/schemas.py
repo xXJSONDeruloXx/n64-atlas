@@ -37,6 +37,10 @@ SCHEMA_FILENAMES = {
     "expansion_report": "expansion-report.schema.json",
     "source_dependencies": "source-dependencies.schema.json",
     "record_bundle": "record-bundle.schema.json",
+    "reference_project": "reference-project.schema.json",
+    "reference_artifact": "reference-artifact.schema.json",
+    "reference_symbol": "reference-symbol.schema.json",
+    "reference_bundle": "reference-bundle.schema.json",
 }
 
 RECORD_KIND_TO_SCHEMA_KIND = {
@@ -60,6 +64,10 @@ RECORD_KIND_TO_SCHEMA_KIND = {
     "expansion_report": "expansion_report",
     "source_dependencies": "source_dependencies",
     "record_bundle": "record_bundle",
+    "reference_project": "reference_project",
+    "reference_artifact": "reference_artifact",
+    "reference_symbol": "reference_symbol",
+    "reference_bundle": "reference_bundle",
 }
 
 
@@ -146,6 +154,8 @@ def schema_kind_for_path(path: Path) -> str | None:
         return "expansion_report"
     if name == "inventory.json":
         return "record_bundle"
+    if name == "reference-inventory.json":
+        return "reference_bundle"
     if name.endswith(".json") and ({"proof", "proofs"} & set(path.parts)):
         return "proof"
     return None

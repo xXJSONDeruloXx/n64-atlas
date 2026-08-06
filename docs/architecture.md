@@ -23,6 +23,12 @@ n64-atlas has six intentionally separate layers:
    be rebuildable from canonical records and must not become a new identity
    system.
 
+Reference-project inventories are a deliberately separate metadata tier. A
+ROM-independent matching library or SDK-tool snapshot can contribute pinned
+artifact digests, source ranges, and aliases to the relational projection, but
+it cannot create a release, executable image, target unit, or ROM proof. This
+keeps useful SDK adjacency available without fabricating game evidence.
+
 The source authority is a translation unit plus its resulting object file.
 Function-level C extracts are derived browsing artifacts and are not
 independently proven without an explicitly independent compilation context.
@@ -109,6 +115,10 @@ that arise during an active decompilation loop:
   pointers` are ergonomic views over explicit relation and relocation rows.
   These commands return no inferred edges when the selected evidence tier has
   not hydrated them.
+- `query references`, `query reference-artifacts`, and `query symbols` expose
+  the ROM-independent reference tier. A source symbol is a navigation record
+  with an exact range in a hashed source artifact; it is not a machine-code
+  function identity or an exact-match claim.
 
 Title and compiler-profile queries are descriptive environment facets. A
 developer, publisher, upstream project, or SDK alias may suggest a useful

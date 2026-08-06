@@ -63,6 +63,83 @@ def test_record_bundle_validates_nested_records() -> None:
     assert validate_instance(schema_set, "record_bundle", sealed) == []
 
 
+def test_reference_bundle_validates_metadata_only_project_records() -> None:
+    schema_set = load_schema_set(Path.cwd())
+    project = {
+        "schema_version": "1.0",
+        "kind": "reference_project",
+        "display_name": "Fixture reference",
+        "project_kind": "matching_library",
+        "upstream_repository": "https://example.invalid/reference.git",
+        "commit": "1" * 40,
+        "license_status": "not_found",
+        "source_file_count": 1,
+        "symbol_count": 1,
+        "aliases": [
+            {
+                "kind": "upstream_project",
+                "value": "fixture-reference",
+                "source": "fixture",
+                "confidence": "high",
+            }
+        ],
+        "provenance": [{"kind": "fixture", "source": "fixture", "confidence": "high"}],
+    }
+    project["id"] = expected_record_id(project)
+    project = seal_record(project)
+    artifact = {
+        "schema_version": "1.0",
+        "kind": "reference_artifact",
+        "reference_project_id": project["id"],
+        "artifact_kind": "source",
+        "path": "research/references/fixture/artifacts/source.c",
+        "digest": {"algorithm": "sha256", "value": "2" * 64},
+        "size": 32,
+        "availability": "metadata_only",
+        "aliases": [
+            {
+                "kind": "upstream_path",
+                "value": "src/source.c",
+                "source": "fixture",
+                "confidence": "high",
+            }
+        ],
+        "provenance": [{"kind": "fixture", "source": "fixture", "confidence": "high"}],
+    }
+    artifact["id"] = expected_record_id(artifact)
+    artifact = seal_record(artifact)
+    symbol = {
+        "schema_version": "1.0",
+        "kind": "reference_symbol",
+        "reference_project_id": project["id"],
+        "artifact_id": artifact["id"],
+        "symbol_kind": "function",
+        "source_range": {"byte_offset": 0, "byte_length": 16, "line_start": 1, "line_end": 4},
+        "discovery_method": "c_function_definition",
+        "aliases": [
+            {
+                "kind": "symbol",
+                "value": "fixture_function",
+                "source": "fixture",
+                "confidence": "medium",
+            }
+        ],
+        "provenance": [{"kind": "fixture", "source": "fixture", "confidence": "high"}],
+    }
+    symbol["id"] = expected_record_id(symbol)
+    symbol = seal_record(symbol)
+    bundle = {
+        "schema_version": "1.0",
+        "kind": "reference_bundle",
+        "bundle_kind": "reference_inventory",
+        "reference_project_id": project["id"],
+        "records": sorted([project, artifact, symbol], key=lambda value: value["id"]),
+        "provenance": [{"kind": "fixture", "source": "fixture", "confidence": "high"}],
+    }
+    bundle["id"] = expected_record_id(bundle)
+    assert validate_instance(schema_set, "reference_bundle", seal_record(bundle)) == []
+
+
 def test_unit_can_be_target_bound_without_source_binding() -> None:
     schema_set = load_schema_set(Path.cwd())
     unit = {

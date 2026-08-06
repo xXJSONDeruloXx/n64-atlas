@@ -241,4 +241,54 @@ def expected_record_id(record: dict[str, Any]) -> str | None:
                 ],
             },
         )
+    if kind == "reference_project":
+        return hashed_id(
+            "reference-project",
+            {
+                "project_kind": record["project_kind"],
+                "upstream_repository": record["upstream_repository"],
+                "commit": record["commit"],
+            },
+        )
+    if kind == "reference_artifact":
+        return hashed_id(
+            "reference-artifact",
+            {
+                "reference_project_id": record["reference_project_id"],
+                "artifact_kind": record["artifact_kind"],
+                "digest": record["digest"],
+                "size": record["size"],
+            },
+        )
+    if kind == "reference_symbol":
+        return hashed_id(
+            "reference-symbol",
+            {
+                "reference_project_id": record["reference_project_id"],
+                "artifact_id": record["artifact_id"],
+                "symbol_kind": record["symbol_kind"],
+                "source_range": record["source_range"],
+            },
+        )
+    if kind == "reference_bundle":
+        records = record.get("records")
+        if not isinstance(records, list):
+            raise RecordValidationError("reference bundle records must be an array")
+        return hashed_id(
+            "reference-bundle",
+            {
+                "bundle_kind": record["bundle_kind"],
+                "reference_project_id": record["reference_project_id"],
+                "records": [
+                    {
+                        "id": item["id"],
+                        "record_hash": item["record_hash"],
+                    }
+                    for item in records
+                    if isinstance(item, dict)
+                    and isinstance(item.get("id"), str)
+                    and isinstance(item.get("record_hash"), dict)
+                ],
+            },
+        )
     return None

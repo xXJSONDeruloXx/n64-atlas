@@ -2,7 +2,8 @@ from pathlib import Path
 
 import pytest
 
-from n64_atlas.canonical_json import write_canonical
+from n64_atlas.canonical_json import seal_record, write_canonical
+from n64_atlas.ids import expected_record_id
 from n64_atlas.index import (
     IndexError,
     build_index,
@@ -10,6 +11,9 @@ from n64_atlas.index import (
     query_images,
     query_modules,
     query_profiles,
+    query_reference_artifacts,
+    query_reference_projects,
+    query_reference_symbols,
     query_relations,
     query_relocation_tables,
     query_relocations,
@@ -563,3 +567,96 @@ def test_index_reads_records_from_a_bundle(tmp_path: Path) -> None:
             "by_type": {"R_MIPS_26": 3},
         }
     ]
+
+
+def test_index_reads_reference_inventory_and_source_symbols(tmp_path: Path) -> None:
+    project = {
+        "schema_version": "1.0",
+        "kind": "reference_project",
+        "display_name": "Fixture reference",
+        "project_kind": "matching_library",
+        "upstream_repository": "https://example.invalid/reference.git",
+        "commit": "1" * 40,
+        "license_status": "not_found",
+        "source_file_count": 1,
+        "symbol_count": 1,
+        "aliases": [
+            {
+                "kind": "upstream_project",
+                "value": "fixture-reference",
+                "source": "fixture",
+                "confidence": "high",
+            }
+        ],
+        "provenance": [{"kind": "fixture", "source": "fixture", "confidence": "high"}],
+    }
+    project["id"] = expected_record_id(project)
+    project = seal_record(project)
+    artifact = {
+        "schema_version": "1.0",
+        "kind": "reference_artifact",
+        "reference_project_id": project["id"],
+        "artifact_kind": "source",
+        "path": "research/references/fixture/artifacts/source.c",
+        "digest": {"algorithm": "sha256", "value": "2" * 64},
+        "size": 32,
+        "availability": "metadata_only",
+        "aliases": [
+            {
+                "kind": "upstream_path",
+                "value": "src/source.c",
+                "source": "fixture",
+                "confidence": "high",
+            }
+        ],
+        "provenance": [{"kind": "fixture", "source": "fixture", "confidence": "high"}],
+    }
+    artifact["id"] = expected_record_id(artifact)
+    artifact = seal_record(artifact)
+    symbol = {
+        "schema_version": "1.0",
+        "kind": "reference_symbol",
+        "reference_project_id": project["id"],
+        "artifact_id": artifact["id"],
+        "symbol_kind": "function",
+        "source_range": {"byte_offset": 0, "byte_length": 16, "line_start": 1, "line_end": 4},
+        "discovery_method": "c_function_definition",
+        "aliases": [
+            {
+                "kind": "symbol",
+                "value": "fixture_function",
+                "source": "fixture",
+                "confidence": "medium",
+            }
+        ],
+        "provenance": [{"kind": "fixture", "source": "fixture", "confidence": "high"}],
+    }
+    symbol["id"] = expected_record_id(symbol)
+    symbol = seal_record(symbol)
+    bundle = {
+        "schema_version": "1.0",
+        "kind": "reference_bundle",
+        "bundle_kind": "reference_inventory",
+        "reference_project_id": project["id"],
+        "records": sorted([project, artifact, symbol], key=lambda value: value["id"]),
+        "provenance": [{"kind": "fixture", "source": "fixture", "confidence": "high"}],
+    }
+    bundle["id"] = expected_record_id(bundle)
+    _write(tmp_path, "research/references/fixture/reference-inventory.json", seal_record(bundle))
+
+    build_index(tmp_path, tmp_path / "index.sqlite")
+
+    assert (
+        query_reference_projects(tmp_path / "index.sqlite", alias="fixture-reference")[0][
+            "indexed_symbol_count"
+        ]
+        == 1
+    )
+    assert (
+        query_reference_artifacts(tmp_path / "index.sqlite", path="src/source.c")[0]["id"]
+        == artifact["id"]
+    )
+    assert (
+        query_reference_symbols(tmp_path / "index.sqlite", name="fixture_function")[0]["id"]
+        == symbol["id"]
+    )

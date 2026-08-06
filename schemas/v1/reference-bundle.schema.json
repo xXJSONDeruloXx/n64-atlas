@@ -1,0 +1,64 @@
+{
+  "$id": "urn:n64-atlas:schema:v1:reference-bundle",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "A compact metadata-only inventory for a pinned ROM-independent reference project.",
+  "properties": {
+    "bundle_kind": {
+      "const": "reference_inventory",
+      "description": "The compact population represented by this bundle.",
+      "type": "string"
+    },
+    "id": {
+      "description": "Content-addressed identity of the ordered reference inventory.",
+      "pattern": "^reference-bundle:sha256:[0-9a-f]{64}$",
+      "type": "string"
+    },
+    "kind": {
+      "const": "reference_bundle",
+      "description": "Record kind."
+    },
+    "provenance": {
+      "$ref": "urn:n64-atlas:schema:v1:common#/$defs/provenance",
+      "description": "Evidence for the inventory and packing operation."
+    },
+    "record_hash": {
+      "$ref": "urn:n64-atlas:schema:v1:common#/$defs/digest",
+      "description": "Self-hash excluding this property."
+    },
+    "records": {
+      "description": "Reference project, artifact, and source-symbol records in ID order.",
+      "items": {
+        "oneOf": [
+          {"$ref": "urn:n64-atlas:schema:v1:reference-project"},
+          {"$ref": "urn:n64-atlas:schema:v1:reference-artifact"},
+          {"$ref": "urn:n64-atlas:schema:v1:reference-symbol"}
+        ]
+      },
+      "minItems": 1,
+      "type": "array"
+    },
+    "reference_project_id": {
+      "description": "Project whose records are packed.",
+      "pattern": "^reference-project:sha256:[0-9a-f]{64}$",
+      "type": "string"
+    },
+    "schema_version": {
+      "const": "1.0",
+      "description": "Schema contract version.",
+      "type": "string"
+    }
+  },
+  "required": [
+    "schema_version",
+    "kind",
+    "id",
+    "record_hash",
+    "provenance",
+    "bundle_kind",
+    "reference_project_id",
+    "records"
+  ],
+  "title": "Atlas reference inventory bundle",
+  "type": "object"
+}

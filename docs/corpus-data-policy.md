@@ -64,6 +64,15 @@ object ranges, compiler profiles, relocation summaries, and cross-release
 comparisons. A PC-native port/runtime such as libultraship is not imported,
 because it does not represent original N64 machine-code matching evidence.
 
+ROM-independent matching libraries and SDK tools use the separate reference
+inventory tier. The initial `n64decomp/libreultra` and `n64decomp/sdk-tools`
+bundles commit only pinned metadata: artifact digests, source paths as aliases,
+mechanically located symbol ranges, and provenance. Their source bodies,
+restricted historical tools, and generated outputs stay in the disposable
+upstream checkout or local cache. A reference symbol can aid retrieval by
+name, path, or source range, but it cannot satisfy target-byte, object,
+relocation, linked-image, or ROM verification.
+
 `n64-atlas corpus compact RELEASE_ID` packs generated inventory records into a
 single schema-validated `inventory.json`. It preserves standalone gold unit
 directories by default; dropping those requires an explicit flag.

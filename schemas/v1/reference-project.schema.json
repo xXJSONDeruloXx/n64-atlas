@@ -1,0 +1,82 @@
+{
+  "$id": "urn:n64-atlas:schema:v1:reference-project",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "allOf": [
+    {
+      "$ref": "urn:n64-atlas:schema:v1:common#/$defs/record-envelope"
+    },
+    {
+      "properties": {
+        "aliases": {
+          "description": "Human-facing project aliases.",
+          "items": {
+            "$ref": "urn:n64-atlas:schema:v1:common#/$defs/alias"
+          },
+          "type": "array"
+        },
+        "commit": {
+          "description": "Exact upstream Git commit represented by this snapshot.",
+          "pattern": "^[0-9a-f]{40}$",
+          "type": "string"
+        },
+        "display_name": {
+          "description": "Human-facing reference project name.",
+          "minLength": 1,
+          "type": "string"
+        },
+        "kind": {
+          "const": "reference_project",
+          "description": "Record kind."
+        },
+        "license_status": {
+          "description": "What the snapshot establishes about source redistribution.",
+          "enum": [
+            "declared",
+            "not_found",
+            "restricted_notice",
+            "unknown"
+          ],
+          "type": "string"
+        },
+        "project_kind": {
+          "description": "Reference project role.",
+          "enum": [
+            "matching_library",
+            "sdk_tooling"
+          ],
+          "type": "string"
+        },
+        "source_file_count": {
+          "description": "Number of source/configuration artifacts inventoried.",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "symbol_count": {
+          "description": "Number of mechanically discovered source symbols.",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "upstream_repository": {
+          "description": "Pinned upstream repository URL.",
+          "format": "uri",
+          "type": "string"
+        }
+      },
+      "required": [
+        "kind",
+        "display_name",
+        "project_kind",
+        "upstream_repository",
+        "commit",
+        "license_status",
+        "source_file_count",
+        "symbol_count",
+        "aliases"
+      ],
+      "type": "object"
+    }
+  ],
+  "description": "A pinned, ROM-independent matching or SDK reference project.",
+  "title": "Atlas reference project record",
+  "unevaluatedProperties": false
+}

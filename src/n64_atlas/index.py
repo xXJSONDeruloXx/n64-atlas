@@ -19,7 +19,7 @@ from n64_atlas.canonical_json import load_json
 from n64_atlas.corpus import canonical_json_paths
 from n64_atlas.schemas import schema_kind_for_record
 
-INDEX_SCHEMA_VERSION = 5
+INDEX_SCHEMA_VERSION = 6
 
 
 class IndexError(RuntimeError):
@@ -198,6 +198,37 @@ CREATE TABLE aliases (
     value TEXT,
     source TEXT
 );
+CREATE TABLE reference_projects (
+    id TEXT PRIMARY KEY,
+    display_name TEXT,
+    project_kind TEXT,
+    upstream_repository TEXT,
+    commit_sha TEXT,
+    license_status TEXT,
+    source_file_count INTEGER,
+    symbol_count INTEGER
+);
+CREATE TABLE reference_artifacts (
+    id TEXT PRIMARY KEY,
+    reference_project_id TEXT,
+    artifact_kind TEXT,
+    path TEXT,
+    digest_sha256 TEXT,
+    size INTEGER,
+    language TEXT,
+    availability TEXT
+);
+CREATE TABLE reference_symbols (
+    id TEXT PRIMARY KEY,
+    reference_project_id TEXT,
+    artifact_id TEXT,
+    symbol_kind TEXT,
+    discovery_method TEXT,
+    byte_offset INTEGER,
+    byte_length INTEGER,
+    line_start INTEGER,
+    line_end INTEGER
+);
 CREATE INDEX units_release_idx ON units(release_id);
 CREATE INDEX units_image_idx ON units(image_id);
 CREATE INDEX units_profile_idx ON units(compiler_profile_id);
@@ -220,6 +251,10 @@ CREATE INDEX unit_relocations_relocation_idx ON unit_relocations(relocation_id);
 CREATE INDEX relations_subject_idx ON relations(subject_id);
 CREATE INDEX relations_object_idx ON relations(object_id);
 CREATE INDEX relations_predicate_idx ON relations(predicate);
+CREATE INDEX reference_artifacts_project_idx ON reference_artifacts(reference_project_id);
+CREATE INDEX reference_artifacts_digest_idx ON reference_artifacts(digest_sha256);
+CREATE INDEX reference_symbols_project_idx ON reference_symbols(reference_project_id);
+CREATE INDEX reference_symbols_artifact_idx ON reference_symbols(artifact_id);
 """
 
 
@@ -531,6 +566,56 @@ def _insert_record(
                 json.dumps(evidence if isinstance(evidence, list) else [], sort_keys=True),
             ),
         )
+    elif kind == "reference_project":
+        connection.execute(
+            "INSERT INTO reference_projects VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+            (
+                identifier,
+                _text(record.get("display_name")),
+                _text(record.get("project_kind")),
+                _text(record.get("upstream_repository")),
+                _text(record.get("commit")),
+                _text(record.get("license_status")),
+                _integer(record.get("source_file_count")),
+                _integer(record.get("symbol_count")),
+            ),
+        )
+    elif kind == "reference_artifact":
+        connection.execute(
+            "INSERT INTO reference_artifacts VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+            (
+                identifier,
+                _text(record.get("reference_project_id")),
+                _text(record.get("artifact_kind")),
+                _text(record.get("path")),
+                _digest_value(record.get("digest")),
+                _integer(record.get("size")),
+                _text(record.get("language")),
+                _text(record.get("availability")),
+            ),
+        )
+    elif kind == "reference_symbol":
+        source_range = record.get("source_range")
+        connection.execute(
+            "INSERT INTO reference_symbols VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
+            (
+                identifier,
+                _text(record.get("reference_project_id")),
+                _text(record.get("artifact_id")),
+                _text(record.get("symbol_kind")),
+                _text(record.get("discovery_method")),
+                _integer(source_range.get("byte_offset"))
+                if isinstance(source_range, dict)
+                else None,
+                _integer(source_range.get("byte_length"))
+                if isinstance(source_range, dict)
+                else None,
+                _integer(source_range.get("line_start"))
+                if isinstance(source_range, dict)
+                else None,
+                _integer(source_range.get("line_end")) if isinstance(source_range, dict) else None,
+            ),
+        )
 
     aliases = record.get("aliases", [])
     if kind == "translation_unit" and isinstance(record.get("upstream_path_aliases"), list):
@@ -572,10 +657,10 @@ def build_index(root: Path, output: Path) -> dict[str, Any]:
                 kind = schema_kind_for_record(value)
                 if kind is None:
                     raise IndexError(f"unknown or missing canonical JSON kind: {path}")
-                if kind == "record_bundle":
+                if kind in {"record_bundle", "reference_bundle"}:
                     records = value.get("records")
                     if not isinstance(records, list):
-                        raise IndexError(f"record bundle records must be an array: {path}")
+                        raise IndexError(f"bundle records must be an array: {path}")
                     bundle_path = _record_path(root, path)
                     for index, record in enumerate(records):
                         if not isinstance(record, dict):
@@ -904,6 +989,212 @@ def query_titles(
             {where}
             GROUP BY t.id, t.display_name, t.slug
             ORDER BY t.slug, t.id
+            LIMIT ?
+            """,
+            parameters,
+        ):
+            item = dict(row)
+            item["aliases"] = [
+                dict(alias_row)
+                for alias_row in connection.execute(
+                    """SELECT alias_kind, value, source
+                       FROM aliases WHERE record_id = ?
+                       ORDER BY alias_kind, value, source""",
+                    (item["id"],),
+                )
+            ]
+            result.append(item)
+        return result
+
+
+def query_reference_projects(
+    database: Path,
+    *,
+    project_id: str | None = None,
+    alias: str | None = None,
+    project_kind: str | None = None,
+    limit: int = 100,
+) -> list[dict[str, Any]]:
+    """Return pinned ROM-independent reference projects and coverage counts."""
+
+    _check_limit(limit)
+    clauses: list[str] = []
+    parameters: list[Any] = []
+    for column, value in (
+        ("p.id", project_id),
+        ("p.project_kind", project_kind),
+    ):
+        if value is not None:
+            clauses.append(f"{column} = ?")
+            parameters.append(value)
+    if alias is not None:
+        clauses.append(
+            "EXISTS (SELECT 1 FROM aliases a WHERE a.record_id = p.id "
+            "AND instr(lower(a.value), lower(?)) > 0)"
+        )
+        parameters.append(alias)
+    where = f"WHERE {' AND '.join(clauses)}" if clauses else ""
+    parameters.append(limit)
+    with sqlite3.connect(database) as connection:
+        connection.row_factory = sqlite3.Row
+        result = []
+        for row in connection.execute(
+            f"""
+            SELECT p.id, p.display_name, p.project_kind, p.upstream_repository,
+                   p.commit_sha, p.license_status, p.source_file_count, p.symbol_count,
+                   COUNT(DISTINCT a.id) AS indexed_artifact_count,
+                   COUNT(DISTINCT s.id) AS indexed_symbol_count
+            FROM reference_projects p
+            LEFT JOIN reference_artifacts a ON a.reference_project_id = p.id
+            LEFT JOIN reference_symbols s ON s.reference_project_id = p.id
+            {where}
+            GROUP BY p.id, p.display_name, p.project_kind, p.upstream_repository,
+                     p.commit_sha, p.license_status, p.source_file_count, p.symbol_count
+            ORDER BY p.display_name, p.id
+            LIMIT ?
+            """,
+            parameters,
+        ):
+            item = dict(row)
+            item["aliases"] = [
+                dict(alias_row)
+                for alias_row in connection.execute(
+                    """SELECT alias_kind, value, source
+                       FROM aliases WHERE record_id = ?
+                       ORDER BY alias_kind, value, source""",
+                    (item["id"],),
+                )
+            ]
+            result.append(item)
+        return result
+
+
+def query_reference_artifacts(
+    database: Path,
+    *,
+    project_id: str | None = None,
+    path: str | None = None,
+    digest_sha256: str | None = None,
+    artifact_kind: str | None = None,
+    language: str | None = None,
+    alias: str | None = None,
+    limit: int = 100,
+) -> list[dict[str, Any]]:
+    """Find metadata-only reference artifacts by project, path, or digest."""
+
+    _check_limit(limit)
+    clauses: list[str] = []
+    parameters: list[Any] = []
+    for column, value in (
+        ("a.reference_project_id", project_id),
+        ("a.digest_sha256", digest_sha256),
+        ("a.artifact_kind", artifact_kind),
+        ("a.language", language),
+    ):
+        if value is not None:
+            clauses.append(f"{column} = ?")
+            parameters.append(value)
+    if path is not None:
+        clauses.append(
+            "(instr(lower(a.path), lower(?)) > 0 OR EXISTS "
+            "(SELECT 1 FROM aliases pa WHERE pa.record_id = a.id "
+            "AND pa.alias_kind = 'upstream_path' AND instr(lower(pa.value), lower(?)) > 0))"
+        )
+        parameters.extend((path, path))
+    if alias is not None:
+        clauses.append(
+            "EXISTS (SELECT 1 FROM aliases aa WHERE aa.record_id = a.id "
+            "AND instr(lower(aa.value), lower(?)) > 0)"
+        )
+        parameters.append(alias)
+    where = f"WHERE {' AND '.join(clauses)}" if clauses else ""
+    parameters.append(limit)
+    with sqlite3.connect(database) as connection:
+        connection.row_factory = sqlite3.Row
+        result = []
+        for row in connection.execute(
+            f"""
+            SELECT a.id, a.reference_project_id, p.display_name AS project,
+                   a.artifact_kind, a.path, a.digest_sha256, a.size,
+                   a.language, a.availability,
+                   COUNT(DISTINCT s.id) AS symbol_count
+            FROM reference_artifacts a
+            LEFT JOIN reference_projects p ON p.id = a.reference_project_id
+            LEFT JOIN reference_symbols s ON s.artifact_id = a.id
+            {where}
+            GROUP BY a.id, a.reference_project_id, p.display_name, a.artifact_kind,
+                     a.path, a.digest_sha256, a.size, a.language, a.availability
+            ORDER BY a.path, a.id
+            LIMIT ?
+            """,
+            parameters,
+        ):
+            item = dict(row)
+            item["aliases"] = [
+                dict(alias_row)
+                for alias_row in connection.execute(
+                    """SELECT alias_kind, value, source
+                       FROM aliases WHERE record_id = ?
+                       ORDER BY alias_kind, value, source""",
+                    (item["id"],),
+                )
+            ]
+            result.append(item)
+        return result
+
+
+def query_reference_symbols(
+    database: Path,
+    *,
+    project_id: str | None = None,
+    artifact_id: str | None = None,
+    name: str | None = None,
+    path: str | None = None,
+    symbol_kind: str | None = None,
+    limit: int = 100,
+) -> list[dict[str, Any]]:
+    """Find mechanically located reference-project functions or assembly labels."""
+
+    _check_limit(limit)
+    clauses: list[str] = []
+    parameters: list[Any] = []
+    for column, value in (
+        ("s.reference_project_id", project_id),
+        ("s.artifact_id", artifact_id),
+        ("s.symbol_kind", symbol_kind),
+    ):
+        if value is not None:
+            clauses.append(f"{column} = ?")
+            parameters.append(value)
+    if name is not None:
+        clauses.append(
+            "EXISTS (SELECT 1 FROM aliases na WHERE na.record_id = s.id "
+            "AND na.alias_kind IN ('symbol', 'function', 'name') "
+            "AND instr(lower(na.value), lower(?)) > 0)"
+        )
+        parameters.append(name)
+    if path is not None:
+        clauses.append(
+            "EXISTS (SELECT 1 FROM aliases pa WHERE pa.record_id = a.id "
+            "AND pa.alias_kind = 'upstream_path' AND instr(lower(pa.value), lower(?)) > 0)"
+        )
+        parameters.append(path)
+    where = f"WHERE {' AND '.join(clauses)}" if clauses else ""
+    parameters.append(limit)
+    with sqlite3.connect(database) as connection:
+        connection.row_factory = sqlite3.Row
+        result = []
+        for row in connection.execute(
+            f"""
+            SELECT s.id, s.reference_project_id, p.display_name AS project,
+                   s.artifact_id, a.path, a.digest_sha256, a.size, a.language,
+                   s.symbol_kind, s.discovery_method, s.byte_offset, s.byte_length,
+                   s.line_start, s.line_end
+            FROM reference_symbols s
+            JOIN reference_artifacts a ON a.id = s.artifact_id
+            LEFT JOIN reference_projects p ON p.id = s.reference_project_id
+            {where}
+            ORDER BY a.path, s.line_start, s.id
             LIMIT ?
             """,
             parameters,

@@ -15,6 +15,9 @@
 - Alias-aware workbench queries for vertical context and exact horizontal
   siblings, plus ergonomic calls/pointers views that fail closed when detailed
   evidence is absent.
+- Metadata-only reference inventories for pinned `n64decomp/libreultra` and
+  `n64decomp/sdk-tools`, including source-artifact digests and mechanical
+  source-symbol lookup without redistributing source bodies or tools.
 - Compact population policy separating inventory, bounded evidence, and gold
   verification.
 
@@ -29,8 +32,8 @@
   without changing their objective identities or proof semantics.
 - Add a compact Conker inventory as the first partial-project case study. Do
   not promote its unresolved or failed units to gold.
-- Add a pinned reference recipe for the matching `n64decomp/libreultra`
-  project if its ROM-less library shape is admitted; keep its bundled
+- Add explicit refresh commands for reference inventories and expand their
+  symbol scanner only when a concrete lookup need justifies it. Keep bundled
   historical compiler binaries local and content-addressed rather than
   committing them. The PC-native `libultraship` runtime remains out of scope.
 - Hydrate Conker's explicit call, data-reference, and relocation graph from

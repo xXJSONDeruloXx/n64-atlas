@@ -1,0 +1,92 @@
+{
+  "$id": "urn:n64-atlas:schema:v1:reference-symbol",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "allOf": [
+    {
+      "$ref": "urn:n64-atlas:schema:v1:common#/$defs/record-envelope"
+    },
+    {
+      "properties": {
+        "aliases": {
+          "description": "Function or label names as non-canonical aliases.",
+          "items": {
+            "$ref": "urn:n64-atlas:schema:v1:common#/$defs/alias"
+          },
+          "type": "array"
+        },
+        "artifact_id": {
+          "description": "Source artifact containing the symbol.",
+          "pattern": "^reference-artifact:sha256:[0-9a-f]{64}$",
+          "type": "string"
+        },
+        "discovery_method": {
+          "description": "Deterministic mechanical discovery method.",
+          "enum": [
+            "c_function_definition",
+            "assembly_label"
+          ],
+          "type": "string"
+        },
+        "kind": {
+          "const": "reference_symbol",
+          "description": "Record kind."
+        },
+        "reference_project_id": {
+          "description": "Containing pinned reference project.",
+          "pattern": "^reference-project:sha256:[0-9a-f]{64}$",
+          "type": "string"
+        },
+        "source_range": {
+          "additionalProperties": false,
+          "description": "Exact source byte and line range in the hashed artifact.",
+          "properties": {
+            "byte_length": {
+              "minimum": 1,
+              "type": "integer"
+            },
+            "byte_offset": {
+              "minimum": 0,
+              "type": "integer"
+            },
+            "line_end": {
+              "minimum": 1,
+              "type": "integer"
+            },
+            "line_start": {
+              "minimum": 1,
+              "type": "integer"
+            }
+          },
+          "required": [
+            "byte_offset",
+            "byte_length",
+            "line_start",
+            "line_end"
+          ],
+          "type": "object"
+        },
+        "symbol_kind": {
+          "description": "Kind of source symbol.",
+          "enum": [
+            "function",
+            "assembly_label"
+          ],
+          "type": "string"
+        }
+      },
+      "required": [
+        "kind",
+        "reference_project_id",
+        "artifact_id",
+        "symbol_kind",
+        "source_range",
+        "discovery_method",
+        "aliases"
+      ],
+      "type": "object"
+    }
+  ],
+  "description": "A mechanically located source symbol without a machine-code or ROM proof.",
+  "title": "Atlas reference symbol record",
+  "unevaluatedProperties": false
+}
